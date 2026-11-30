@@ -1,0 +1,220 @@
+-- Status effects: stun, slow, knockback/pull, reveal, mark, damage reduction,
+-- overshield, invulnerability, heal over time, and movement speed.
+--
+-- Timed statuses are stored as attributes on the character model using server
+-- time ("...Until"), so clients can read them for UI and visuals.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Remotes = require(Shared.Remotes)
+
+local CombatService = require(script.Parent.CombatService)
+
+local StatusService = {}
+
+local ImpulseRemote = Remotes.get("Impulse")
+
+local speedMods = setmetatable({}, { __mode = "k" }) -- [model] = { [key] = mult }
+local hots = {} -- heal over time entries
+
+local now = CombatService.now
+
+local function extendUntil(model: Model, attribute: string, duration: number)
+	local untilTime = now() + duration
+	if (model:GetAttribute(attribute) or 0) < untilTime then
+		model:SetAttribute(attribute, untilTime)
+	end
+end
+
+local function isActive(model: Model, attribute: string): boolean
+	return (model:GetAttribute(attribute) or 0) > now()
+end
+
+function StatusService.isStunned(model: Model?): boolean
+	return model ~= nil and isActive(model, "StunnedUntil")
+end
+
+function StatusService.recompute(model: Model)
+	local humanoid = CombatService.getHumanoid(model)
+	if not humanoid or not model.Parent then
+		return
+	end
+	local base = model:GetAttribute("BaseSpeed") or 16
+	local mult = 1
+	local mods = speedMods[model]
+	if mods then
+		for _, value in mods do
+			mult *= value
+		end
+	end
+	if isActive(model, "SlowUntil") then
+		mult *= model:GetAttribute("SlowMult") or 1
+	end
+	if StatusService.isStunned(model) then
+		humanoid.WalkSpeed = 0
+		humanoid.JumpHeight = 0
+	else
+		humanoid.WalkSpeed = base * mult
+		humanoid.JumpHeight = model:GetAttribute("BaseJump") or 7.2
+	end
+end
+
+local function recomputeAfter(model: Model, delay: number)
+	task.delay(delay + 0.05, function()
+		if model.Parent then
+			StatusService.recompute(model)
+		end
+	end)
+end
+
+function StatusService.setSpeedMod(model: Model, key: string, mult: number?)
+	local mods = speedMods[model]
+	if not mods then
+		mods = {}
+		speedMods[model] = mods
+	end
+	mods[key] = mult
+	StatusService.recompute(model)
+end
+
+function StatusService.clear(model: Model)
+	speedMods[model] = nil
+	for _, attribute in {
+		"StunnedUntil",
+		"SlowUntil",
+		"RevealedUntil",
+		"MarkedUntil",
+		"DRUntil",
+		"OvershieldUntil",
+		"InvulnerableUntil",
+	} do
+		model:SetAttribute(attribute, nil)
+	end
+	model:SetAttribute("Overshield", 0)
+	for i = #hots, 1, -1 do
+		if hots[i].target == model then
+			table.remove(hots, i)
+		end
+	end
+end
+
+function StatusService.stun(model: Model, duration: number)
+	if isActive(model, "InvulnerableUntil") then
+		return
+	end
+	extendUntil(model, "StunnedUntil", duration)
+	StatusService.recompute(model)
+	recomputeAfter(model, duration)
+	CombatService.effect("Status", { model = model, kind = "Stun", duration = duration })
+end
+
+function StatusService.slow(model: Model, mult: number, duration: number)
+	model:SetAttribute("SlowMult", mult)
+	extendUntil(model, "SlowUntil", duration)
+	StatusService.recompute(model)
+	recomputeAfter(model, duration)
+end
+
+function StatusService.reveal(model: Model, duration: number)
+	extendUntil(model, "RevealedUntil", duration)
+end
+
+function StatusService.mark(model: Model, value: number, duration: number)
+	model:SetAttribute("MarkedValue", value)
+	extendUntil(model, "MarkedUntil", duration)
+	CombatService.effect("Status", { model = model, kind = "Mark", duration = duration })
+end
+
+function StatusService.damageReduction(model: Model, value: number, duration: number)
+	if isActive(model, "DRUntil") then
+		value = math.max(value, model:GetAttribute("DRValue") or 0)
+	end
+	model:SetAttribute("DRValue", value)
+	extendUntil(model, "DRUntil", duration)
+end
+
+function StatusService.overshield(model: Model, amount: number, duration: number)
+	model:SetAttribute("Overshield", amount)
+	model:SetAttribute("OvershieldUntil", now() + duration)
+end
+
+function StatusService.invulnerable(model: Model, duration: number)
+	extendUntil(model, "InvulnerableUntil", duration)
+end
+
+-- Applies a velocity to a unit. Player characters are simulated by their own
+-- client, so the client is asked to apply it.
+function StatusService.impulse(model: Model, velocity: Vector3)
+	if isActive(model, "InvulnerableUntil") then
+		return
+	end
+	local player = Players:GetPlayerFromCharacter(model)
+	if player then
+		ImpulseRemote:FireClient(player, velocity)
+	else
+		local root = CombatService.getRoot(model)
+		if root and not root.Anchored then
+			root.AssemblyLinearVelocity = velocity
+		end
+	end
+end
+
+function StatusService.knockbackFrom(model: Model, fromPos: Vector3, power: number, up: number?)
+	local root = CombatService.getRoot(model)
+	if not root then
+		return
+	end
+	local flat = Vector3.new(root.Position.X - fromPos.X, 0, root.Position.Z - fromPos.Z)
+	local direction = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
+	StatusService.impulse(model, direction * power + Vector3.new(0, up or 15, 0))
+end
+
+function StatusService.pullTo(model: Model, toPos: Vector3, power: number)
+	local root = CombatService.getRoot(model)
+	if not root then
+		return
+	end
+	local offset = toPos - root.Position
+	local flat = Vector3.new(offset.X, 0, offset.Z)
+	if flat.Magnitude < 1 then
+		return
+	end
+	-- Scale with distance so the target lands roughly in front of the puller
+	local speed = math.min(power, flat.Magnitude * 2.2)
+	StatusService.impulse(model, flat.Unit * speed + Vector3.new(0, 18, 0))
+end
+
+function StatusService.addHealOverTime(healer: Player?, target: Model, perSecond: number, duration: number)
+	table.insert(hots, {
+		healer = healer,
+		target = target,
+		perSecond = perSecond,
+		endTime = now() + duration,
+	})
+end
+
+function StatusService.start()
+	local accumulator = 0
+	RunService.Heartbeat:Connect(function(dt)
+		accumulator += dt
+		if accumulator < 0.25 then
+			return
+		end
+		local step = accumulator
+		accumulator = 0
+		local t = now()
+		for i = #hots, 1, -1 do
+			local entry = hots[i]
+			if t >= entry.endTime or not CombatService.isAlive(entry.target) then
+				table.remove(hots, i)
+			else
+				CombatService.heal(entry.healer, entry.target, entry.perSecond * step)
+			end
+		end
+	end)
+end
+
+return StatusService

@@ -1,0 +1,2 @@
+-- Replaces Roblox's default "Health" script so characters do NOT regenerate
+-- health on their own. In KAFU, healing comes only from supports and health packs.
