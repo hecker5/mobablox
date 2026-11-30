@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Combat = require(Shared.Combat)
+local Config = require(Shared.Config)
 local Heroes = require(Shared.Heroes)
 local Remotes = require(Shared.Remotes)
 
@@ -17,6 +18,7 @@ local CombatService = {}
 
 local HitMarker = Remotes.get("HitMarker")
 local KillFeed = Remotes.get("KillFeed")
+local KillConfirm = Remotes.get("KillConfirm")
 local EffectRemote = Remotes.get("Effect")
 
 local effectsFolder = Instance.new("Folder")
@@ -30,6 +32,7 @@ dummiesFolder.Parent = Workspace
 CombatService.dummiesFolder = dummiesFolder
 
 local killCallbacks = {}
+local parryCallbacks = {}
 local lastDamager = setmetatable({}, { __mode = "k" })
 
 function CombatService.now(): number
@@ -42,6 +45,11 @@ end
 
 function CombatService.onKill(callback)
 	table.insert(killCallbacks, callback)
+end
+
+-- Called when a unit with an active perfect-parry window is hit: callback(target, attacker)
+function CombatService.onParry(callback)
+	table.insert(parryCallbacks, callback)
 end
 
 ---------------------------------------------------------------------------
@@ -326,6 +334,30 @@ local function handleKill(attacker: Player?, victim: Model, info)
 	local attackerState = PlayerState.get(attacker)
 	if attackerState and attacker.Character ~= victim then
 		attackerState.stats.kills += 1
+		-- Multi-kills and streaks for the "كفو!" popup
+		local t = CombatService.now()
+		if t - (attackerState.lastKill or 0) <= Config.MultiKillWindow then
+			attackerState.multiKill = (attackerState.multiKill or 1) + 1
+		else
+			attackerState.multiKill = 1
+		end
+		attackerState.lastKill = t
+		attackerState.streak = (attackerState.streak or 0) + 1
+		KillConfirm:FireClient(attacker, {
+			multi = attackerState.multiKill,
+			streak = attackerState.streak,
+			victim = if victimPlayer then victimPlayer.DisplayName else victim.Name,
+		})
+	end
+
+	-- Death burst in the killer's color
+	local victimRoot = CombatService.getRoot(victim)
+	if victimRoot then
+		local killerHero = attackerState and attackerState.hero
+		CombatService.effect("Death", {
+			position = victimRoot.Position,
+			color = if killerHero then killerHero.color else Color3.new(1, 1, 1),
+		})
 	end
 
 	local killerName = "الديرة"
@@ -374,6 +406,14 @@ function CombatService.damage(attacker: Player?, target: Model, amount: number, 
 	}
 	local overshield = if active("OvershieldUntil") then (target:GetAttribute("Overshield") or 0) else 0
 
+	-- Perfect parry: the first hit inside the window triggers it (the damage is still reduced)
+	if active("ParryUntil") then
+		target:SetAttribute("ParryUntil", 0)
+		for _, callback in parryCallbacks do
+			task.spawn(callback, target, attacker)
+		end
+	end
+
 	local newHealth, newOvershield, lost, absorbed = Combat.computeDamage(humanoid.Health, overshield, amount, mods)
 	local dealt = lost + absorbed
 	if dealt <= 0 then
@@ -392,7 +432,7 @@ function CombatService.damage(attacker: Player?, target: Model, amount: number, 
 		HitMarker:FireClient(attacker, {
 			amount = math.floor(dealt + 0.5),
 			position = if root then root.Position + Vector3.new(0, 2.5, 0) else nil,
-			kind = if info.isHead then "head" else "damage",
+			kind = if info.crit then "crit" elseif info.isHead then "head" else "damage",
 			killed = newHealth <= 0,
 		})
 	end

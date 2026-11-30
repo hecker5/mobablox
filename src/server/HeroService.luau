@@ -6,6 +6,7 @@ local Teams = game:GetService("Teams")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local HeroCosmetics = require(Shared.HeroCosmetics)
 local Heroes = require(Shared.Heroes)
 local Remotes = require(Shared.Remotes)
 local WeaponModels = require(Shared.WeaponModels)
@@ -96,6 +97,78 @@ local function attachOffhand(character: Model, hero)
 	end
 end
 
+local function findLimb(character: Model, name: string): BasePart?
+	return character:FindFirstChild(name) or character:FindFirstChild(HeroCosmetics.LimbFallback[name] or "")
+end
+
+local function isAvatarClothing(child: Instance): boolean
+	return child:IsA("Accessory") or child:IsA("Shirt") or child:IsA("Pants") or child:IsA("ShirtGraphic")
+end
+
+local function applyBodyColors(character: Model, hero)
+	local colors = HeroCosmetics.BodyColors[hero.id]
+	if colors then
+		local bodyColors = character:FindFirstChildOfClass("BodyColors")
+		if not bodyColors then
+			bodyColors = Instance.new("BodyColors")
+			bodyColors.Parent = character
+		end
+		bodyColors.TorsoColor3 = colors.torso
+		bodyColors.LeftArmColor3 = colors.arms
+		bodyColors.RightArmColor3 = colors.arms
+		bodyColors.LeftLegColor3 = colors.legs
+		bodyColors.RightLegColor3 = colors.legs
+	end
+end
+
+-- Replaces the avatar's clothes and accessories with the hero's outfit.
+local function dressHero(character: Model, hero, player: Player)
+	for _, child in character:GetChildren() do
+		if isAvatarClothing(child) then
+			child:Destroy()
+		end
+	end
+	-- Avatar items can finish loading after spawn: remove those too
+	character.ChildAdded:Connect(function(child)
+		if isAvatarClothing(child) then
+			task.defer(function()
+				child:Destroy()
+			end)
+		elseif child:IsA("BodyColors") then
+			task.defer(applyBodyColors, character, hero)
+		end
+	end)
+	applyBodyColors(character, hero)
+	player.CharacterAppearanceLoaded:Once(function(loaded)
+		if loaded == character then
+			applyBodyColors(character, hero)
+		end
+	end)
+
+	local function attach(spec, color)
+		local limb = findLimb(character, spec.limb)
+		if not limb then
+			return
+		end
+		local part, offset = HeroCosmetics.makePiece(spec, limb, color)
+		part.CFrame = limb.CFrame * offset
+		local weld = Instance.new("Weld")
+		weld.Part0 = limb
+		weld.Part1 = part
+		weld.C0 = offset
+		weld.Parent = part
+		part.Parent = character
+	end
+
+	for _, spec in HeroCosmetics.Pieces[hero.id] or {} do
+		attach(spec)
+	end
+	local teamInfo = Config.getTeam(player.Team and player.Team.Name)
+	if teamInfo then
+		attach(HeroCosmetics.Armband, teamInfo.color)
+	end
+end
+
 local function equipWeapon(character: Model, humanoid: Humanoid, hero, player: Player)
 	local tool = WeaponModels.build(hero.weapon, hero.color)
 	tool.Parent = player:FindFirstChildOfClass("Backpack") or character
@@ -133,10 +206,14 @@ local function applyHero(player: Player, character: Model)
 
 	character:SetAttribute("Hero", hero.id)
 	character:SetAttribute("BaseSpeed", hero.speed)
-	character:SetAttribute("BaseJump", 7.2)
+	character:SetAttribute("BaseJump", Config.BaseJump)
 	StatusService.clear(character)
 	StatusService.recompute(character)
 
+	local ok, err = pcall(dressHero, character, hero, player)
+	if not ok then
+		warn("[KAFU] outfit error:", err)
+	end
 	equipWeapon(character, humanoid, hero, player)
 	attachOffhand(character, hero)
 
@@ -166,6 +243,7 @@ function HeroService.onDeath(player: Player, lifeId: number)
 		return
 	end
 	state.stats.deaths += 1
+	state.streak = 0
 	AbilityService.cleanup(state)
 	player:SetAttribute("RespawnAt", CombatService.now() + Config.RespawnTime)
 	task.delay(Config.RespawnTime, function()

@@ -1,118 +1,246 @@
--- Procedural weapon swings: rotates the right shoulder (and waist) joints for a
--- moment so swords swing and spears thrust. Every client animates every
--- character locally, so this costs nothing on the network.
+-- Procedural animations for weapons and abilities.
 --
--- How it works: a Motor6D places Part1 at Part0 * C0 * Transform. Roblox's
--- animations write Transform; we only offset C0 for a short time and then put
--- it back.
+-- A Motor6D places Part1 at Part0 * C0 * Transform. Roblox's own animations
+-- write Transform; we offset C0 (and the weapon grip's C1) for a moment and
+-- then put it back. Every client animates every character locally, so this
+-- costs nothing on the network.
+--
+-- Joints:  R = right shoulder, L = left shoulder, W = waist, N = neck,
+--          G = weapon in the hand (rotation of the grip)
+-- Layers:  "holds" are poses kept while a key is held (shield up, scope);
+--          one "one-shot" animation plays on top (a swing, a throw...).
+-- The original C0/C1 of each joint is stored as an attribute on the joint,
+-- so it can never get lost or drift.
 
-local Debris = game:GetService("Debris")
 local RunService = game:GetService("RunService")
 
 local WeaponAnimator = {}
 
 local rad = math.rad
 local ID = CFrame.identity
+local A = CFrame.Angles
+local function T(x, y, z)
+	return CFrame.new(x, y, z)
+end
 
--- Keyframes: t goes 0 -> 1 over the duration.
--- shoulder / waist are offsets applied to the joint's C0. tilt rotates the
--- weapon in the hand (so an upright blade can point forward for a stab).
+local FIELDS = { "R", "L", "W", "N", "G" }
+local BLEND = 0.12
+
+-- One-shot animations. Each key: t (0..1) and offsets for any of R/L/W/N/G.
 local STYLES = {
 	SlashRight = {
 		duration = 0.3,
 		keys = {
-			{ t = 0, shoulder = CFrame.Angles(rad(15), rad(-75), 0), waist = CFrame.Angles(0, rad(-20), 0) },
-			{ t = 0.45, shoulder = CFrame.Angles(rad(-10), rad(85), 0), waist = CFrame.Angles(0, rad(25), 0) },
-			{ t = 1, shoulder = ID, waist = ID },
+			{ t = 0, R = A(rad(15), rad(-80), 0), W = A(0, rad(-25), 0) },
+			{ t = 0.45, R = A(rad(-10), rad(90), 0), W = A(0, rad(30), 0) },
+			{ t = 1 },
 		},
 	},
 	SlashLeft = {
 		duration = 0.3,
 		keys = {
-			{ t = 0, shoulder = CFrame.Angles(rad(15), rad(85), 0), waist = CFrame.Angles(0, rad(25), 0) },
-			{ t = 0.45, shoulder = CFrame.Angles(rad(-10), rad(-75), 0), waist = CFrame.Angles(0, rad(-20), 0) },
-			{ t = 1, shoulder = ID, waist = ID },
+			{ t = 0, R = A(rad(15), rad(90), 0), W = A(0, rad(30), 0) },
+			{ t = 0.45, R = A(rad(-10), rad(-80), 0), W = A(0, rad(-25), 0) },
+			{ t = 1 },
 		},
 	},
 	Overhead = {
 		duration = 0.5,
 		keys = {
-			{ t = 0, shoulder = CFrame.Angles(rad(110), 0, 0), waist = CFrame.Angles(rad(8), 0, 0) },
-			{ t = 0.25, shoulder = CFrame.Angles(rad(120), 0, 0), waist = CFrame.Angles(rad(10), 0, 0) },
-			{ t = 0.55, shoulder = CFrame.Angles(rad(-55), 0, 0), waist = CFrame.Angles(rad(-15), 0, 0) },
-			{ t = 1, shoulder = ID, waist = ID },
+			{ t = 0, R = A(rad(110), 0, 0), L = A(rad(60), 0, 0), W = A(rad(10), 0, 0) },
+			{ t = 0.25, R = A(rad(125), 0, 0), L = A(rad(70), 0, 0), W = A(rad(12), 0, 0) },
+			{ t = 0.55, R = A(rad(-55), 0, 0), L = A(rad(20), 0, 0), W = A(rad(-18), 0, 0) },
+			{ t = 1 },
 		},
 	},
 	Thrust = {
 		duration = 0.32,
 		keys = {
-			{ t = 0, shoulder = CFrame.new(0, 0, 0.9) },
-			{ t = 0.35, shoulder = CFrame.new(0, 0, -1.8), waist = CFrame.Angles(0, rad(-12), 0) },
-			{ t = 1, shoulder = ID, waist = ID },
+			{ t = 0, R = T(0, 0, 0.9), W = A(0, rad(10), 0) },
+			{ t = 0.35, R = T(0, 0, -1.8), W = A(rad(-8), rad(-14), 0) },
+			{ t = 1 },
 		},
 	},
 	Stab = {
-		duration = 0.32,
+		duration = 0.34,
 		keys = {
-			{ t = 0, shoulder = CFrame.new(0, 0, 0.9), tilt = CFrame.Angles(rad(-90), 0, 0) },
-			{ t = 0.35, shoulder = CFrame.new(0, 0, -1.8), waist = CFrame.Angles(0, rad(-12), 0), tilt = CFrame.Angles(rad(-90), 0, 0) },
-			{ t = 0.8, shoulder = ID, waist = ID, tilt = CFrame.Angles(rad(-90), 0, 0) },
-			{ t = 1, shoulder = ID, waist = ID, tilt = ID },
+			{ t = 0, R = T(0, 0, 0.9), G = A(rad(-90), 0, 0) },
+			{ t = 0.35, R = T(0, 0, -1.9), W = A(rad(-10), rad(-14), 0), G = A(rad(-90), 0, 0) },
+			{ t = 0.8, G = A(rad(-90), 0, 0) },
+			{ t = 1 },
 		},
 	},
 	Sweep = {
 		duration = 0.42,
 		keys = {
-			{ t = 0, shoulder = CFrame.Angles(rad(20), rad(-100), 0), waist = CFrame.Angles(0, rad(-35), 0) },
-			{ t = 0.5, shoulder = CFrame.Angles(rad(-5), rad(105), 0), waist = CFrame.Angles(0, rad(40), 0) },
-			{ t = 1, shoulder = ID, waist = ID },
+			{ t = 0, R = A(rad(25), rad(-105), 0), W = A(0, rad(-40), 0) },
+			{ t = 0.5, R = A(rad(-5), rad(110), 0), W = A(0, rad(45), 0) },
+			{ t = 1 },
 		},
 	},
 	Bash = {
 		duration = 0.45,
 		keys = {
-			{ t = 0, shoulder = CFrame.new(0, 0, -0.8), waist = CFrame.Angles(rad(-10), 0, 0) },
-			{ t = 0.7, shoulder = CFrame.new(0, 0, -0.8), waist = CFrame.Angles(rad(-10), 0, 0) },
-			{ t = 1, shoulder = ID, waist = ID },
+			{ t = 0, R = T(0, 0, -0.8), L = A(rad(90), rad(-30), 0), W = A(rad(-12), 0, 0) },
+			{ t = 0.7, R = T(0, 0, -0.8), L = A(rad(90), rad(-30), 0), W = A(rad(-12), 0, 0) },
+			{ t = 1 },
 		},
+	},
+	Throw = {
+		duration = 0.45,
+		keys = {
+			{ t = 0, R = A(rad(130), 0, 0), L = A(rad(60), 0, 0), W = A(rad(8), rad(-25), 0) },
+			{ t = 0.35, R = A(rad(-40), 0, 0), L = A(rad(-20), 0, 0), W = A(rad(-14), rad(25), 0) },
+			{ t = 1 },
+		},
+	},
+	Block = {
+		duration = 0.8,
+		keys = {
+			{ t = 0, R = A(rad(35), rad(70), 0), W = A(rad(5), 0, 0), G = A(0, 0, rad(90)) },
+			{ t = 0.8, R = A(rad(35), rad(70), 0), W = A(rad(5), 0, 0), G = A(0, 0, rad(90)) },
+			{ t = 1 },
+		},
+	},
+	Point = {
+		duration = 0.6,
+		keys = {
+			{ t = 0, L = A(rad(40), 0, 0) },
+			{ t = 0.25, L = A(rad(100), rad(-10), 0) },
+			{ t = 0.75, L = A(rad(100), rad(-10), 0) },
+			{ t = 1 },
+		},
+	},
+	Raise = {
+		duration = 0.65,
+		keys = {
+			{ t = 0, L = A(rad(60), 0, 0), R = A(rad(20), 0, 0) },
+			{ t = 0.3, L = A(rad(170), 0, rad(-10)), R = A(rad(75), 0, 0), W = A(rad(10), 0, 0) },
+			{ t = 0.75, L = A(rad(170), 0, rad(-10)), R = A(rad(75), 0, 0), W = A(rad(10), 0, 0) },
+			{ t = 1 },
+		},
+	},
+	Slam = {
+		duration = 0.55,
+		keys = {
+			{ t = 0, R = A(rad(115), 0, 0), L = A(rad(170), 0, 0), W = A(rad(12), 0, 0) },
+			{ t = 0.4, R = A(rad(-60), 0, 0), L = A(rad(40), 0, 0), W = A(rad(-28), 0, 0) },
+			{ t = 0.7, R = A(rad(-60), 0, 0), L = A(rad(40), 0, 0), W = A(rad(-28), 0, 0) },
+			{ t = 1 },
+		},
+	},
+	Recoil = {
+		duration = 0.1,
+		keys = {
+			{ t = 0, R = T(0, 0, 0.35) * A(rad(10), 0, 0) },
+			{ t = 1 },
+		},
+	},
+	BigRecoil = {
+		duration = 0.35,
+		keys = {
+			{ t = 0, R = T(0, 0, 0.7) * A(rad(32), 0, 0), W = A(rad(10), 0, 0), N = A(rad(8), 0, 0) },
+			{ t = 1 },
+		},
+	},
+	Place = {
+		duration = 0.6,
+		keys = {
+			{ t = 0 },
+			{ t = 0.35, W = A(rad(-35), 0, 0), L = A(rad(55), 0, 0) },
+			{ t = 0.7, W = A(rad(-35), 0, 0), L = A(rad(55), 0, 0) },
+			{ t = 1 },
+		},
+	},
+	Cast = {
+		duration = 0.4,
+		keys = {
+			{ t = 0, L = A(rad(40), 0, 0), R = A(rad(10), 0, 0) },
+			{ t = 0.3, L = T(0, 0, -0.6) * A(rad(95), rad(-20), 0), R = A(rad(25), 0, 0), W = A(rad(-6), 0, 0) },
+			{ t = 1 },
+		},
+	},
+	Lean = {
+		duration = 0.35,
+		keys = {
+			{ t = 0, W = A(rad(-28), 0, 0), L = A(rad(-35), 0, 0), R = A(rad(-20), 0, 0) },
+			{ t = 0.7, W = A(rad(-28), 0, 0), L = A(rad(-35), 0, 0), R = A(rad(-20), 0, 0) },
+			{ t = 1 },
+		},
+	},
+	Slide = {
+		duration = 0.45,
+		keys = {
+			{ t = 0, W = A(rad(22), 0, 0), L = A(rad(30), 0, rad(-30)) },
+			{ t = 0.75, W = A(rad(22), 0, 0), L = A(rad(30), 0, rad(-30)) },
+			{ t = 1 },
+		},
+	},
+	-- Spinning upper body (Hassad's ultimate); duration comes from the caller
+	Spin = {
+		duration = 3,
+		custom = function(elapsed)
+			return { W = A(0, elapsed * 18, 0), R = A(0, rad(-45), 0) }
+		end,
 	},
 }
 
-local originals = setmetatable({}, { __mode = "k" }) -- [joint] = original C0 or C1
-local playing = setmetatable({}, { __mode = "k" }) -- [model] = token
+-- Poses held while a key is held
+local POSES = {
+	Brace = { L = A(rad(90), rad(-35), 0), R = A(0, rad(20), 0), W = A(rad(-6), 0, 0) },
+	Aim = { R = A(rad(8), 0, 0), L = A(rad(90), rad(-40), 0), N = A(rad(-4), 0, 0) },
+	Channel = { R = A(rad(25), 0, 0), L = A(rad(70), rad(-25), 0) },
+}
 
-local function remember(joint, property)
-	local key = joint
-	local store = originals[key]
-	if not store then
-		store = {}
-		originals[key] = store
+local controllers = {} -- [model] = controller
+
+---------------------------------------------------------------------------
+-- Joints
+---------------------------------------------------------------------------
+
+local function findJoints(model: Model)
+	local function child(parentName, name, fallbackParent, fallbackName)
+		local parent = model:FindFirstChild(parentName)
+		local joint = parent and parent:FindFirstChild(name)
+		if not joint and fallbackParent then
+			local other = model:FindFirstChild(fallbackParent)
+			joint = other and other:FindFirstChild(fallbackName)
+		end
+		return joint
 	end
-	if store[property] == nil then
-		store[property] = joint[property]
-	end
-	return store[property]
-end
-
-local function shoulderOf(model: Model)
-	local arm = model:FindFirstChild("RightUpperArm")
-	local joint = arm and arm:FindFirstChild("RightShoulder")
-	if not joint then
-		local torso = model:FindFirstChild("Torso")
-		joint = torso and torso:FindFirstChild("Right Shoulder")
-	end
-	return joint
-end
-
-local function waistOf(model: Model)
-	local upper = model:FindFirstChild("UpperTorso")
-	return upper and upper:FindFirstChild("Waist")
-end
-
-local function gripOf(model: Model)
 	local hand = model:FindFirstChild("RightHand") or model:FindFirstChild("Right Arm")
-	return hand and hand:FindFirstChild("RightGrip")
+	return {
+		R = child("RightUpperArm", "RightShoulder", "Torso", "Right Shoulder"),
+		L = child("LeftUpperArm", "LeftShoulder", "Torso", "Left Shoulder"),
+		W = child("UpperTorso", "Waist"),
+		N = child("Head", "Neck", "Torso", "Neck"),
+		G = hand and hand:FindFirstChild("RightGrip"),
+	}
 end
+
+-- The joint's resting C0 (or the grip's C1), saved once as an attribute.
+local function baseOf(joint: Instance, property: string): CFrame
+	local attribute = "KafuBase" .. property
+	local saved = joint:GetAttribute(attribute)
+	if typeof(saved) ~= "CFrame" then
+		saved = joint[property]
+		joint:SetAttribute(attribute, saved)
+	end
+	return saved
+end
+
+local function getController(model: Model)
+	local controller = controllers[model]
+	if not controller then
+		controller = { holds = {}, oneshot = nil }
+		controllers[model] = controller
+	end
+	return controller
+end
+
+---------------------------------------------------------------------------
+-- Sampling
+---------------------------------------------------------------------------
 
 local function easeOut(x: number): number
 	return 1 - (1 - x) * (1 - x)
@@ -134,128 +262,179 @@ local function sample(keys, t: number, field: string): CFrame
 	return keys[#keys][field] or ID
 end
 
-local function restore(model: Model)
-	local shoulder = shoulderOf(model)
-	if shoulder and originals[shoulder] and originals[shoulder].C0 then
-		shoulder.C0 = originals[shoulder].C0
+local function update(model: Model, controller): boolean
+	local joints = findJoints(model)
+	local now = os.clock()
+	local offsets = { R = ID, L = ID, W = ID, N = ID, G = ID }
+
+	-- Held poses (blend in/out)
+	for name, info in controller.holds do
+		local pose = POSES[name]
+		local weight
+		if info.releasedAt then
+			weight = 1 - math.clamp((now - info.releasedAt) / BLEND, 0, 1)
+			if weight <= 0 then
+				controller.holds[name] = nil
+			end
+		else
+			weight = math.clamp((now - info.started) / BLEND, 0, 1)
+		end
+		if pose and weight > 0 then
+			for field, offset in pose do
+				offsets[field] = offsets[field] * ID:Lerp(offset, weight)
+			end
+		end
 	end
-	local waist = waistOf(model)
-	if waist and originals[waist] and originals[waist].C0 then
-		waist.C0 = originals[waist].C0
+
+	-- One-shot animation
+	local oneshot = controller.oneshot
+	if oneshot then
+		local elapsed = now - oneshot.started
+		local t = math.clamp(elapsed / oneshot.duration, 0, 1)
+		if oneshot.style.custom then
+			for field, offset in oneshot.style.custom(elapsed) do
+				offsets[field] = offsets[field] * offset
+			end
+		else
+			for _, field in FIELDS do
+				offsets[field] = offsets[field] * sample(oneshot.style.keys, t, field)
+			end
+		end
+		if t >= 1 then
+			controller.oneshot = nil
+		end
 	end
-	local grip = gripOf(model)
-	if grip and originals[grip] and originals[grip].C1 then
-		grip.C1 = originals[grip].C1
+
+	for _, field in FIELDS do
+		local joint = joints[field]
+		if joint and joint.Parent then
+			if field == "G" then
+				-- Rotating the weapon by Q in its own frame means C1 = Q^-1 * C1
+				joint.C1 = offsets.G:Inverse() * baseOf(joint, "C1")
+			else
+				joint.C0 = baseOf(joint, "C0") * offsets[field]
+			end
+		end
 	end
+
+	return controller.oneshot ~= nil or next(controller.holds) ~= nil
 end
 
-local function weaponTrail(model: Model, color: Color3?, duration: number)
-	local tool = model:FindFirstChildOfClass("Tool")
+RunService.RenderStepped:Connect(function()
+	for model, controller in controllers do
+		if not model.Parent then
+			controllers[model] = nil
+		else
+			local ok, active = pcall(update, model, controller)
+			if not ok then
+				warn("[KAFU] animation error:", active)
+				controllers[model] = nil
+			elseif not active then
+				-- Everything finished: joints are back at rest
+				controllers[model] = nil
+			end
+		end
+	end
+end)
+
+---------------------------------------------------------------------------
+-- Weapon trail (one per weapon, switched on during swings)
+---------------------------------------------------------------------------
+
+local trailTokens = setmetatable({}, { __mode = "k" })
+
+function WeaponAnimator.trail(model: Model?, color: Color3?, duration: number)
+	local tool = model and model:FindFirstChildOfClass("Tool")
 	local handle = tool and tool:FindFirstChild("Handle")
 	local a = handle and handle:FindFirstChild("TrailA")
 	local b = handle and handle:FindFirstChild("TrailB")
 	if not a or not b then
 		return
 	end
-	local trail = Instance.new("Trail")
-	trail.Attachment0 = a
-	trail.Attachment1 = b
-	trail.Color = ColorSequence.new(color or Color3.new(1, 1, 1))
-	trail.LightEmission = 1
-	trail.Lifetime = 0.16
-	trail.MinLength = 0.05
-	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) })
-	trail.FaceCamera = false
-	trail.Parent = handle
+	local trail = handle:FindFirstChild("KafuTrail")
+	if not trail then
+		trail = Instance.new("Trail")
+		trail.Name = "KafuTrail"
+		trail.Attachment0 = a
+		trail.Attachment1 = b
+		trail.LightEmission = 1
+		trail.Lifetime = 0.22
+		trail.MinLength = 0.02
+		trail.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.5, 0.4),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		trail.WidthScale = NumberSequence.new(1, 0.3)
+		trail.FaceCamera = false
+		trail.Parent = handle
+	end
+	trail.Color = ColorSequence.new(Color3.new(1, 1, 1), color or Color3.new(1, 1, 1))
+	trail.Enabled = true
+	local token = {}
+	trailTokens[trail] = token
 	task.delay(duration, function()
-		trail.Enabled = false
+		if trailTokens[trail] == token and trail.Parent then
+			trail.Enabled = false
+		end
 	end)
-	Debris:AddItem(trail, duration + 0.4)
 end
 
--- Plays a swing style on a character.
-function WeaponAnimator.play(model: Model?, styleName: string?, color: Color3?, speed: number?)
+---------------------------------------------------------------------------
+-- API
+---------------------------------------------------------------------------
+
+-- Plays a one-shot style (a swing, throw, recoil...). duration overrides the style's length.
+function WeaponAnimator.play(model: Model?, styleName: string?, color: Color3?, duration: number?)
 	if not model or not model.Parent then
 		return
 	end
-	local style = STYLES[styleName or "SlashRight"] or STYLES.SlashRight
-	local shoulder = shoulderOf(model)
-	if not shoulder then
+	local style = STYLES[styleName or "SlashRight"]
+	if not style then
 		return
 	end
-	local waist = waistOf(model)
-	local grip = gripOf(model)
+	local controller = getController(model)
+	controller.oneshot = {
+		style = style,
+		started = os.clock(),
+		duration = duration or style.duration,
+	}
+	if style.keys and (styleName ~= "Recoil" and styleName ~= "BigRecoil") then
+		WeaponAnimator.trail(model, color, (duration or style.duration) * 0.75)
+	end
+end
 
-	restore(model)
-	local shoulderBase = remember(shoulder, "C0")
-	local waistBase = if waist then remember(waist, "C0") else nil
-	local gripBase = if grip then remember(grip, "C1") else nil
+-- Starts or stops a held pose (shield up, scope, channel).
+function WeaponAnimator.hold(model: Model?, poseName: string, on: boolean)
+	if not model or not POSES[poseName] then
+		return
+	end
+	local controller = getController(model)
+	if on then
+		controller.holds[poseName] = { started = os.clock() }
+	elseif controller.holds[poseName] then
+		controller.holds[poseName].releasedAt = os.clock()
+	end
+end
 
-	local token = {}
-	playing[model] = token
-	local duration = style.duration / (speed or 1)
-	weaponTrail(model, color, duration * 0.7)
-
-	local started = os.clock()
-	local connection
-	connection = RunService.RenderStepped:Connect(function()
-		if playing[model] ~= token or not shoulder.Parent then
-			connection:Disconnect()
-			return
-		end
-		local t = math.clamp((os.clock() - started) / duration, 0, 1)
-		shoulder.C0 = shoulderBase * sample(style.keys, t, "shoulder")
-		if waist and waistBase then
-			waist.C0 = waistBase * sample(style.keys, t, "waist")
-		end
-		if grip and gripBase and grip.Parent then
-			-- Rotating the weapon by Q in its own frame means C1 = Q^-1 * C1
-			grip.C1 = sample(style.keys, t, "tilt"):Inverse() * gripBase
-		end
-		if t >= 1 then
-			connection:Disconnect()
-			if playing[model] == token then
-				playing[model] = nil
-				restore(model)
-			end
+function WeaponAnimator.spin(model: Model?, duration: number, color: Color3?)
+	WeaponAnimator.play(model, "Spin", color, duration)
+	-- Keep the trail glowing while spinning
+	task.spawn(function()
+		local started = os.clock()
+		while os.clock() - started < duration and model and model.Parent do
+			WeaponAnimator.trail(model, color, 0.35)
+			task.wait(0.3)
 		end
 	end)
 end
 
--- Spins the upper body for a while (Hassad's ultimate).
-function WeaponAnimator.spin(model: Model?, duration: number, color: Color3?)
-	if not model then
-		return
-	end
-	local waist = waistOf(model)
-	if not waist then
-		return
-	end
-	restore(model)
-	local base = remember(waist, "C0")
-	local token = {}
-	playing[model] = token
-	local started = os.clock()
-	local lastTrail = 0
-	local connection
-	connection = RunService.RenderStepped:Connect(function()
-		local elapsed = os.clock() - started
-		if playing[model] ~= token or not waist.Parent or elapsed >= duration then
-			connection:Disconnect()
-			if playing[model] == token then
-				playing[model] = nil
-				restore(model)
-			end
-			return
-		end
-		waist.C0 = base * CFrame.Angles(0, elapsed * 18, 0)
-		if elapsed - lastTrail > 0.3 then
-			lastTrail = elapsed
-			weaponTrail(model, color, 0.3)
-		end
-	end)
+function WeaponAnimator.has(styleName: string): boolean
+	return STYLES[styleName] ~= nil or POSES[styleName] ~= nil
 end
 
 WeaponAnimator.Styles = STYLES
+WeaponAnimator.Poses = POSES
+
 
 return WeaponAnimator

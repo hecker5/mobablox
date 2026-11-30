@@ -60,6 +60,13 @@ local Config = {
 	TestMode = true,
 	TestModeOnlyInStudio = true,
 
+	-- Print every visual effect the client receives to Output (for finding bugs)
+	DebugEffects = false,
+
+	-- Kills within this many seconds count as a multi-kill ("دبل كفو")
+	MultiKillWindow = 4,
+	BaseJump = 8.5,
+
 	-- Anti-cheat tolerances
 	AimOriginTolerance = 25, -- max distance between client camera and head
 	FireTolerance = 0.08, -- allowed early fire (network jitter)

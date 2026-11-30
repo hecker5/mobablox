@@ -96,6 +96,11 @@ end
 function Projectiles.fire(opts)
 	local cframe = CFrame.lookAt(opts.origin, opts.origin + opts.direction)
 	local part, spin = makeVisual(opts.visual, opts.color, cframe)
+	if opts.chainOwner then
+		-- The client draws a chain from the thrower to this projectile (Hassad's hook)
+		part:SetAttribute("ChainOwner", opts.chainOwner.Name)
+		part:SetAttribute("ChainColor", opts.color)
+	end
 	local projectile = {
 		opts = opts,
 		position = opts.origin,

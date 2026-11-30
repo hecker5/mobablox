@@ -16,6 +16,7 @@ local EVENTS = {
 	"Effect", -- server -> all: visual effect name + data
 	"Notify", -- server -> client: short message
 	"TestCommand", -- client -> server: test mode commands ("ult")
+	"KillConfirm", -- server -> killer: multi-kill / streak info for the "كفو!" popup
 }
 
 local Remotes = {}

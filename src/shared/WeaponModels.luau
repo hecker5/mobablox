@@ -56,6 +56,25 @@ local function addTrail(handle: BasePart, tip: Vector3, base: Vector3)
 	b.Parent = handle
 end
 
+-- A soft glow with a few drifting sparkles (magic edges and runes)
+local function glow(part: BasePart, color: Color3, rate: number?)
+	local light = Instance.new("PointLight")
+	light.Color = color
+	light.Range = 6
+	light.Brightness = 1.2
+	light.Parent = part
+	local sparkles = Instance.new("ParticleEmitter")
+	sparkles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparkles.Color = ColorSequence.new(color)
+	sparkles.LightEmission = 1
+	sparkles.Size = NumberSequence.new(0.18, 0)
+	sparkles.Lifetime = NumberRange.new(0.4, 0.8)
+	sparkles.Rate = rate or 6
+	sparkles.Speed = NumberRange.new(0.2, 0.8)
+	sparkles.SpreadAngle = Vector2.new(180, 180)
+	sparkles.Parent = part
+end
+
 -- Parts that only show in one weapon form (Sarim's sword <-> shield)
 local function setFormPart(part: BasePart, form: string, visible: boolean)
 	part:SetAttribute("Form", form)
@@ -89,7 +108,15 @@ builders.Scythe = function(accent)
 	add(tool, h, { Size = Vector3.new(0.12, 0.7, 1.8), Color = STEEL, Material = Enum.Material.Metal }, CFrame.new(0, 5.1, -1) * CFrame.Angles(math.rad(-10), 0, 0))
 	add(tool, h, { Size = Vector3.new(0.12, 0.6, 1.6), Color = STEEL, Material = Enum.Material.Metal }, CFrame.new(0, 4.7, -2.5) * CFrame.Angles(math.rad(-30), 0, 0))
 	add(tool, h, { Size = Vector3.new(0.12, 0.45, 1.2), Color = STEEL, Material = Enum.Material.Metal }, CFrame.new(0, 4, -3.5) * CFrame.Angles(math.rad(-55), 0, 0))
-	add(tool, h, { Size = Vector3.new(0.14, 0.12, 4.2), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 4.55, -2.1) * CFrame.Angles(math.rad(-28), 0, 0))
+	local edge = add(tool, h, { Size = Vector3.new(0.14, 0.12, 4.2), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 4.55, -2.1) * CFrame.Angles(math.rad(-28), 0, 0))
+	glow(edge, accent, 8)
+	-- Back spike, collar and glowing runes on the shaft
+	add(tool, h, { Size = Vector3.new(0.12, 0.35, 1.2), Color = STEEL, Material = Enum.Material.Metal }, CFrame.new(0, 5.2, 0.6) * CFrame.Angles(math.rad(30), 0, 0))
+	add(tool, h, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 0.5, 0.5), Color = GOLD, Material = Enum.Material.Metal }, CFrame.new(0, 4.9, 0) * ALONG_Y)
+	for i = 0, 2 do
+		add(tool, h, { Size = Vector3.new(0.34, 0.2, 0.34), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 1.6 + i * 0.9, 0) * CFrame.Angles(0, math.rad(45), 0))
+	end
+	add(tool, h, { Size = Vector3.new(0.3, 0.6, 0.3), Color = STEEL, Material = Enum.Material.Metal }, CFrame.new(0, -1.1, 0) * CFrame.Angles(0, math.rad(45), 0))
 	addTrail(h, Vector3.new(0, 3.8, -3.9), Vector3.new(0, 5.2, -0.4))
 	return tool
 end
@@ -98,7 +125,12 @@ builders.Katana = function(accent)
 	local tool, h = newTool("Katana", { Size = Vector3.new(0.28, 1.1, 0.28), Color = DARK, Material = Enum.Material.Fabric })
 	add(tool, h, { Size = Vector3.new(0.9, 0.12, 0.6), Color = GOLD, Material = Enum.Material.Metal }, CFrame.new(0, 0.6, 0))
 	add(tool, h, { Size = Vector3.new(0.1, 4.2, 0.32), Color = STEEL, Material = Enum.Material.Metal }, CFrame.new(0, 2.8, 0))
-	add(tool, h, { Size = Vector3.new(0.06, 4.1, 0.06), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 2.8, -0.17))
+	local edge = add(tool, h, { Size = Vector3.new(0.06, 4.1, 0.06), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 2.8, -0.17))
+	glow(edge, accent, 6)
+	for i = 0, 2 do
+		add(tool, h, { Size = Vector3.new(0.11, 0.18, 0.12), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 1.2 + i * 0.35, 0.05))
+	end
+	add(tool, h, { Size = Vector3.new(0.12, 0.9, 0.12), Color = accent, Material = Enum.Material.Fabric }, CFrame.new(0.15, -1.05, 0) * CFrame.Angles(0, 0, math.rad(15)))
 	add(tool, h, { Size = Vector3.new(0.3, 0.2, 0.3), Color = GOLD, Material = Enum.Material.Metal }, CFrame.new(0, -0.6, 0))
 	addTrail(h, Vector3.new(0, 4.9, 0), Vector3.new(0, 1.1, 0))
 	return tool
@@ -135,9 +167,18 @@ builders.SpearShield = function(accent)
 	add(tool, h, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(9, 0.28, 0.28), Color = WOOD, Material = Enum.Material.Wood }, CFrame.new(0, 0, -2.5) * ALONG_Z)
 	add(tool, h, { Size = Vector3.new(0.5, 0.12, 1.6), Color = STEEL, Material = Enum.Material.Metal }, CFrame.new(0, 0, -7.6))
 	add(tool, h, { Size = Vector3.new(0.12, 0.5, 1.6), Color = STEEL, Material = Enum.Material.Metal }, CFrame.new(0, 0, -7.6))
-	add(tool, h, { Size = Vector3.new(0.45, 0.45, 0.3), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 0, -6.7))
+	local core = add(tool, h, { Size = Vector3.new(0.45, 0.45, 0.3), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 0, -6.7))
+	glow(core, accent, 5)
+	add(tool, h, { Size = Vector3.new(0.08, 0.9, 0.35), Color = Color3.fromRGB(190, 40, 40), Material = Enum.Material.Fabric }, CFrame.new(0.12, -0.45, -6.3) * CFrame.Angles(0, 0, math.rad(12)))
+	add(tool, h, { Size = Vector3.new(0.08, 0.75, 0.3), Color = Color3.fromRGB(240, 236, 228), Material = Enum.Material.Fabric }, CFrame.new(-0.12, -0.4, -6.2) * CFrame.Angles(0, 0, math.rad(-10)))
+	add(tool, h, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 0.4, 0.4), Color = GOLD, Material = Enum.Material.Metal }, CFrame.new(0, 0, -6.4) * ALONG_Z)
 	addTrail(h, Vector3.new(0, 0, -8.4), Vector3.new(0, 0, -5.8))
 	return tool
+end
+
+local function glowing(part: BasePart, color: Color3): BasePart
+	glow(part, color, 6)
+	return part
 end
 
 builders.GreatSword = function(accent)
@@ -147,7 +188,7 @@ builders.GreatSword = function(accent)
 	-- Sword form
 	local swordParts = {
 		add(tool, h, { Size = Vector3.new(0.3, 7, 1.4), Color = STEEL, Material = Enum.Material.Metal }, CFrame.new(0, 4.5, 0)),
-		add(tool, h, { Size = Vector3.new(0.34, 6.2, 0.3), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 4.3, 0)),
+		glowing(add(tool, h, { Size = Vector3.new(0.34, 6.2, 0.3), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 4.3, 0)), accent),
 		add(tool, h, { Size = Vector3.new(0.3, 0.8, 0.9), Color = STEEL, Material = Enum.Material.Metal }, CFrame.new(0, 8.3, 0) * CFrame.Angles(math.rad(45), 0, 0)),
 	}
 	for _, part in swordParts do
@@ -198,6 +239,11 @@ function WeaponModels.setForm(tool: Instance?, form: string)
 		if part:IsA("BasePart") and part:GetAttribute("Form") then
 			local visible = part:GetAttribute("Form") == form
 			part.Transparency = if visible then (part:GetAttribute("BaseTransparency") or 0) else 1
+			for _, effect in part:GetChildren() do
+				if effect:IsA("ParticleEmitter") or effect:IsA("Light") then
+					effect.Enabled = visible
+				end
+			end
 		end
 	end
 end

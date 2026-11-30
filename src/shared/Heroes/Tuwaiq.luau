@@ -8,7 +8,7 @@ return {
 	weapon = "SpearShield",
 	color = Color3.fromRGB(200, 140, 70),
 	health = 550,
-	speed = 15,
+	speed = 16.5,
 	ultCost = 2000,
 	description = "ثابت مثل جبل طويق. يرفع درعه قدام فريقه ويطعن برمحه.",
 
@@ -24,12 +24,14 @@ return {
 			damage = 70,
 			range = 11,
 			arc = 40,
+			lunge = 4,
 		},
 		Secondary = {
 			name = "Mountain Shield",
 			arabic = "درع الجبل",
 			description = "امسك الزر عشان ترفع درع كبير قدامك يصد الطلقات (صحته 1200). ينزل ويتعبى لحاله، وإذا انكسر يتعطل 5 ثواني.",
 			type = "Shield",
+			anim = "Brace",
 			input = "hold",
 			health = 1200,
 			regen = 150,
@@ -44,6 +46,7 @@ return {
 			arabic = "اندفاع الدرع",
 			description = "تندفع قدام وتدفع الأعداء اللي تصدمهم وتضرهم 40.",
 			type = "Dash",
+			anim = "Lean",
 			input = "press",
 			cooldown = 8,
 			distance = 28,
@@ -64,6 +67,7 @@ return {
 			range = 70,
 			hitRadius = 1,
 			visual = "Spear",
+			anim = "Throw",
 			stun = 0.8,
 		},
 		Ultimate = {
@@ -78,6 +82,7 @@ return {
 			damagePerTick = 80,
 			stun = 2,
 			visual = "Shockwave",
+			anim = "Slam",
 		},
 	},
 }

@@ -443,6 +443,28 @@ local function buildOverlays()
 		Parent = refs.ultGlow,
 	})
 
+	refs.kafu = label({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.36),
+		Size = UDim2.fromOffset(520, 80),
+		Text = "",
+		Font = Enum.Font.GothamBlack,
+		TextColor3 = Color3.fromRGB(255, 215, 110),
+		TextTransparency = 1,
+		TextStrokeTransparency = 1,
+		Parent = gui,
+	})
+	refs.kafuSub = label({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.42),
+		Size = UDim2.fromOffset(420, 28),
+		Text = "",
+		TextColor3 = WHITE,
+		TextTransparency = 1,
+		TextStrokeTransparency = 1,
+		Parent = gui,
+	})
+
 	refs.notify = label({
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -150),
@@ -477,7 +499,12 @@ end
 
 local function showHitMarker(data)
 	local marker = refs.hitMarker
-	local color = if data.killed then Color3.fromRGB(255, 70, 70) elseif data.kind == "head" then Color3.fromRGB(255, 220, 80) else WHITE
+	local crit = data.kind == "crit"
+	local color = if data.killed then Color3.fromRGB(255, 70, 70)
+		elseif crit then Color3.fromRGB(255, 200, 40)
+		elseif data.kind == "head" then Color3.fromRGB(255, 220, 80)
+		else WHITE
+	marker.Size = if crit then UDim2.fromOffset(48, 48) else UDim2.fromOffset(34, 34)
 	for _, bar in marker:GetChildren() do
 		bar.BackgroundColor3 = color
 	end
@@ -500,14 +527,14 @@ local function showHitMarker(data)
 		anchor.CFrame = CFrame.new(data.position + Vector3.new((math.random() - 0.5) * 2, 0, (math.random() - 0.5) * 2))
 		anchor.Parent = Workspace
 		local billboard = create("BillboardGui", {
-			Size = UDim2.fromOffset(90, 34),
+			Size = if crit then UDim2.fromOffset(130, 50) else UDim2.fromOffset(90, 34),
 			AlwaysOnTop = true,
 			Adornee = anchor,
 			Parent = anchor,
 		})
 		local text = label({
 			Size = UDim2.fromScale(1, 1),
-			Text = tostring(data.amount),
+			Text = if crit then tostring(data.amount) .. "!" else tostring(data.amount),
 			TextColor3 = color,
 			TextStrokeTransparency = 0.2,
 			Parent = billboard,
@@ -685,6 +712,22 @@ function HUD.start()
 	buildOverlays()
 
 	Remotes.get("HitMarker").OnClientEvent:Connect(showHitMarker)
+	Remotes.get("KillConfirm").OnClientEvent:Connect(function(data)
+		local titles = { "كفو!", "دبل كفو!", "تريبل كفو!" }
+		local multi = data.multi or 1
+		local title = titles[multi] or "كفو أسطوري!"
+		local sub = "قضيت على " .. tostring(data.victim or "")
+		if (data.streak or 0) >= 3 then
+			sub ..= "  ·  سلسلة " .. data.streak
+		end
+		refs.kafu.Size = UDim2.fromOffset(260, 40)
+		TweenService:Create(refs.kafu, TweenInfo.new(0.25, Enum.EasingStyle.Back), {
+			Size = UDim2.fromOffset(520 + math.min(multi, 4) * 40, 80 + math.min(multi, 4) * 8),
+		}):Play()
+		flash(refs.kafu, title, if multi >= 4 then Color3.fromRGB(255, 120, 60) else Color3.fromRGB(255, 215, 110), 1.2)
+		flash(refs.kafuSub, sub, WHITE, 1.2)
+		Sounds.play(if multi >= 2 then "Kafu" else "Kill", nil, 1 + (multi - 1) * 0.08)
+	end)
 	Remotes.get("Notify").OnClientEvent:Connect(function(text)
 		flash(refs.notify, tostring(text), nil, 2.5)
 	end)

@@ -15,8 +15,11 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared.Remotes)
+local Sounds = require(Shared.Sounds)
 
+local CameraShake = require(script.Parent.CameraShake)
 local ClientState = require(script.Parent.ClientState)
+local Particles = require(script.Parent.Particles)
 
 local InputController = {}
 
@@ -38,6 +41,10 @@ local MOUSE_SLOTS = {
 local DEFAULT_FOV = 70
 local SHOULDER_OFFSET = Vector3.new(2.2, 1.3, 0)
 local SCOPED_OFFSET = Vector3.new(1.1, 1.3, 0)
+local SLIDE_OFFSET = Vector3.new(2.2, -0.2, 0)
+
+local slideUntil = 0
+local fovKick = 0 -- extra field of view that fades out (dashes)
 
 local held = {} -- [slot] = true
 local lastUpdate = {}
@@ -134,18 +141,53 @@ end
 
 local movement = {}
 
+-- A dash that starts strong and eases out, then keeps some momentum.
+local function easedDash(root: BasePart, humanoid: Humanoid, direction: Vector3, speed: number, duration: number)
+	local force = Instance.new("LinearVelocity")
+	force.Name = "KafuMove"
+	force.Attachment0 = attachmentOf(root)
+	force.RelativeTo = Enum.ActuatorRelativeTo.World
+	force.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
+	force.VectorVelocity = direction * speed
+	force.MaxForce = 1e6
+	force.Parent = root
+	local started = os.clock()
+	local connection
+	connection = RunService.Heartbeat:Connect(function()
+		local t = (os.clock() - started) / duration
+		if t >= 1 or not root.Parent then
+			connection:Disconnect()
+			force:Destroy()
+			if root.Parent then
+				-- Keep part of the speed so the dash flows into running
+				local carry = direction * math.max(humanoid.WalkSpeed * 1.4, speed * 0.3)
+				root.AssemblyLinearVelocity = Vector3.new(carry.X, math.max(root.AssemblyLinearVelocity.Y, carry.Y * 0.5), carry.Z)
+			end
+			return
+		end
+		-- Ease out: full speed at the start, 55% at the end
+		force.VectorVelocity = direction * speed * (1 - 0.45 * t * t)
+	end)
+	fovKick = math.max(fovKick, 12)
+end
+
 movement.Dash = function(def, humanoid, root)
 	local direction = flatCameraLook()
 	if def.useMoveDirection and humanoid.MoveDirection.Magnitude > 0.1 then
 		direction = humanoid.MoveDirection.Unit
 	end
-	local speed = def.distance / def.duration
-	pushVelocity(root, direction * speed, def.duration)
-	task.delay(def.duration, function()
-		if root.Parent then
-			root.AssemblyLinearVelocity = direction * humanoid.WalkSpeed
-		end
-	end)
+	if def.allowVertical then
+		-- Dash where the camera looks, a little up or down
+		local look = Workspace.CurrentCamera.CFrame.LookVector
+		local vertical = math.clamp(look.Y, -0.35, 0.6)
+		direction = (direction * (1 - math.abs(vertical)) + Vector3.new(0, vertical, 0)).Unit
+	end
+	if def.anim == "Slide" then
+		slideUntil = os.clock() + def.duration + 0.15
+	end
+	-- A little faster at the start so the eased dash still covers the full distance
+	local speed = def.distance / def.duration * 1.18
+	easedDash(root, humanoid, direction, speed, def.duration)
 end
 
 movement.Leap = function(def, humanoid, root)
@@ -153,6 +195,7 @@ movement.Leap = function(def, humanoid, root)
 	task.defer(function()
 		root.AssemblyLinearVelocity = flatCameraLook() * def.forward + Vector3.new(0, def.up, 0)
 	end)
+	fovKick = math.max(fovKick, 8)
 end
 
 movement.Hover = function(def, _, root)
@@ -173,6 +216,16 @@ movement.Glide = function(def, _, root)
 			pushVertical(root, -4, def.duration)
 		end
 	end)
+	fovKick = math.max(fovKick, 6)
+end
+
+-- Melee swings push you forward a little (only when an enemy is not already on top of you)
+local function lunge(def, root: BasePart)
+	if not def.lunge or def.lunge <= 0 then
+		return
+	end
+	local duration = 0.14
+	pushVelocity(root, flatCameraLook() * (def.lunge / duration), duration)
 end
 
 ---------------------------------------------------------------------------
@@ -218,6 +271,11 @@ local function tryUse(slot: string, def): boolean
 		local _, humanoid, root = getCharacter()
 		if humanoid then
 			move(def, humanoid, root)
+		end
+	elseif def.type == "Melee" and def.lunge then
+		local _, _, root = getCharacter()
+		if root then
+			lunge(def, root)
 		end
 	end
 	return true
@@ -338,10 +396,40 @@ function InputController.start(options)
 		end)
 	end)
 
-	player.CharacterAdded:Connect(function()
+	local function onCharacter(character)
 		table.clear(held)
 		setScoped(false)
-	end)
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		local root = character:WaitForChild("HumanoidRootPart", 10)
+		if not humanoid or not root then
+			return
+		end
+		local fallSpeed = 0
+		humanoid.StateChanged:Connect(function(_, new)
+			if new == Enum.HumanoidStateType.Freefall then
+				fallSpeed = 0
+			elseif new == Enum.HumanoidStateType.Landed and fallSpeed > 45 then
+				-- Heavy landing: dust and a small shake
+				Particles.burst(root.Position - Vector3.new(0, 2.6, 0), "Dust", nil, math.clamp(fallSpeed / 80, 0.4, 1.2))
+				Sounds.play("Land", root.Position)
+				CameraShake.shake(math.clamp(fallSpeed / 120, 0.2, 0.6))
+			end
+		end)
+		local tracker
+		tracker = RunService.Heartbeat:Connect(function()
+			if not character.Parent then
+				tracker:Disconnect()
+				return
+			end
+			if humanoid:GetState() == Enum.HumanoidStateType.Freefall then
+				fallSpeed = math.max(fallSpeed, -root.AssemblyLinearVelocity.Y)
+			end
+		end)
+	end
+	if player.Character then
+		task.spawn(onCharacter, player.Character)
+	end
+	player.CharacterAdded:Connect(onCharacter)
 
 	-- Over-the-shoulder camera: the character always faces where the camera looks
 	RunService:BindToRenderStep("KafuCamera", Enum.RenderPriority.Camera.Value + 1, function()
@@ -360,7 +448,16 @@ function InputController.start(options)
 		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
 		UserInputService.MouseIconEnabled = false
 		humanoid.AutoRotate = false
-		humanoid.CameraOffset = if scoped then SCOPED_OFFSET else SHOULDER_OFFSET
+		local offset = if scoped then SCOPED_OFFSET elseif os.clock() < slideUntil then SLIDE_OFFSET else SHOULDER_OFFSET
+		humanoid.CameraOffset = humanoid.CameraOffset:Lerp(offset, 0.25)
+		-- Dash field-of-view kick that fades out
+		if not scoped then
+			Workspace.CurrentCamera.FieldOfView = DEFAULT_FOV + fovKick
+		end
+		fovKick *= 0.88
+		if fovKick < 0.1 then
+			fovKick = 0
+		end
 		local flat = flatCameraLook()
 		root.CFrame = CFrame.lookAt(root.Position, root.Position + flat)
 	end)

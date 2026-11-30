@@ -253,6 +253,7 @@ local function raiseShield(state, def, slot: string): boolean
 				state.mode = state.hero.defaultMode
 				state.player:SetAttribute("Mode", state.mode)
 				WeaponModels.setForm(character:FindFirstChildOfClass("Tool"), state.mode)
+				CombatService.effect("AnimHold", { model = character, style = "Brace", on = false })
 				sendState(state, "Primary")
 			end
 			sendState(state, slot)
@@ -337,6 +338,7 @@ local function createOrb(state)
 	if root then
 		orb.CFrame = root.CFrame * CFrame.new(1.8, 2.2, 0.5)
 	end
+	orb:SetAttribute("Owner", state.player.Name)
 	orb.Parent = CombatService.effectsFolder
 	state.orb = orb
 	state.orbTarget = nil
@@ -505,6 +507,8 @@ local handlers = {}
 local holdHandlers = {}
 
 local COMBO_STYLES = { "SlashRight", "SlashLeft", "Stab" }
+-- These types send their animation inside their own effect (Swing / Tracer / Launch)
+local ANIM_SENT_ELSEWHERE = { Melee = true, Hitscan = true, Projectile = true }
 
 handlers.Melee = function(ctx, def)
 	local state = ctx.state
@@ -523,11 +527,41 @@ handlers.Melee = function(ctx, def)
 	local origin = ctx.head.Position
 	local total = 0
 	local hits = {}
+	local t = now()
+	local empowered = t < (state.empoweredUntil or 0)
+	local followUp = def.followUp ~= nil and t < (state.followUpUntil or 0)
+	local anyCrit = false
 	for _, target in CombatService.enemiesInCone(ctx.team, origin, ctx.dir, def.range, def.arc, { ctx.char }) do
-		total += CombatService.damage(ctx.player, target, damage, { ability = def.arabic })
 		local targetRoot = CombatService.getRoot(target)
+		local mult, crit = 1, false
+		if targetRoot then
+			local offset = Vector3.new(ctx.root.Position.X - targetRoot.Position.X, 0, ctx.root.Position.Z - targetRoot.Position.Z)
+			-- Backstab: the attacker is behind the target
+			if def.backstab and offset.Magnitude > 0.1 and flatLook(targetRoot):Dot(offset.Unit) < -0.3 then
+				mult += def.backstab
+				crit = true
+			end
+			-- Scythe edge: target near the end of the reach
+			if def.edgeBonus and offset.Magnitude >= def.range * def.edgeBonus.from then
+				mult *= def.edgeBonus.mult
+				crit = true
+			end
+		end
+		if followUp then
+			mult *= def.followUp.mult
+			crit = true
+		end
+		if empowered then
+			mult *= state.empoweredMult or 2
+			crit = true
+		end
+		total += CombatService.damage(ctx.player, target, damage * mult, { ability = def.arabic, crit = crit })
 		if targetRoot then
 			table.insert(hits, targetRoot.Position)
+			if crit then
+				anyCrit = true
+				CombatService.effect("Crit", { position = targetRoot.Position, color = ctx.hero.color })
+			end
 		end
 		if def.knockback then
 			StatusService.knockbackFrom(target, ctx.root.Position, def.knockback, 12)
@@ -540,6 +574,15 @@ handlers.Melee = function(ctx, def)
 	end
 	if def.lifesteal and total > 0 then
 		CombatService.heal(ctx.player, ctx.char, total * def.lifesteal, { noCredit = true })
+	end
+	if #hits > 0 then
+		-- Bonuses are spent once they land
+		if empowered then
+			state.empoweredUntil = 0
+		end
+		if followUp then
+			state.followUpUntil = 0
+		end
 	end
 
 	-- Which swing animation to play (Barq's combo cycles through three)
@@ -557,6 +600,8 @@ handlers.Melee = function(ctx, def)
 		arc = def.arc,
 		color = ctx.hero.color,
 		hits = hits,
+		crit = anyCrit,
+		heavy = damage > def.damage,
 	})
 	return true
 end
@@ -597,6 +642,8 @@ handlers.Hitscan = function(ctx, def)
 			width = if def.scopeScaling then 0.25 else 0.1,
 			hit = hit ~= nil and hit.kind ~= "world",
 			sound = if def.scopeScaling then "Sniper" else "Shot",
+			model = ctx.char,
+			anim = def.anim,
 		})
 	end
 	return true
@@ -605,6 +652,9 @@ end
 local function applyHitEffects(ctx, def, model: Model, position: Vector3, direction: Vector3)
 	if def.damage then
 		CombatService.damage(ctx.player, model, def.damage, { ability = def.arabic })
+	end
+	if def.enablesFollowUp then
+		ctx.state.followUpUntil = now() + def.enablesFollowUp
 	end
 	if def.stun then
 		StatusService.stun(model, def.stun)
@@ -631,6 +681,8 @@ handlers.Projectile = function(ctx, def)
 		position = origin,
 		color = ctx.hero.color,
 		sound = launchSounds[def.visual or ""] or "Throw",
+		model = ctx.char,
+		anim = def.anim,
 	})
 	Projectiles.fire({
 		owner = ctx.player,
@@ -644,6 +696,7 @@ handlers.Projectile = function(ctx, def)
 		color = ctx.hero.color,
 		pierce = def.pierce,
 		damage = def.damage,
+		chainOwner = if def.chain then ctx.char else nil,
 		explodeAtEnd = def.splashRadius ~= nil,
 		ignore = { ctx.char },
 		onHitUnit = function(model, position)
@@ -722,6 +775,7 @@ handlers.Leap = function(ctx, def)
 			return
 		end
 		local position = ctx.root.Position
+		CombatService.effect("Anim", { model = ctx.char, style = "Slam" })
 		for _, enemy in CombatService.enemiesInRadius(ctx.team, position, def.radius) do
 			CombatService.damage(ctx.player, enemy, def.damage, { ability = def.arabic })
 			if def.slow then
@@ -761,6 +815,11 @@ handlers.ModeSwitch = function(ctx, def, slot)
 	state.mode = nextMode
 	ctx.player:SetAttribute("Mode", nextMode)
 	WeaponModels.setForm(ctx.char:FindFirstChildOfClass("Tool"), nextMode)
+	CombatService.effect("AnimHold", {
+		model = ctx.char,
+		style = def.holdAnim or "Brace",
+		on = nextMode == def.shieldMode,
+	})
 	CombatService.effect("Swing", { model = ctx.char, style = "Bash", color = ctx.hero.color })
 	CombatService.effect("Sparks", { position = ctx.root.Position + ctx.root.CFrame.LookVector * 2, color = ctx.hero.color })
 	sendState(state, "Primary")
@@ -888,6 +947,10 @@ handlers.Buff = function(ctx, def)
 			StatusService.overshield(target, def.value, def.duration)
 		elseif effect == "DamageReduction" then
 			StatusService.damageReduction(target, def.value, def.duration)
+			if def.perfectParry then
+				target:SetAttribute("ParryUntil", now() + def.duration)
+				ctx.state.parryDef = def.perfectParry
+			end
 		elseif effect == "FireRate" then
 			ctx.state.fireRateMult = def.value
 			ctx.state.fireRateUntil = now() + def.duration
@@ -1038,6 +1101,9 @@ local function endHold(state, slot: string)
 	end
 	local def = state.holding[slot]
 	state.holding[slot] = nil
+	if def.anim and state.player.Character then
+		CombatService.effect("AnimHold", { model = state.player.Character, style = def.anim, on = false })
+	end
 	local hold = holdHandlers[def.type]
 	if hold and hold.finish then
 		hold.finish(state, def, slot)
@@ -1095,6 +1161,9 @@ local function onUseAbility(player: Player, slot, phase, origin, direction)
 		end
 		if hold.begin(ctx, def, slot) then
 			state.holding[slot] = def
+			if def.anim then
+				CombatService.effect("AnimHold", { model = character, style = def.anim, on = true })
+			end
 		end
 		return
 	end
@@ -1135,6 +1204,10 @@ local function onUseAbility(player: Player, slot, phase, origin, direction)
 	end
 	if result == false then
 		return
+	end
+
+	if def.anim and not ANIM_SENT_ELSEWHERE[def.type] then
+		CombatService.effect("Anim", { model = character, style = def.anim })
 	end
 
 	if slot == "Ultimate" then
@@ -1220,6 +1293,24 @@ end
 function AbilityService.start()
 	Projectiles.start()
 	UseAbility.OnServerEvent:Connect(onUseAbility)
+
+	-- Perfect parry (Barq): next hit x2 and a dash charge back
+	CombatService.onParry(function(target)
+		local owner = game:GetService("Players"):GetPlayerFromCharacter(target)
+		local state = PlayerState.get(owner)
+		if not state or not state.parryDef then
+			return
+		end
+		local parry = state.parryDef
+		state.empoweredUntil = now() + parry.window
+		state.empoweredMult = parry.mult
+		local refundDef = getAbility(state, parry.refundSlot)
+		if refundDef and refundDef.charges then
+			state.charges[parry.refundSlot] = math.min(refundDef.charges, (state.charges[parry.refundSlot] or 0) + 1)
+			sendState(state, parry.refundSlot)
+		end
+		CombatService.effect("PerfectParry", { model = target, color = state.hero.color })
+	end)
 
 	-- Dash charges come back after a kill (Barq)
 	CombatService.onKill(function(killer)

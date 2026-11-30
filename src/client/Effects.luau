@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 local Sounds = require(Shared.Sounds)
 
@@ -27,6 +28,7 @@ folder.Parent = Workspace
 
 local CYLINDER_UP = CFrame.Angles(0, 0, math.rad(90))
 local WHITE = Color3.new(1, 1, 1)
+local overlay -- full-screen color flash (created in Effects.start)
 
 ---------------------------------------------------------------------------
 -- Helpers
@@ -124,41 +126,77 @@ end
 -- Melee
 ---------------------------------------------------------------------------
 
-local function slashArc(data)
-	local count = 9
-	local arc = math.rad(math.min(data.arc or 90, 170))
-	local base = CFrame.lookAt(data.origin, data.origin + data.direction)
-	local radius = (data.range or 8) * 0.75
-	for i = 0, count - 1 do
-		local angle = -arc / 2 + arc * i / (count - 1)
+local ARC_TILT = {
+	SlashRight = 18,
+	SlashLeft = -18,
+	Overhead = 90,
+	Sweep = 6,
+}
+
+-- A glowing crescent: a white-hot core inside a wider band of the hero's color,
+-- revealed in the direction of the swing.
+local function crescent(data, scale: number)
+	local arcDeg = math.min(data.arc or 90, 170)
+	local arc = math.rad(arcDeg)
+	local tilt = math.rad(ARC_TILT[data.style or ""] or 15)
+	local reverse = data.style == "SlashLeft"
+	local base = CFrame.lookAt(data.origin, data.origin + data.direction) * CFrame.Angles(0, 0, tilt)
+	local radius = (data.range or 8) * 0.7 * scale
+	local segments = 14
+	local length = radius * arc / segments * 1.3
+	for i = 0, segments - 1 do
+		local frac = i / (segments - 1)
+		local angle = -arc / 2 + arc * (if reverse then 1 - frac else frac)
+		local width = math.sin(frac * math.pi)
 		local cf = base * CFrame.Angles(0, angle, 0) * CFrame.new(0, 0, -radius)
-		local slice = part({
-			Size = Vector3.new(radius * arc / count + 0.4, 0.12, 0.7),
-			CFrame = cf * CFrame.Angles(0, 0, math.rad(12)),
-			Color = data.color,
-			Transparency = 0.25,
-		})
-		fade(slice, 0.2, { Size = slice.Size * Vector3.new(1.2, 1, 0.3) })
+		task.delay(frac * 0.06, function()
+			local outer = part({
+				Size = Vector3.new(length, 0.08, (0.35 + 1.3 * width) * scale),
+				CFrame = cf,
+				Color = data.color,
+				Transparency = 0.3,
+			})
+			fade(outer, 0.3, { Size = outer.Size * Vector3.new(1.1, 1, 0.15), CFrame = cf * CFrame.new(0, 0, -0.8) })
+			local core = part({
+				Size = Vector3.new(length, 0.1, (0.12 + 0.4 * width) * scale),
+				CFrame = cf * CFrame.new(0, 0, -0.15),
+				Color = WHITE,
+				Transparency = 0.05,
+			})
+			fade(core, 0.16)
+		end)
 	end
+	local tip = (base * CFrame.Angles(0, if reverse then -arc / 2 else arc / 2, 0) * CFrame.new(0, 0, -radius)).Position
+	task.delay(0.06, function()
+		Particles.burst(tip, "Sparks", data.color, 0.5 * scale)
+	end)
 end
 
-local function thrustLine(data)
-	local length = data.range or 10
-	local base = CFrame.lookAt(data.origin, data.origin + data.direction)
+local function thrustLine(data, scale: number)
+	local length = (data.range or 10) * scale
+	local base = CFrame.lookAt(data.origin, data.origin + data.direction) * CFrame.new(0, -0.3, 0)
 	local line = part({
-		Size = Vector3.new(0.35, 0.35, length),
-		CFrame = base * CFrame.new(0, -0.3, -length / 2),
+		Size = Vector3.new(0.5 * scale, 0.5 * scale, length),
+		CFrame = base * CFrame.new(0, 0, -length / 2),
 		Color = data.color,
-		Transparency = 0.2,
+		Transparency = 0.25,
 	})
-	fade(line, 0.18, { Size = Vector3.new(0.05, 0.05, length * 1.2) })
-	local tip = part({
-		Shape = Enum.PartType.Ball,
-		Size = Vector3.one * 1.2,
-		CFrame = base * CFrame.new(0, -0.3, -length),
+	fade(line, 0.22, { Size = Vector3.new(0.05, 0.05, length * 1.25) })
+	local core = part({
+		Size = Vector3.new(0.18, 0.18, length),
+		CFrame = base * CFrame.new(0, 0, -length / 2),
+		Color = WHITE,
+	})
+	fade(core, 0.14)
+	-- Shock ring at the tip, facing the thrust direction
+	local ring = part({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.2, 1, 1),
+		CFrame = base * CFrame.new(0, 0, -length) * CFrame.Angles(0, math.rad(90), 0),
 		Color = data.color,
+		Transparency = 0.1,
 	})
-	fade(tip, 0.2, { Size = Vector3.one * 3 })
+	fade(ring, 0.25, { Size = Vector3.new(0.2, 4 * scale, 4 * scale) })
 end
 
 local function flame(data)
@@ -188,33 +226,164 @@ local SWING_SOUNDS = {
 
 local handlers = {}
 
+local function safe(label: string, fn, ...)
+	local ok, err = pcall(fn, ...)
+	if not ok then
+		warn("[KAFU] effect step failed:", label, err)
+	end
+end
+
 handlers.Swing = function(data)
-	WeaponAnimator.play(data.model, data.style, data.color)
+	local scale = if data.crit then 1.35 elseif data.heavy then 1.2 else 1
+	-- Visuals first, each step on its own so one problem never hides the rest
 	if data.visual == "Flame" then
-		flame(data)
-	else
-		local delay = if data.style == "Overhead" then 0.2 else 0.06
+		safe("flame", flame, data)
+	elseif data.origin and data.direction then
+		local delay = if data.style == "Overhead" then 0.2 else 0.05
 		task.delay(delay, function()
 			if data.style == "Thrust" or data.style == "Stab" then
-				thrustLine(data)
-			elseif data.origin then
-				slashArc(data)
+				safe("thrust", thrustLine, data, scale)
+			else
+				safe("crescent", crescent, data, scale)
 			end
 		end)
-		Sounds.play(SWING_SOUNDS[data.style] or "Slash", data.origin)
+	end
+	safe("animation", WeaponAnimator.play, data.model, data.style, data.color)
+	if data.visual ~= "Flame" then
+		safe("sound", Sounds.play, SWING_SOUNDS[data.style] or "Slash", data.origin)
 	end
 	for _, position in data.hits or {} do
-		Particles.burst(position, "Sparks", data.color)
-		flash(position, data.color, 8, 0.15)
+		safe("hit", function()
+			Particles.burst(position, "Sparks", data.color)
+			flash(position, data.color, 8, 0.15)
+		end)
 	end
 	if data.hits and #data.hits > 0 then
-		CameraShake.shake(if data.style == "Overhead" then 0.6 else 0.25, data.origin, 30)
+		CameraShake.shake(if data.style == "Overhead" or data.crit then 0.7 else 0.3, data.origin, 30)
+	end
+end
+
+handlers.Anim = function(data)
+	WeaponAnimator.play(data.model, data.style, data.color)
+end
+
+handlers.AnimHold = function(data)
+	WeaponAnimator.hold(data.model, data.style, data.on)
+end
+
+handlers.Crit = function(data)
+	local position = data.position
+	Particles.burst(position, "Stars", Color3.fromRGB(255, 230, 120), 1.6)
+	Particles.burst(position, "Sparks", data.color, 1.2)
+	local ball = part({
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.one,
+		CFrame = CFrame.new(position),
+		Color = WHITE,
+	})
+	fade(ball, 0.25, { Size = Vector3.one * 6 })
+	flash(position, Color3.fromRGB(255, 230, 150), 18, 0.25)
+	local anchor = Instance.new("Attachment")
+	anchor.Position = position + Vector3.new(0, 3.5, 0)
+	anchor.Parent = Workspace.Terrain
+	Debris:AddItem(anchor, 0.7)
+	local billboard = Instance.new("BillboardGui")
+	billboard.Size = UDim2.fromOffset(70, 40)
+	billboard.Adornee = anchor
+	billboard.AlwaysOnTop = true
+	local text = Instance.new("TextLabel")
+	text.BackgroundTransparency = 1
+	text.Size = UDim2.fromScale(1, 1)
+	text.Text = "!!"
+	text.TextScaled = true
+	text.Font = Enum.Font.GothamBlack
+	text.TextColor3 = Color3.fromRGB(255, 220, 80)
+	text.TextStrokeTransparency = 0.2
+	text.Parent = billboard
+	billboard.Parent = folder
+	TweenService:Create(text, TweenInfo.new(0.6), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	Debris:AddItem(billboard, 0.65)
+	Sounds.play("Crit", position)
+	CameraShake.shake(0.5, position, 35)
+end
+
+handlers.Death = function(data)
+	local position = data.position
+	local color = data.color or WHITE
+	-- Shards flying out
+	for i = 1, 10 do
+		local direction = Vector3.new(math.random() - 0.5, math.random() * 0.8, math.random() - 0.5).Unit
+		local shard = part({
+			Size = Vector3.new(0.3, 0.9, 0.3),
+			CFrame = CFrame.new(position) * CFrame.Angles(math.random() * 6, math.random() * 6, 0),
+			Color = if i % 2 == 0 then color else WHITE,
+		})
+		fade(shard, 0.6, {
+			CFrame = CFrame.new(position + direction * (5 + math.random() * 5)) * CFrame.Angles(math.random() * 6, math.random() * 6, 0),
+			Size = Vector3.new(0.05, 0.2, 0.05),
+		})
+	end
+	-- The soul rises
+	local soul = part({
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.one * 1.6,
+		CFrame = CFrame.new(position),
+		Color = color,
+		Transparency = 0.1,
+	})
+	local light = Instance.new("PointLight")
+	light.Color = color
+	light.Range = 12
+	light.Parent = soul
+	fade(soul, 1.2, { CFrame = CFrame.new(position + Vector3.new(0, 10, 0)), Size = Vector3.one * 0.3 })
+	ring(position - Vector3.new(0, 2.5, 0), color, 7, 0.5)
+	Particles.burst(position, "Stars", color, 1.5)
+	Sounds.play("Kill", position)
+end
+
+handlers.PerfectParry = function(data)
+	local root = rootOf(data.model)
+	if not root then
+		return
+	end
+	local position = root.Position + root.CFrame.LookVector * 2
+	local ringPart = part({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.2, 2, 2),
+		CFrame = CFrame.lookAt(position, position + root.CFrame.LookVector) * CFrame.Angles(0, math.rad(90), 0),
+		Color = WHITE,
+	})
+	fade(ringPart, 0.35, { Size = Vector3.new(0.2, 12, 12) })
+	Particles.burst(position, "Stars", data.color, 2)
+	Particles.burst(position, "Sparks", WHITE, 1.5)
+	flash(position, WHITE, 25, 0.3)
+	highlight(data.model, WHITE, 0.4, 0.3)
+	Sounds.play("Parry", position)
+	local billboard = Instance.new("BillboardGui")
+	billboard.Size = UDim2.fromOffset(180, 40)
+	billboard.StudsOffset = Vector3.new(0, 4, 0)
+	billboard.AlwaysOnTop = true
+	billboard.Adornee = headOf(data.model)
+	local text = Instance.new("TextLabel")
+	text.BackgroundTransparency = 1
+	text.Size = UDim2.fromScale(1, 1)
+	text.Text = "صد مثالي!"
+	text.TextScaled = true
+	text.Font = Enum.Font.GothamBlack
+	text.TextColor3 = WHITE
+	text.TextStrokeColor3 = data.color
+	text.TextStrokeTransparency = 0
+	text.Parent = billboard
+	billboard.Parent = folder
+	Debris:AddItem(billboard, 1)
+	if data.model == player.Character then
+		CameraShake.shake(0.6)
 	end
 end
 
 -- Old name kept for compatibility
 handlers.Slash = function(data)
-	slashArc(data)
+	crescent(data, 1)
 end
 
 ---------------------------------------------------------------------------
@@ -248,9 +417,18 @@ handlers.Tracer = function(data)
 		Particles.burst(to, "Sparks", data.color, if width > 0.2 then 1.2 else 0.4)
 	end
 	Sounds.play(data.sound or "Shot", from)
+	if data.model and data.anim then
+		WeaponAnimator.play(data.model, data.anim)
+	end
+	if data.model == player.Character and width > 0.2 then
+		CameraShake.shake(0.6)
+	end
 end
 
 handlers.Launch = function(data)
+	if data.model and data.anim then
+		WeaponAnimator.play(data.model, data.anim, data.color)
+	end
 	flash(data.position, data.color, 12, 0.15)
 	Particles.burst(data.position, "Sparks", data.color, 0.5)
 	Sounds.play(data.sound or "Throw", data.position)
@@ -555,8 +733,44 @@ handlers.Float = function(data)
 	if not root then
 		return
 	end
-	local preset = if data.kind == "Glide" then "Embers" else "Stars"
-	Particles.attach(root, preset, data.color, data.duration or 2, 35)
+	local duration = data.duration or 2
+	if data.kind == "Glide" then
+		-- Ember wings
+		Particles.attach(root, "Embers", data.color, duration, 40)
+		local wings = {}
+		for i, side in { -1, 1 } do
+			wings[i] = { side = side, part = part({ Size = Vector3.new(4.5, 0.12, 1.6), Color = data.color, Transparency = 0.35 }) }
+		end
+		follow(data.model, duration, function(r, elapsed)
+			local flap = math.sin(elapsed * 10) * 0.25
+			for _, wing in wings do
+				wing.part.CFrame = r.CFrame
+					* CFrame.new(wing.side * 2.4, 0.9, 0.7)
+					* CFrame.Angles(0, wing.side * math.rad(-15), wing.side * (math.rad(20) + flap))
+			end
+		end, function()
+			for _, wing in wings do
+				fade(wing.part, 0.3)
+			end
+		end)
+	else
+		-- Ring of stars under the feet
+		Particles.attach(root, "Stars", data.color, duration, 25)
+		local stars = {}
+		for i = 1, 6 do
+			stars[i] = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * 0.6, Color = data.color })
+		end
+		follow(data.model, duration, function(r, elapsed)
+			for i, star in stars do
+				local angle = elapsed * 3 + i * math.pi / 3
+				star.CFrame = CFrame.new(r.Position + Vector3.new(math.cos(angle) * 2.2, -2.8, math.sin(angle) * 2.2))
+			end
+		end, function()
+			for _, star in stars do
+				fade(star, 0.3)
+			end
+		end)
+	end
 	ring(root.Position - Vector3.new(0, 2.8, 0), data.color, 5, 0.4)
 	Sounds.play("Whoosh", root.Position, 0.8)
 end
@@ -723,6 +937,17 @@ handlers.Status = function(data)
 		billboard.Parent = folder
 		Debris:AddItem(billboard, duration)
 		highlight(model, Color3.fromRGB(170, 60, 220), duration, 0.85)
+		local markRing = part({
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.12, 5, 5),
+			Color = Color3.fromRGB(170, 60, 220),
+			Transparency = 0.4,
+		})
+		follow(model, duration, function(r, elapsed)
+			markRing.CFrame = CFrame.new(r.Position - Vector3.new(0, 2.85, 0)) * CFrame.Angles(0, elapsed * 2, 0) * CYLINDER_UP
+		end, function()
+			fade(markRing, 0.3)
+		end)
 		return
 	end
 	-- Stun: stars spinning over the head
@@ -750,18 +975,65 @@ handlers.Status = function(data)
 	end)
 end
 
+-- Rotating circle of glowing runes on the ground
+local function runeCircle(model: Instance, color: Color3, radius: number, duration: number)
+	local pieces = {}
+	local count = 16
+	for i = 1, count do
+		pieces[i] = part({ Size = Vector3.new(radius * 0.32, 0.08, 0.35), Color = color, Transparency = 0.1 })
+	end
+	local star = {
+		part({ Size = Vector3.new(radius * 1.2, 0.06, radius * 1.2), Color = color, Transparency = 0.75 }),
+		part({ Size = Vector3.new(radius * 1.2, 0.06, radius * 1.2), Color = WHITE, Transparency = 0.85 }),
+	}
+	follow(model, duration, function(root, elapsed)
+		local ground = root.Position - Vector3.new(0, 2.85, 0)
+		local grow = math.clamp(elapsed / 0.25, 0, 1)
+		for i, piece in pieces do
+			local angle = elapsed * 2 + i / count * math.pi * 2
+			local r = radius * grow
+			piece.CFrame = CFrame.new(ground + Vector3.new(math.cos(angle) * r, 0.1, math.sin(angle) * r))
+				* CFrame.Angles(0, -angle, 0)
+		end
+		star[1].CFrame = CFrame.new(ground + Vector3.new(0, 0.08, 0)) * CFrame.Angles(0, -elapsed * 1.5, 0)
+		star[2].CFrame = CFrame.new(ground + Vector3.new(0, 0.09, 0)) * CFrame.Angles(0, elapsed * 1.5 + math.rad(45), 0)
+		star[1].Size = Vector3.new(radius * 1.2 * grow, 0.06, radius * 1.2 * grow)
+		star[2].Size = star[1].Size
+	end, function()
+		for _, piece in pieces do
+			fade(piece, 0.3)
+		end
+		for _, piece in star do
+			fade(piece, 0.3)
+		end
+	end)
+end
+
 handlers.UltCast = function(data)
 	local root = rootOf(data.model)
 	if not root then
 		return
 	end
-	ring(root.Position - Vector3.new(0, 2.8, 0), data.color, 12, 0.5)
-	Particles.burst(root.Position, "Stars", data.color, 2)
-	flash(root.Position, data.color, 30, 0.4)
-	highlight(data.model, data.color, 0.6, 0.5)
+	runeCircle(data.model, data.color, 9, 1.4)
+	-- Pillar of energy
+	local pillar = part({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(60, 3, 3),
+		CFrame = CFrame.new(root.Position + Vector3.new(0, 27, 0)) * CYLINDER_UP,
+		Color = data.color,
+		Transparency = 0.3,
+	})
+	fade(pillar, 0.7, { Size = Vector3.new(60, 9, 9) })
+	ring(root.Position - Vector3.new(0, 2.8, 0), data.color, 14, 0.6)
+	Particles.burst(root.Position, "Stars", data.color, 2.5)
+	flash(root.Position, data.color, 40, 0.5)
+	highlight(data.model, data.color, 0.8, 0.4)
 	Sounds.play("Ultimate", root.Position)
-	if data.model == player.Character then
-		CameraShake.shake(0.5)
+	if data.model == player.Character and overlay then
+		overlay.BackgroundColor3 = data.color
+		overlay.BackgroundTransparency = 0.55
+		TweenService:Create(overlay, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
+		CameraShake.shake(0.6)
 	end
 end
 
@@ -769,12 +1041,12 @@ end
 -- Reveal (Theeb): red pulse for the revealing team + outlines through walls
 ---------------------------------------------------------------------------
 
-local overlay
 
 handlers.Reveal = function(data)
 	if data.team ~= myTeam() or not overlay then
 		return
 	end
+	overlay.BackgroundColor3 = Color3.fromRGB(255, 40, 40)
 	overlay.BackgroundTransparency = 0.6
 	TweenService:Create(overlay, TweenInfo.new(1.2), { BackgroundTransparency = 1 }):Play()
 	Sounds.play("Magic", nil, 0.6)
@@ -913,6 +1185,9 @@ function Effects.start()
 	overlay.Parent = gui
 
 	Remotes.get("Effect").OnClientEvent:Connect(function(name, data)
+		if Config.DebugEffects then
+			print("[KAFU] effect:", name)
+		end
 		local handler = handlers[name]
 		if handler and data then
 			local ok, err = pcall(handler, data)
@@ -920,6 +1195,59 @@ function Effects.start()
 				warn("[KAFU] effect error", name, err)
 			end
 		end
+	end)
+
+	-- Server-side effect parts: Hassad's hook gets a chain, Najma's orb a light thread
+	task.spawn(function()
+		local serverEffects = Workspace:WaitForChild("KafuEffects", 30)
+		if not serverEffects then
+			return
+		end
+		serverEffects.ChildAdded:Connect(function(child)
+			if not child:IsA("BasePart") then
+				return
+			end
+			task.defer(function()
+				local ownerName = child:GetAttribute("ChainOwner") or child:GetAttribute("Owner")
+				local owner = ownerName and Players:FindFirstChild(ownerName)
+				local character = owner and owner.Character
+				local tool = character and character:FindFirstChildOfClass("Tool")
+				local handle = (tool and tool:FindFirstChild("Handle")) or rootOf(character)
+				if not handle or not child.Parent then
+					return
+				end
+				local isChain = child:GetAttribute("ChainOwner") ~= nil
+				local a0 = Instance.new("Attachment")
+				a0.Parent = handle
+				local a1 = Instance.new("Attachment")
+				a1.Parent = child
+				local beam = Instance.new("Beam")
+				beam.Attachment0 = a0
+				beam.Attachment1 = a1
+				beam.FaceCamera = true
+				beam.LightEmission = 1
+				beam.Segments = 12
+				if isChain then
+					local color = child:GetAttribute("ChainColor") or WHITE
+					beam.Color = ColorSequence.new(Color3.fromRGB(60, 50, 60), color)
+					beam.Width0 = 0.3
+					beam.Width1 = 0.3
+					beam.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+					beam.TextureMode = Enum.TextureMode.Static
+					beam.TextureLength = 1
+				else
+					beam.Color = ColorSequence.new(child.Color)
+					beam.Width0 = 0.08
+					beam.Width1 = 0.2
+					beam.Transparency = NumberSequence.new(0.5)
+					beam.CurveSize0 = 2
+				end
+				beam.Parent = child
+				child.Destroying:Connect(function()
+					a0:Destroy()
+				end)
+			end)
+		end)
 	end)
 
 	-- Watch health on every character and dummy for heal popups

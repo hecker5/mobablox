@@ -24,6 +24,11 @@ Sounds.List = {
 	UltReady = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.6, pitch = 0.9 },
 	Ultimate = { id = "rbxasset://sounds/Rocket whoosh 01.wav", volume = 0.8, pitch = 0.8 },
 	Victory = { id = "rbxasset://sounds/victory.wav", volume = 0.7, pitch = 1 },
+	Crit = { id = "rbxasset://sounds/swordlunge.wav", volume = 0.9, pitch = 1.6 },
+	Parry = { id = "rbxasset://sounds/unsheath.wav", volume = 0.9, pitch = 1.4 },
+	Kill = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.7, pitch = 0.7 },
+	Kafu = { id = "rbxasset://sounds/victory.wav", volume = 0.5, pitch = 1.5 },
+	Land = { id = "rbxasset://sounds/swoosh.wav", volume = 0.35, pitch = 0.6 },
 }
 
 -- Plays a sound. With a position it is 3D (heard from that spot), otherwise 2D.
