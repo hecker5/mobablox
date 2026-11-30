@@ -15,6 +15,7 @@ local EVENTS = {
 	"MatchEnd", -- server -> all
 	"Effect", -- server -> all: visual effect name + data
 	"Notify", -- server -> client: short message
+	"TestCommand", -- client -> server: test mode commands ("ult")
 }
 
 local Remotes = {}

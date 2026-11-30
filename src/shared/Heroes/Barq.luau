@@ -16,6 +16,8 @@ return {
 		Primary = {
 			name = "Katana Combo",
 			arabic = "سلسلة الكتانا",
+			description = "3 ضربات سريعة: يمين، يسار، وطعنة. الطعنة الثالثة 55 ضرر.",
+			swing = "Combo",
 			type = "Melee",
 			input = "repeat",
 			cooldown = 0.4,
@@ -27,6 +29,7 @@ return {
 		Secondary = {
 			name = "Parry",
 			arabic = "الصد",
+			description = "تقلل الضرر عليك 80% لمدة 0.8 ثانية. استخدمه وقت الخطر.",
 			type = "Buff",
 			input = "press",
 			cooldown = 6,
@@ -38,6 +41,7 @@ return {
 		Mobility = {
 			name = "Flash Step",
 			arabic = "خطوة البرق",
+			description = "داشين ورا بعض. ترجع لك الداشات كاملة مع كل قتلة.",
 			type = "Dash",
 			input = "press",
 			cooldown = 4,
@@ -50,6 +54,7 @@ return {
 		Ability = {
 			name = "Piercing Dash",
 			arabic = "الداش الخارق",
+			description = "داش يخترق الأعداء ويضر كل واحد تمر فيه 60.",
 			type = "Dash",
 			input = "press",
 			cooldown = 8,
@@ -61,6 +66,7 @@ return {
 		Ultimate = {
 			name = "Thousand Cuts",
 			arabic = "ألف ضربة",
+			description = "تنتقل بين الأعداء القريبين وتضربهم 6 مرات (70 كل ضربة)، وما تنضرب خلالها.",
 			type = "ChainStrike",
 			input = "press",
 			radius = 30,

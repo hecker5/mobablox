@@ -50,6 +50,15 @@ local Config = {
 	TrainingDummies = true,
 	DummyHealth = 300,
 	DummyRespawn = 5,
+	AllyDummyStartHealth = 0.35, -- allied dummies spawn hurt so healers can practice
+	AllyDummyMinHealth = 0.1, -- they bleed down to this fraction
+	AllyDummyBleed = 15, -- health lost per second
+	DummyPatrolSpeed = 8,
+
+	-- Test mode: press U for a full ultimate. Only works inside Roblox Studio
+	-- unless TestModeOnlyInStudio is false. Turn TestMode off before publishing.
+	TestMode = true,
+	TestModeOnlyInStudio = true,
 
 	-- Anti-cheat tolerances
 	AimOriginTolerance = 25, -- max distance between client camera and head

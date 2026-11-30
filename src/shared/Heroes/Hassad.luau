@@ -16,6 +16,8 @@ return {
 		Primary = {
 			name = "Scythe Swing",
 			arabic = "ضربة المنجل",
+			description = "ضربة منجل واسعة: 55 ضرر، وترجع لك 30% منه صحة.",
+			swing = "Sweep",
 			type = "Melee",
 			input = "repeat",
 			cooldown = 0.75,
@@ -27,6 +29,7 @@ return {
 		Secondary = {
 			name = "Reaping Hook",
 			arabic = "رمية المنجل",
+			description = "ترمي المنجل، يضر 40 ويسحب العدو لك.",
 			type = "Projectile",
 			input = "press",
 			cooldown = 7,
@@ -40,6 +43,7 @@ return {
 		Mobility = {
 			name = "Shadow Dash",
 			arabic = "داش الظل",
+			description = "داش سريع لاتجاه حركتك، وما ينضرب خلاله.",
 			type = "Dash",
 			input = "press",
 			cooldown = 5,
@@ -51,6 +55,7 @@ return {
 		Ability = {
 			name = "Death Mark",
 			arabic = "علامة الموت",
+			description = "علّم عدو في نصف الشاشة: ياخذ ضرر أكثر بـ 20% من الكل لمدة 6 ثواني.",
 			type = "Buff",
 			input = "press",
 			cooldown = 10,
@@ -63,6 +68,7 @@ return {
 		Ultimate = {
 			name = "The Harvest",
 			arabic = "الحصاد",
+			description = "تدور بالمنجل 3 ثواني: 100 ضرر بالثانية لكل اللي حولك، وتشفي نفسك بنص الضرر.",
 			type = "AreaEffect",
 			input = "press",
 			at = "self",

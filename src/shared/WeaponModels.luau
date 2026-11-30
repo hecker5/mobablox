@@ -44,6 +44,27 @@ local DARK = Color3.fromRGB(35, 30, 30)
 local STEEL = Color3.fromRGB(190, 195, 205)
 local GOLD = Color3.fromRGB(215, 170, 70)
 
+-- Two attachments that mark the edge of a blade; the client draws a trail between them when swinging.
+local function addTrail(handle: BasePart, tip: Vector3, base: Vector3)
+	local a = Instance.new("Attachment")
+	a.Name = "TrailA"
+	a.Position = tip
+	a.Parent = handle
+	local b = Instance.new("Attachment")
+	b.Name = "TrailB"
+	b.Position = base
+	b.Parent = handle
+end
+
+-- Parts that only show in one weapon form (Sarim's sword <-> shield)
+local function setFormPart(part: BasePart, form: string, visible: boolean)
+	part:SetAttribute("Form", form)
+	part:SetAttribute("BaseTransparency", part.Transparency)
+	if not visible then
+		part.Transparency = 1
+	end
+end
+
 local function newTool(name, handleProps)
 	local tool = Instance.new("Tool")
 	tool.Name = name
@@ -69,6 +90,7 @@ builders.Scythe = function(accent)
 	add(tool, h, { Size = Vector3.new(0.12, 0.6, 1.6), Color = STEEL, Material = Enum.Material.Metal }, CFrame.new(0, 4.7, -2.5) * CFrame.Angles(math.rad(-30), 0, 0))
 	add(tool, h, { Size = Vector3.new(0.12, 0.45, 1.2), Color = STEEL, Material = Enum.Material.Metal }, CFrame.new(0, 4, -3.5) * CFrame.Angles(math.rad(-55), 0, 0))
 	add(tool, h, { Size = Vector3.new(0.14, 0.12, 4.2), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 4.55, -2.1) * CFrame.Angles(math.rad(-28), 0, 0))
+	addTrail(h, Vector3.new(0, 3.8, -3.9), Vector3.new(0, 5.2, -0.4))
 	return tool
 end
 
@@ -78,6 +100,7 @@ builders.Katana = function(accent)
 	add(tool, h, { Size = Vector3.new(0.1, 4.2, 0.32), Color = STEEL, Material = Enum.Material.Metal }, CFrame.new(0, 2.8, 0))
 	add(tool, h, { Size = Vector3.new(0.06, 4.1, 0.06), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 2.8, -0.17))
 	add(tool, h, { Size = Vector3.new(0.3, 0.2, 0.3), Color = GOLD, Material = Enum.Material.Metal }, CFrame.new(0, -0.6, 0))
+	addTrail(h, Vector3.new(0, 4.9, 0), Vector3.new(0, 1.1, 0))
 	return tool
 end
 
@@ -113,16 +136,36 @@ builders.SpearShield = function(accent)
 	add(tool, h, { Size = Vector3.new(0.5, 0.12, 1.6), Color = STEEL, Material = Enum.Material.Metal }, CFrame.new(0, 0, -7.6))
 	add(tool, h, { Size = Vector3.new(0.12, 0.5, 1.6), Color = STEEL, Material = Enum.Material.Metal }, CFrame.new(0, 0, -7.6))
 	add(tool, h, { Size = Vector3.new(0.45, 0.45, 0.3), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 0, -6.7))
+	addTrail(h, Vector3.new(0, 0, -8.4), Vector3.new(0, 0, -5.8))
 	return tool
 end
 
 builders.GreatSword = function(accent)
 	local tool, h = newTool("GreatSword", { Size = Vector3.new(0.4, 1.4, 0.4), Color = DARK, Material = Enum.Material.Fabric })
 	add(tool, h, { Size = Vector3.new(2.2, 0.35, 0.7), Color = GOLD, Material = Enum.Material.Metal }, CFrame.new(0, 0.85, 0))
-	add(tool, h, { Size = Vector3.new(0.3, 7, 1.4), Color = STEEL, Material = Enum.Material.Metal }, CFrame.new(0, 4.5, 0))
-	add(tool, h, { Size = Vector3.new(0.34, 6.2, 0.3), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 4.3, 0))
-	add(tool, h, { Size = Vector3.new(0.3, 0.8, 0.9), Color = STEEL, Material = Enum.Material.Metal }, CFrame.new(0, 8.3, 0) * CFrame.Angles(math.rad(45), 0, 0))
 	add(tool, h, { Size = Vector3.new(0.5, 0.4, 0.5), Color = GOLD, Material = Enum.Material.Metal }, CFrame.new(0, -0.85, 0))
+	-- Sword form
+	local swordParts = {
+		add(tool, h, { Size = Vector3.new(0.3, 7, 1.4), Color = STEEL, Material = Enum.Material.Metal }, CFrame.new(0, 4.5, 0)),
+		add(tool, h, { Size = Vector3.new(0.34, 6.2, 0.3), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 4.3, 0)),
+		add(tool, h, { Size = Vector3.new(0.3, 0.8, 0.9), Color = STEEL, Material = Enum.Material.Metal }, CFrame.new(0, 8.3, 0) * CFrame.Angles(math.rad(45), 0, 0)),
+	}
+	for _, part in swordParts do
+		setFormPart(part, "Sword", true)
+	end
+	-- Shield form: the blade folds into a big tower shield in front of the hand
+	local shieldParts = {
+		add(tool, h, { Size = Vector3.new(5, 7, 0.5), Color = STEEL, Material = Enum.Material.Metal }, CFrame.new(0, 1.2, -1.2)),
+		add(tool, h, { Size = Vector3.new(5.4, 0.4, 0.6), Color = GOLD, Material = Enum.Material.Metal }, CFrame.new(0, 4.7, -1.2)),
+		add(tool, h, { Size = Vector3.new(5.4, 0.4, 0.6), Color = GOLD, Material = Enum.Material.Metal }, CFrame.new(0, -2.3, -1.2)),
+		add(tool, h, { Size = Vector3.new(0.4, 7.4, 0.6), Color = GOLD, Material = Enum.Material.Metal }, CFrame.new(2.6, 1.2, -1.2)),
+		add(tool, h, { Size = Vector3.new(0.4, 7.4, 0.6), Color = GOLD, Material = Enum.Material.Metal }, CFrame.new(-2.6, 1.2, -1.2)),
+		add(tool, h, { Size = Vector3.new(1.6, 1.6, 0.7), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 1.6, -1.3) * CFrame.Angles(0, 0, math.rad(45))),
+	}
+	for _, part in shieldParts do
+		setFormPart(part, "Shield", false)
+	end
+	addTrail(h, Vector3.new(0, 8.4, 0), Vector3.new(0, 1.3, 0))
 	return tool
 end
 
@@ -144,6 +187,19 @@ builders.Sniper = function(accent)
 	add(tool, h, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.6, 0.38, 0.38), Color = Color3.fromRGB(50, 50, 55), Material = Enum.Material.Metal }, CFrame.new(0, 1.2, -1) * ALONG_Z)
 	add(tool, h, { Size = Vector3.new(0.3, 0.3, 0.05), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 1.2, -1.82))
 	return tool
+end
+
+-- Shows the parts of one form and hides the other (Sarim: "Sword" / "Shield").
+function WeaponModels.setForm(tool: Instance?, form: string)
+	if not tool then
+		return
+	end
+	for _, part in tool:GetDescendants() do
+		if part:IsA("BasePart") and part:GetAttribute("Form") then
+			local visible = part:GetAttribute("Form") == form
+			part.Transparency = if visible then (part:GetAttribute("BaseTransparency") or 0) else 1
+		end
+	end
 end
 
 function WeaponModels.build(weaponId: string, accent: Color3): Tool

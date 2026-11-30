@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Heroes = require(Shared.Heroes)
 local Remotes = require(Shared.Remotes)
+local Sounds = require(Shared.Sounds)
 
 local ClientState = require(script.Parent.ClientState)
 
@@ -419,6 +420,29 @@ local function buildOverlays()
 		Parent = gui,
 	})
 
+	refs.hint = label({
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -8),
+		Size = UDim2.fromOffset(520, 20),
+		Text = "K: شرح القدرات",
+		TextColor3 = Color3.fromRGB(200, 190, 175),
+		TextStrokeTransparency = 0.7,
+		Parent = gui,
+	})
+
+	-- Gold glow around the screen when the ultimate is ready
+	refs.ultGlow = create("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Parent = gui,
+	})
+	refs.ultGlowStroke = create("UIStroke", {
+		Thickness = 10,
+		Color = Color3.fromRGB(255, 210, 90),
+		Transparency = 1,
+		Parent = refs.ultGlow,
+	})
+
 	refs.notify = label({
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -150),
@@ -601,6 +625,12 @@ local function updatePlayer(t: number)
 
 	-- Ultimate
 	local ult = player:GetAttribute("Ult") or 0
+	if ult >= 100 and (refs.lastUlt or 0) < 100 and hero then
+		Sounds.play("UltReady")
+		refs.ultGlowStroke.Transparency = 0.1
+		TweenService:Create(refs.ultGlowStroke, TweenInfo.new(1.2), { Transparency = 1 }):Play()
+	end
+	refs.lastUlt = ult
 	refs.ultFill.Size = UDim2.fromScale(1, ult / 100)
 	local ultDef = ClientState.ability("Ultimate")
 	if ult >= 100 then
@@ -624,6 +654,8 @@ local function updatePlayer(t: number)
 	else
 		refs.ammo.Text = ""
 	end
+
+	refs.hint.Text = if matchObject:GetAttribute("TestMode") then "K: شرح القدرات   ·   U: ألتميت فوري (تجربة)" else "K: شرح القدرات"
 
 	-- Respawn countdown
 	local respawnAt = player:GetAttribute("RespawnAt") or 0

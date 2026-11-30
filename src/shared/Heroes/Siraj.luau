@@ -16,6 +16,7 @@ return {
 		Primary = {
 			name = "Healing Light",
 			arabic = "نور الشفاء",
+			description = "امسك الزر وأشّر على حليف: شعاع نور يشفيه 60 بالثانية.",
 			type = "Beam",
 			input = "hold",
 			healPerSecond = 60,
@@ -24,6 +25,8 @@ return {
 		Secondary = {
 			name = "Lantern Flame",
 			arabic = "لهب الفانوس",
+			description = "امسك الزر: لهب قريب يحرق الأعداء قدامك.",
+			swing = "Thrust",
 			type = "Melee",
 			input = "repeat",
 			cooldown = 0.15,
@@ -35,6 +38,7 @@ return {
 		Mobility = {
 			name = "Ember Glide",
 			arabic = "انزلاق الجمر",
+			description = "تقفز لفوق وتنزل ببطء، عشان توصل للأسطح.",
 			type = "Glide",
 			input = "press",
 			cooldown = 7,
@@ -44,6 +48,7 @@ return {
 		Ability = {
 			name = "Lantern Post",
 			arabic = "فانوس الحوش",
+			description = "تحط فانوس في الأرض يشفي كل الحلفاء حوله 25 بالثانية لمدة 10 ثواني.",
 			type = "Deployable",
 			input = "press",
 			cooldown = 14,
@@ -57,6 +62,7 @@ return {
 		Ultimate = {
 			name = "Dawn Light",
 			arabic = "نور الفجر",
+			description = "نور قوي يشفي الحلفاء حولك 100 بالثانية ويقلل الضرر عليهم 40% لمدة 4 ثواني.",
 			type = "AreaEffect",
 			input = "press",
 			at = "self",

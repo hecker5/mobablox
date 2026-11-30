@@ -494,6 +494,15 @@ function MapBuilder.build()
 		table.insert(healthPacks, { position = mirrorVector(pack.pos), big = pack.big })
 	end
 
+	local dummySpots = {}
+	for _, dummy in MapLayout.Dummies do
+		table.insert(dummySpots, { position = dummy.pos, patrol = dummy.patrol, team = "Dummy" })
+	end
+	for _, position in MapLayout.AllyDummies do
+		table.insert(dummySpots, { position = position, team = Config.Teams[1].name })
+		table.insert(dummySpots, { position = mirrorVector(position), team = Config.Teams[2].name })
+	end
+
 	map.Parent = Workspace
 	setupLighting()
 
@@ -505,7 +514,7 @@ function MapBuilder.build()
 		spawns = spawns,
 		doors = doors,
 		healthPacks = healthPacks,
-		dummySpots = MapLayout.Dummies,
+		dummySpots = dummySpots,
 	}
 end
 

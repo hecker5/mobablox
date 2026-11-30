@@ -16,6 +16,7 @@ return {
 		Primary = {
 			name = "Thunder Gun",
 			arabic = "الرشاش",
+			description = "امسك الزر عشان تطلق. 60 طلقة، والضرر يقل من بعيد. R للتعبئة.",
 			type = "Hitscan",
 			input = "repeat",
 			cooldown = 0.08,
@@ -32,6 +33,7 @@ return {
 		Secondary = {
 			name = "Mini Rocket",
 			arabic = "صاروخ",
+			description = "صاروخ صغير: 70 ضرر مباشر و40 للي حوله.",
 			type = "Projectile",
 			input = "press",
 			cooldown = 6,
@@ -46,6 +48,7 @@ return {
 		Mobility = {
 			name = "Power Slide",
 			arabic = "زحلقة",
+			description = "زحلقة سريعة لاتجاه حركتك.",
 			type = "Dash",
 			input = "press",
 			cooldown = 5,
@@ -56,6 +59,7 @@ return {
 		Ability = {
 			name = "Overdrive",
 			arabic = "تسارع",
+			description = "سرعة الإطلاق ×1.6 لمدة 4 ثواني.",
 			type = "Buff",
 			input = "press",
 			cooldown = 12,
@@ -67,6 +71,7 @@ return {
 		Ultimate = {
 			name = "Thunderstorm",
 			arabic = "عاصفة الرعد",
+			description = "صواريخ تنزل من السما على المكان اللي تأشر عليه لمدة 2.5 ثانية.",
 			type = "AreaEffect",
 			input = "press",
 			at = "aim",

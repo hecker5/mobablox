@@ -16,6 +16,8 @@ return {
 		Primary = {
 			name = "Spear Thrust",
 			arabic = "طعنة الرمح",
+			description = "يطعن برمحه قدامه، ويضر 70 لمدى 11 خطوة.",
+			swing = "Thrust",
 			type = "Melee",
 			input = "repeat",
 			cooldown = 0.9,
@@ -26,6 +28,7 @@ return {
 		Secondary = {
 			name = "Mountain Shield",
 			arabic = "درع الجبل",
+			description = "امسك الزر عشان ترفع درع كبير قدامك يصد الطلقات (صحته 1200). ينزل ويتعبى لحاله، وإذا انكسر يتعطل 5 ثواني.",
 			type = "Shield",
 			input = "hold",
 			health = 1200,
@@ -39,6 +42,7 @@ return {
 		Mobility = {
 			name = "Shield Charge",
 			arabic = "اندفاع الدرع",
+			description = "تندفع قدام وتدفع الأعداء اللي تصدمهم وتضرهم 40.",
 			type = "Dash",
 			input = "press",
 			cooldown = 8,
@@ -51,6 +55,7 @@ return {
 		Ability = {
 			name = "Spear Throw",
 			arabic = "رمية الرمح",
+			description = "ترمي رمح يضر 60 ويوقف العدو 0.8 ثانية.",
 			type = "Projectile",
 			input = "press",
 			cooldown = 9,
@@ -64,6 +69,7 @@ return {
 		Ultimate = {
 			name = "Tuwaiq Quake",
 			arabic = "زلزال طويق",
+			description = "تضرب الأرض: 80 ضرر لكل الأعداء حولك (16 خطوة) وتوقفهم ثانيتين.",
 			type = "AreaEffect",
 			input = "press",
 			at = "self",

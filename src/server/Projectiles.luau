@@ -42,6 +42,46 @@ local function makeVisual(visualName: string?, color: Color3, cframe: CFrame)
 	light.Range = 8
 	light.Brightness = 1.5
 	light.Parent = part
+
+	-- Glowing trail behind the projectile
+	local width = math.max(0.3, math.min(spec.size.X, spec.size.Y) * 0.5)
+	local a0 = Instance.new("Attachment")
+	a0.Position = Vector3.new(0, width, 0)
+	a0.Parent = part
+	local a1 = Instance.new("Attachment")
+	a1.Position = Vector3.new(0, -width, 0)
+	a1.Parent = part
+	local trail = Instance.new("Trail")
+	trail.Attachment0 = a0
+	trail.Attachment1 = a1
+	trail.Color = ColorSequence.new(color)
+	trail.LightEmission = 1
+	trail.Lifetime = if visualName == "Wave" then 0.35 else 0.2
+	trail.Transparency = NumberSequence.new(0.3, 1)
+	trail.Parent = part
+
+	-- Particles: smoke for rockets, sparkles for magic
+	local emitter = Instance.new("ParticleEmitter")
+	if visualName == "Rocket" then
+		emitter.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		emitter.Color = ColorSequence.new(Color3.fromRGB(120, 110, 100))
+		emitter.Size = NumberSequence.new(0.6, 2.5)
+		emitter.Transparency = NumberSequence.new(0.4, 1)
+		emitter.Lifetime = NumberRange.new(0.5, 0.9)
+		emitter.Rate = 60
+		emitter.Speed = NumberRange.new(1, 2)
+	else
+		emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		emitter.Color = ColorSequence.new(color)
+		emitter.LightEmission = 1
+		emitter.Size = NumberSequence.new(0.4, 0)
+		emitter.Lifetime = NumberRange.new(0.2, 0.4)
+		emitter.Rate = if visualName == "Wave" then 80 else 30
+		emitter.Speed = NumberRange.new(1, 3)
+		emitter.SpreadAngle = Vector2.new(180, 180)
+	end
+	emitter.Parent = part
+
 	part.Parent = CombatService.effectsFolder
 	return part, spec.spin
 end
@@ -99,7 +139,7 @@ local function step(projectile, index, dt): boolean
 			break
 		end
 		if hit.kind == "barrier" then
-			Barriers.damage(hit.part, opts.barrierDamage or opts.damage or 0)
+			Barriers.damage(hit.part, opts.barrierDamage or opts.damage or 0, hit.position)
 			finish(projectile, index, hit.position)
 			return true
 		elseif hit.kind == "unit" and not projectile.hitModels[hit.model] then

@@ -8,6 +8,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
+local Sounds = require(Shared.Sounds)
 
 local KillFeed = {}
 
@@ -162,6 +163,9 @@ local function showEnd(data)
 	end
 
 	endScreen.Visible = true
+	if won then
+		Sounds.play("Victory")
+	end
 	title.Size = UDim2.fromScale(0.2, 0.06)
 	TweenService:Create(title, TweenInfo.new(0.5, Enum.EasingStyle.Back), { Size = UDim2.fromScale(0.7, 0.22) }):Play()
 	task.delay(data.duration or 10, function()

@@ -17,6 +17,8 @@ return {
 		Primary = {
 			name = "Great Slash",
 			arabic = "الضربة الثقيلة",
+			description = "ضربة سيف ثقيلة من فوق، 85 ضرر بقوس واسع.",
+			swing = "Overhead",
 			type = "Melee",
 			input = "repeat",
 			cooldown = 1,
@@ -27,6 +29,7 @@ return {
 		Secondary = {
 			name = "Sword / Shield",
 			arabic = "سيف ↔ درع",
+			description = "السيف يتحول درع كبير قدامك (صحته 1500) وتمشي أبطأ. اضغط مرة ثانية يرجع سيف.",
 			type = "ModeSwitch",
 			input = "press",
 			cooldown = 0.8,
@@ -45,6 +48,7 @@ return {
 		Mobility = {
 			name = "Leap Strike",
 			arabic = "قفزة الصارم",
+			description = "تقفز لقدام وتنزل بضربة أرض: 60 ضرر وتبطّئ الأعداء.",
 			type = "Leap",
 			input = "press",
 			cooldown = 8,
@@ -57,6 +61,7 @@ return {
 		Ability = {
 			name = "Iron Will",
 			arabic = "العزيمة",
+			description = "تاخذ 150 درع إضافي فوق صحتك لمدة 5 ثواني.",
 			type = "Buff",
 			input = "press",
 			cooldown = 12,
@@ -68,6 +73,7 @@ return {
 		Ultimate = {
 			name = "Sarim Wave",
 			arabic = "موجة صارم",
+			description = "تطلق موجة طاقة عملاقة تخترق كل الأعداء: 150 ضرر وتدفعهم.",
 			type = "Projectile",
 			input = "press",
 			damage = 150,
@@ -86,6 +92,7 @@ return {
 			Primary = {
 				name = "Shield Blast",
 				arabic = "طلقة الدرع",
+				description = "في وضع الدرع: تطلق طاقة من الدرع، 35 ضرر.",
 				type = "Projectile",
 				input = "repeat",
 				cooldown = 0.6,

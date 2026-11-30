@@ -16,6 +16,7 @@ return {
 		Primary = {
 			name = "Desert Rifle",
 			arabic = "البندق",
+			description = "طلقة قوية: 56 بدون زوم، وبالزوم تتشحن لين 140. الهيدشوت ×2. R للتعبئة.",
 			type = "Hitscan",
 			input = "repeat",
 			cooldown = 1,
@@ -31,6 +32,7 @@ return {
 		Secondary = {
 			name = "Scope",
 			arabic = "الزوم",
+			description = "امسك الزر عشان تقرّب وتشحن الطلقة، بس تمشي أبطأ.",
 			type = "Scope",
 			input = "hold",
 			speedMult = 0.6,
@@ -39,6 +41,7 @@ return {
 		Mobility = {
 			name = "Wolf Roll",
 			arabic = "تدحرج",
+			description = "حركة قصيرة سريعة عشان تهرب.",
 			type = "Dash",
 			input = "press",
 			cooldown = 5,
@@ -49,6 +52,7 @@ return {
 		Ability = {
 			name = "Wolf Trap",
 			arabic = "الفخ",
+			description = "تحط فخ بالأرض: أول عدو يدوسه ياخذ 30 ضرر ويتوقف 1.5 ثانية وينكشف لفريقك.",
 			type = "Deployable",
 			input = "press",
 			cooldown = 10,
@@ -64,6 +68,7 @@ return {
 		Ultimate = {
 			name = "Wolf's Eye",
 			arabic = "عين الذيب",
+			description = "تكشف كل الأعداء خلف الجدران لفريقك كله لمدة 8 ثواني.",
 			type = "Buff",
 			input = "press",
 			target = "allEnemies",

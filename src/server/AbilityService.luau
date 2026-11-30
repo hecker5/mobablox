@@ -11,6 +11,7 @@ local Combat = require(Shared.Combat)
 local Config = require(Shared.Config)
 local Heroes = require(Shared.Heroes)
 local Remotes = require(Shared.Remotes)
+local WeaponModels = require(Shared.WeaponModels)
 
 local Barriers = require(script.Parent.Barriers)
 local CombatService = require(script.Parent.CombatService)
@@ -251,6 +252,7 @@ local function raiseShield(state, def, slot: string): boolean
 			if state.hero and state.hero.defaultMode and state.mode ~= state.hero.defaultMode then
 				state.mode = state.hero.defaultMode
 				state.player:SetAttribute("Mode", state.mode)
+				WeaponModels.setForm(character:FindFirstChildOfClass("Tool"), state.mode)
 				sendState(state, "Primary")
 			end
 			sendState(state, slot)
@@ -502,6 +504,8 @@ end
 local handlers = {}
 local holdHandlers = {}
 
+local COMBO_STYLES = { "SlashRight", "SlashLeft", "Stab" }
+
 handlers.Melee = function(ctx, def)
 	local state = ctx.state
 	local damage = def.damage
@@ -518,8 +522,13 @@ handlers.Melee = function(ctx, def)
 
 	local origin = ctx.head.Position
 	local total = 0
+	local hits = {}
 	for _, target in CombatService.enemiesInCone(ctx.team, origin, ctx.dir, def.range, def.arc, { ctx.char }) do
 		total += CombatService.damage(ctx.player, target, damage, { ability = def.arabic })
+		local targetRoot = CombatService.getRoot(target)
+		if targetRoot then
+			table.insert(hits, targetRoot.Position)
+		end
 		if def.knockback then
 			StatusService.knockbackFrom(target, ctx.root.Position, def.knockback, 12)
 		end
@@ -527,17 +536,27 @@ handlers.Melee = function(ctx, def)
 	-- Melee also hits an enemy barrier in front
 	local hit = CombatService.raycast(origin, ctx.dir * def.range, ctx.team, { ctx.char })
 	if hit and hit.kind == "barrier" then
-		Barriers.damage(hit.part, damage)
+		Barriers.damage(hit.part, damage, hit.position)
 	end
 	if def.lifesteal and total > 0 then
 		CombatService.heal(ctx.player, ctx.char, total * def.lifesteal, { noCredit = true })
 	end
-	CombatService.effect(def.visual or "Slash", {
+
+	-- Which swing animation to play (Barq's combo cycles through three)
+	local style = def.swing or "SlashRight"
+	if style == "Combo" then
+		style = COMBO_STYLES[state.combo] or "SlashRight"
+	end
+	CombatService.effect("Swing", {
+		model = ctx.char,
+		style = style,
+		visual = def.visual,
 		origin = origin,
 		direction = ctx.dir,
 		range = def.range,
 		arc = def.arc,
 		color = ctx.hero.color,
+		hits = hits,
 	})
 	return true
 end
@@ -563,7 +582,7 @@ handlers.Hitscan = function(ctx, def)
 			local distance = (hit.position - ctx.shotStart).Magnitude
 			local damage = Combat.falloff(def.damage * mult, distance, def.falloffStart, def.falloffEnd, def.falloffMin)
 			if hit.kind == "barrier" then
-				Barriers.damage(hit.part, damage)
+				Barriers.damage(hit.part, damage, hit.position)
 			elseif hit.kind == "unit" then
 				if hit.isHead then
 					damage *= def.headMult or 1.5
@@ -576,6 +595,8 @@ handlers.Hitscan = function(ctx, def)
 			to = endPos,
 			color = ctx.hero.color,
 			width = if def.scopeScaling then 0.25 else 0.1,
+			hit = hit ~= nil and hit.kind ~= "world",
+			sound = if def.scopeScaling then "Sniper" else "Shot",
 		})
 	end
 	return true
@@ -605,6 +626,12 @@ handlers.Projectile = function(ctx, def)
 		origin = ctx.state.orb.Position
 	end
 	local direction = directionFrom(ctx, origin, def.range)
+	local launchSounds = { Rocket = "Rocket", Spear = "Throw", Scythe = "Throw", Wave = "Heavy", Star = "Magic", Bolt = "Magic" }
+	CombatService.effect("Launch", {
+		position = origin,
+		color = ctx.hero.color,
+		sound = launchSounds[def.visual or ""] or "Throw",
+	})
 	Projectiles.fire({
 		owner = ctx.player,
 		team = ctx.team,
@@ -651,6 +678,10 @@ handlers.Dash = function(ctx, def)
 						hitSet[enemy] = true
 						if def.damage then
 							CombatService.damage(ctx.player, enemy, def.damage, { ability = def.arabic })
+							local enemyRoot = CombatService.getRoot(enemy)
+							if enemyRoot then
+								CombatService.effect("Sparks", { position = enemyRoot.Position, color = ctx.hero.color })
+							end
 						end
 						if def.knockback then
 							StatusService.impulse(enemy, flatLook(ctx.root) * def.knockback + Vector3.new(0, 18, 0))
@@ -665,6 +696,14 @@ handlers.Dash = function(ctx, def)
 		end)
 	end
 	CombatService.effect("Dash", { model = ctx.char, duration = def.duration, color = ctx.hero.color })
+	if def.damage then
+		-- Damaging dashes also swing the weapon (Barq's piercing dash, Tuwaiq's shield charge)
+		CombatService.effect("Swing", {
+			model = ctx.char,
+			style = if ctx.hero.weapon == "SpearShield" then "Bash" else "Stab",
+			color = ctx.hero.color,
+		})
+	end
 	return true
 end
 
@@ -700,10 +739,12 @@ handlers.Leap = function(ctx, def)
 end
 
 -- Hover and Glide are pure movement: the client moves, the server just tracks the cooldown.
-handlers.Hover = function()
+handlers.Hover = function(ctx, def)
+	CombatService.effect("Float", { model = ctx.char, duration = def.duration, color = ctx.hero.color, kind = "Hover" })
 	return true
 end
-handlers.Glide = function()
+handlers.Glide = function(ctx, def)
+	CombatService.effect("Float", { model = ctx.char, duration = def.duration, color = ctx.hero.color, kind = "Glide" })
 	return true
 end
 
@@ -719,6 +760,9 @@ handlers.ModeSwitch = function(ctx, def, slot)
 	end
 	state.mode = nextMode
 	ctx.player:SetAttribute("Mode", nextMode)
+	WeaponModels.setForm(ctx.char:FindFirstChildOfClass("Tool"), nextMode)
+	CombatService.effect("Swing", { model = ctx.char, style = "Bash", color = ctx.hero.color })
+	CombatService.effect("Sparks", { position = ctx.root.Position + ctx.root.CFrame.LookVector * 2, color = ctx.hero.color })
 	sendState(state, "Primary")
 	return true
 end
@@ -861,7 +905,7 @@ handlers.Buff = function(ctx, def)
 		end
 	end
 	if def.effect == "Reveal" then
-		CombatService.effect("Announce", { team = ctx.team, text = def.arabic })
+		CombatService.effect("Reveal", { team = ctx.team, duration = def.duration })
 	end
 	return true
 end
@@ -882,7 +926,7 @@ handlers.ChainStrike = function(ctx, def)
 	StatusService.invulnerable(ctx.char, def.hits * def.interval + 0.3)
 	task.spawn(function()
 		local hitCount = {}
-		for _ = 1, def.hits do
+		for strike = 1, def.hits do
 			if state.lifeId ~= life or not CombatService.isAlive(ctx.char) then
 				return
 			end
@@ -901,14 +945,19 @@ handlers.ChainStrike = function(ctx, def)
 			hitCount[best] = (hitCount[best] or 0) + 1
 			local targetRoot = CombatService.getRoot(best)
 			local behind = targetRoot.Position - flatLook(targetRoot) * 3.5
+			local from = ctx.root.Position
 			ctx.char:PivotTo(CFrame.lookAt(behind, Vector3.new(targetRoot.Position.X, behind.Y, targetRoot.Position.Z)))
 			CombatService.damage(ctx.player, best, def.damage, { ability = def.arabic })
-			CombatService.effect("Slash", {
+			CombatService.effect("Lightning", { from = from, to = behind, color = ctx.hero.color })
+			CombatService.effect("Swing", {
+				model = ctx.char,
+				style = if strike % 2 == 0 then "SlashLeft" else "SlashRight",
 				origin = behind + Vector3.new(0, 1.5, 0),
 				direction = (targetRoot.Position - behind).Unit,
 				range = 6,
 				arc = 140,
 				color = ctx.hero.color,
+				hits = { targetRoot.Position },
 			})
 			task.wait(def.interval)
 		end
@@ -1092,6 +1141,7 @@ local function onUseAbility(player: Player, slot, phase, origin, direction)
 		state.ult = 0
 		player:SetAttribute("Ult", 0)
 		CombatService.effect("Announce", { team = ctx.team, text = def.arabic, hero = state.hero.arabic })
+		CombatService.effect("UltCast", { model = character, color = state.hero.color })
 	else
 		consume(state, slot, def)
 	end

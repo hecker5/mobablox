@@ -176,11 +176,18 @@ MapLayout.HealthPacks = {
 	{ pos = v(-36, 0, 30), big = false }, -- plaza edge
 }
 
--- Training dummies (for solo testing)
+-- Enemy training dummies in the plaza (enemies of everyone). They walk back and forth.
 MapLayout.Dummies = {
-	v(-8, 0, -22),
-	v(8, 0, -22),
-	v(0, 0, 38),
+	{ pos = v(-8, 0, -22), patrol = v(5, 0, 0) },
+	{ pos = v(8, 0, -22), patrol = v(5, 0, 0) },
+	{ pos = v(0, 0, 38), patrol = v(7, 0, 0) },
+}
+
+-- Allied training dummies outside the Gold spawn (mirrored for Teal).
+-- They lose health over time so healers can practice.
+MapLayout.AllyDummies = {
+	v(-170, 0, 10),
+	v(-170, 0, -8),
 }
 
 return MapLayout

@@ -4,6 +4,7 @@
 --   LMB  Primary      RMB  Secondary
 --   Shift Mobility    E    Ability     Q  Ultimate
 --   R    Reload       H    Change hero (in spawn or while dead)
+--   K    Ability info U    Full ultimate (test mode only)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,6 +22,7 @@ local InputController = {}
 
 local player = Players.LocalPlayer
 local UseAbility = Remotes.get("UseAbility")
+local TestCommand = Remotes.get("TestCommand")
 
 local KEY_SLOTS = {
 	[Enum.KeyCode.LeftShift] = "Mobility",
@@ -44,6 +46,7 @@ local menuOpen = function()
 	return false
 end
 local onChangeHero = function() end
+local onToggleInfo = function() end
 
 ---------------------------------------------------------------------------
 -- Helpers
@@ -276,6 +279,7 @@ end
 function InputController.start(options)
 	menuOpen = options.isMenuOpen or menuOpen
 	onChangeHero = options.onChangeHero or onChangeHero
+	onToggleInfo = options.onToggleInfo or onToggleInfo
 
 	-- The hotbar would let players put their weapon away
 	task.spawn(function()
@@ -294,6 +298,15 @@ function InputController.start(options)
 		if input.KeyCode == Enum.KeyCode.H and not processed then
 			releaseAll()
 			onChangeHero()
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.K and not processed then
+			onToggleInfo()
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.U and not processed then
+			-- Test mode: full ultimate (the server ignores this outside test mode)
+			TestCommand:FireServer("ult")
 			return
 		end
 		local slot = KEY_SLOTS[input.KeyCode] or MOUSE_SLOTS[input.UserInputType]

@@ -216,26 +216,45 @@ end
 -- Training dummies
 ---------------------------------------------------------------------------
 
-local function spawnDummy(position: Vector3)
+-- spec = { position: Vector3, team: string ("Dummy" = enemy of everyone, or a team name = ally),
+--          patrol: Vector3? (walks back and forth by this offset) }
+local function spawnDummy(spec)
+	local isAlly = spec.team ~= "Dummy"
+	local teamInfo = Config.getTeam(spec.team)
+	local description = Instance.new("HumanoidDescription")
+	local bodyColor = if teamInfo then teamInfo.color else Color3.fromRGB(150, 70, 60)
+	description.TorsoColor = bodyColor
+	description.LeftArmColor = bodyColor
+	description.RightArmColor = bodyColor
+	description.HeadColor = Color3.fromRGB(210, 180, 150)
+	description.LeftLegColor = Color3.fromRGB(70, 60, 55)
+	description.RightLegColor = Color3.fromRGB(70, 60, 55)
+
 	local ok, dummy = pcall(function()
-		return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+		return Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
 	end)
 	if not ok or not dummy then
 		warn("[KAFU] could not create training dummy:", dummy)
 		return
 	end
-	dummy.Name = "دمية تدريب"
-	dummy:SetAttribute("KafuTeam", "Dummy")
+	local label = if isAlly then "حليف تدريب" else "دمية تدريب"
+	dummy.Name = label
+	dummy:SetAttribute("KafuTeam", spec.team)
+	dummy:SetAttribute("BaseSpeed", if spec.patrol then Config.DummyPatrolSpeed else 0)
+	dummy:SetAttribute("BaseJump", 0)
+
 	local humanoid = dummy:FindFirstChildOfClass("Humanoid")
 	humanoid.MaxHealth = Config.DummyHealth
-	humanoid.Health = Config.DummyHealth
-	humanoid.WalkSpeed = 0
-	humanoid.JumpHeight = 0
+	humanoid.Health = if isAlly then Config.DummyHealth * Config.AllyDummyStartHealth else Config.DummyHealth
+	humanoid.WalkSpeed = if spec.patrol then Config.DummyPatrolSpeed else 0
 	humanoid.UseJumpPower = false
-	humanoid.DisplayName = "دمية تدريب"
+	humanoid.JumpHeight = 0
+	humanoid.DisplayName = label
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOn
 	humanoid.BreakJointsOnDeath = false
-	dummy:PivotTo(CFrame.new(position + Vector3.new(0, 3, 0)) * CFrame.Angles(0, math.rad(90), 0))
+
+	local facing = if teamInfo and teamInfo.name == TEAM_B then -90 else 90
+	dummy:PivotTo(CFrame.new(spec.position + Vector3.new(0, 3, 0)) * CFrame.Angles(0, math.rad(facing), 0))
 	dummy.Parent = CombatService.dummiesFolder
 	local root = dummy:FindFirstChild("HumanoidRootPart")
 	if root then
@@ -244,28 +263,64 @@ local function spawnDummy(position: Vector3)
 		end)
 	end
 
-	-- Regenerates to full a few seconds after taking damage
-	local lastHealth = humanoid.Health
-	local lastHit = 0
-	humanoid.HealthChanged:Connect(function(health)
-		if health < lastHealth then
-			lastHit = os.clock()
-		end
-		lastHealth = health
-	end)
-	task.spawn(function()
-		while dummy.Parent and humanoid.Health > 0 do
-			if os.clock() - lastHit > 3 and humanoid.Health < humanoid.MaxHealth then
-				humanoid.Health = humanoid.MaxHealth
+	if isAlly then
+		-- Allies slowly bleed so healers always have someone to heal
+		task.spawn(function()
+			while dummy.Parent and humanoid.Health > 0 do
+				local floor = humanoid.MaxHealth * Config.AllyDummyMinHealth
+				if humanoid.Health > floor then
+					humanoid.Health = math.max(floor, humanoid.Health - Config.AllyDummyBleed * 0.5)
+				end
+				task.wait(0.5)
 			end
-			task.wait(0.5)
-		end
-	end)
+		end)
+	else
+		-- Enemies regenerate to full a few seconds after taking damage
+		local lastHealth = humanoid.Health
+		local lastHit = 0
+		humanoid.HealthChanged:Connect(function(health)
+			if health < lastHealth then
+				lastHit = os.clock()
+			end
+			lastHealth = health
+		end)
+		task.spawn(function()
+			while dummy.Parent and humanoid.Health > 0 do
+				if os.clock() - lastHit > 3 and humanoid.Health < humanoid.MaxHealth then
+					humanoid.Health = humanoid.MaxHealth
+				end
+				task.wait(0.5)
+			end
+		end)
+	end
+
+	-- Patrol back and forth so aiming is not too easy
+	if spec.patrol then
+		task.spawn(function()
+			local a = spec.position + spec.patrol
+			local b = spec.position - spec.patrol
+			local target = a
+			while dummy.Parent and humanoid.Health > 0 do
+				humanoid:MoveTo(target)
+				local arrived = false
+				local connection = humanoid.MoveToFinished:Connect(function()
+					arrived = true
+				end)
+				local started = os.clock()
+				while not arrived and os.clock() - started < 4 and dummy.Parent do
+					task.wait(0.1)
+				end
+				connection:Disconnect()
+				task.wait(0.4)
+				target = if target == a then b else a
+			end
+		end)
+	end
 
 	humanoid.Died:Connect(function()
 		task.delay(Config.DummyRespawn, function()
 			dummy:Destroy()
-			spawnDummy(position)
+			spawnDummy(spec)
 		end)
 	end)
 end
@@ -374,8 +429,8 @@ function MatchService.start(mapInfo)
 
 	setupHealthPacks()
 	if Config.TrainingDummies then
-		for _, position in map.dummySpots do
-			task.spawn(spawnDummy, position) -- creating a rig can yield
+		for _, spec in map.dummySpots do
+			task.spawn(spawnDummy, spec) -- creating a rig can yield
 		end
 	end
 

@@ -3,7 +3,11 @@
 -- and has its own health. Each team's barriers live in their own folder so
 -- that a team's own shots can pass through them.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+
+local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes"))
+local EffectRemote = Remotes.get("Effect")
 
 local Barriers = {}
 
@@ -97,11 +101,15 @@ function Barriers.remove(barrier)
 	barrier.part:Destroy()
 end
 
--- Returns damage absorbed.
-function Barriers.damage(part: Instance, amount: number): number
+-- Returns damage absorbed. position (optional) shows a ripple where it was hit.
+function Barriers.damage(part: Instance, amount: number, position: Vector3?): number
 	local barrier = byPart[part]
 	if not barrier or amount <= 0 then
 		return 0
+	end
+	if position and os.clock() - (barrier.lastRipple or 0) > 0.12 then
+		barrier.lastRipple = os.clock()
+		EffectRemote:FireAllClients("BarrierHit", { position = position, color = part.Color })
 	end
 	local absorbed = math.min(barrier.health, amount)
 	barrier.health -= absorbed

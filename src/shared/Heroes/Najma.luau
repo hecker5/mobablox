@@ -16,6 +16,7 @@ return {
 		Primary = {
 			name = "Guiding Orb",
 			arabic = "الكرة الهادية",
+			description = "أشّر على حليف واضغط: الكرة تلحقه وتشفيه 45 بالثانية. بدون هدف ترجع لك وتشفيك أقل.",
 			type = "Attach",
 			input = "press",
 			cooldown = 0.5,
@@ -27,6 +28,7 @@ return {
 		Secondary = {
 			name = "Star Bolts",
 			arabic = "شهب",
+			description = "امسك الزر: نجوم تطلع من الكرة وتضر الأعداء 22.",
 			type = "Projectile",
 			input = "repeat",
 			cooldown = 0.35,
@@ -40,6 +42,7 @@ return {
 		Mobility = {
 			name = "Float",
 			arabic = "طفو",
+			description = "ترتفع وتطفو في الهوا لمدة 2.5 ثانية.",
 			type = "Hover",
 			input = "press",
 			cooldown = 8,
@@ -49,6 +52,7 @@ return {
 		Ability = {
 			name = "Orb Burst",
 			arabic = "انفجار الكرة",
+			description = "الكرة تنفجر مكانها: تشفي الحلفاء 120 وتضر الأعداء 40.",
 			type = "AreaEffect",
 			input = "press",
 			cooldown = 10,
@@ -62,6 +66,7 @@ return {
 		Ultimate = {
 			name = "Galaxy",
 			arabic = "المجرة",
+			description = "كل فريقك يتشافى 60 بالثانية لمدة 6 ثواني وين ما كانوا.",
 			type = "Buff",
 			input = "press",
 			target = "allAllies",
