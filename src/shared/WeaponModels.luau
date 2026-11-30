@@ -210,6 +210,100 @@ builders.GreatSword = function(accent)
 	return tool
 end
 
+builders.WarHammer = function(accent)
+	local tool, h = newTool("WarHammer", { Size = Vector3.new(0.45, 1.4, 0.45), Color = WOOD, Material = Enum.Material.Wood })
+	add(tool, h, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(5.6, 0.4, 0.4), Color = DARK, Material = Enum.Material.Wood }, CFrame.new(0, 3.2, 0) * ALONG_Y)
+	add(tool, h, { Size = Vector3.new(0.6, 0.5, 0.6), Color = GOLD, Material = Enum.Material.Metal }, CFrame.new(0, -0.9, 0))
+	-- Hammer head with golden caps and a lion emblem on each side
+	add(tool, h, { Size = Vector3.new(1.9, 1.9, 3.4), Color = Color3.fromRGB(70, 62, 55), Material = Enum.Material.Metal }, CFrame.new(0, 6.2, 0))
+	for _, z in { -1.85, 1.85 } do
+		add(tool, h, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 2.3, 2.3), Color = GOLD, Material = Enum.Material.Metal }, CFrame.new(0, 6.2, z) * ALONG_Z)
+	end
+	for _, x in { -0.98, 0.98 } do
+		local emblem = add(tool, h, { Size = Vector3.new(0.08, 1, 1), Color = accent, Material = Enum.Material.Neon }, CFrame.new(x, 6.2, 0) * CFrame.Angles(math.rad(45), 0, 0))
+		glow(emblem, accent, 5)
+	end
+	add(tool, h, { Size = Vector3.new(2, 0.25, 3.5), Color = GOLD, Material = Enum.Material.Metal }, CFrame.new(0, 7.2, 0))
+	for i = 0, 2 do
+		add(tool, h, { Size = Vector3.new(0.48, 0.18, 0.48), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 1.8 + i * 1, 0))
+	end
+	addTrail(h, Vector3.new(0, 7.1, -1.9), Vector3.new(0, 5.3, -1.9))
+	return tool
+end
+
+builders.StoneFists = function(accent)
+	-- The right fist is the "tool"; the left fist is added as an off-hand piece
+	local tool, h = newTool("StoneFists", { Size = Vector3.new(1.5, 1.5, 1.7), Color = Color3.fromRGB(110, 95, 85), Material = Enum.Material.Slate })
+	for i = -1, 1 do
+		add(tool, h, { Size = Vector3.new(0.35, 0.45, 0.4), Color = Color3.fromRGB(90, 78, 70), Material = Enum.Material.Slate }, CFrame.new(i * 0.45, 0.35, -0.95))
+	end
+	local crack = add(tool, h, { Size = Vector3.new(1.52, 0.1, 0.9), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 0.1, 0) * CFrame.Angles(0, 0, math.rad(12)))
+	add(tool, h, { Size = Vector3.new(0.1, 1.2, 1.72), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0.3, 0, 0))
+	glow(crack, accent, 6)
+	addTrail(h, Vector3.new(0, 0.5, -0.9), Vector3.new(0, -0.5, -0.9))
+	return tool
+end
+
+builders.WaterStaff = function(accent)
+	local tool, h = newTool("WaterStaff", { Size = Vector3.new(0.35, 1.2, 0.35), Color = WOOD, Material = Enum.Material.Wood })
+	add(tool, h, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(6.4, 0.3, 0.3), Color = Color3.fromRGB(230, 225, 210), Material = Enum.Material.Wood }, CFrame.new(0, 2.4, 0) * ALONG_Y)
+	-- Golden cradle holding a floating water crystal
+	for i = 0, 2 do
+		local angle = i * math.pi * 2 / 3
+		add(tool, h, { Size = Vector3.new(0.14, 1.2, 0.14), Color = GOLD, Material = Enum.Material.Metal }, CFrame.new(math.cos(angle) * 0.45, 5.9, math.sin(angle) * 0.45) * CFrame.Angles(math.sin(angle) * 0.4, 0, -math.cos(angle) * 0.4))
+	end
+	local crystal = add(tool, h, { Shape = Enum.PartType.Ball, Size = Vector3.new(1.1, 1.1, 1.1), Color = accent, Material = Enum.Material.Glass, Transparency = 0.2 }, CFrame.new(0, 6.6, 0))
+	add(tool, h, { Shape = Enum.PartType.Ball, Size = Vector3.new(0.6, 0.6, 0.6), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 6.6, 0))
+	glow(crystal, accent, 12)
+	for i = 0, 3 do
+		local angle = i * math.pi / 2
+		add(tool, h, { Shape = Enum.PartType.Ball, Size = Vector3.new(0.22, 0.22, 0.22), Color = accent, Material = Enum.Material.Neon }, CFrame.new(math.cos(angle) * 0.9, 6.3 + (i % 2) * 0.5, math.sin(angle) * 0.9))
+	end
+	add(tool, h, { Size = Vector3.new(0.5, 0.25, 0.5), Color = GOLD, Material = Enum.Material.Metal }, CFrame.new(0, 5.4, 0))
+	return tool
+end
+
+builders.Bow = function(accent)
+	local tool, h = newTool("Bow", { Size = Vector3.new(0.3, 1, 0.35), Color = Color3.fromRGB(90, 60, 35), Material = Enum.Material.Wood })
+	-- Recurved limbs above and below the grip, curving back toward the archer
+	local tips = {}
+	for _, sign in { 1, -1 } do
+		local previous = Vector3.new(0, sign * 0.5, 0)
+		for i = 1, 5 do
+			local y = sign * (0.5 + i * 0.6)
+			local z = 0.04 * i * i - (if i == 5 then -0.15 else 0)
+			local point = Vector3.new(0, y, z)
+			local mid = (previous + point) / 2
+			local length = (point - previous).Magnitude
+			-- Segment runs along its Y axis; tilt it around X toward the next point
+			local delta = point - previous
+			local tilt = math.atan2(delta.Z, delta.Y)
+			add(tool, h, { Size = Vector3.new(0.18, length + 0.05, 0.22), Color = if i % 2 == 0 then GOLD else Color3.fromRGB(110, 75, 45), Material = Enum.Material.Wood }, CFrame.new(mid) * CFrame.Angles(tilt, 0, 0))
+			previous = point
+		end
+		tips[sign] = previous
+	end
+	local gem = add(tool, h, { Size = Vector3.new(0.36, 0.36, 0.36), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 0, -0.2) * CFrame.Angles(0, math.rad(45), math.rad(45)))
+	glow(gem, accent, 6)
+	-- Glowing string
+	local top = Instance.new("Attachment")
+	top.Position = tips[1]
+	top.Parent = h
+	local bottom = Instance.new("Attachment")
+	bottom.Position = tips[-1]
+	bottom.Parent = h
+	local string_ = Instance.new("Beam")
+	string_.Attachment0 = top
+	string_.Attachment1 = bottom
+	string_.Width0 = 0.06
+	string_.Width1 = 0.06
+	string_.Color = ColorSequence.new(accent)
+	string_.LightEmission = 1
+	string_.FaceCamera = true
+	string_.Parent = h
+	return tool
+end
+
 builders.MachineGun = function(accent)
 	local tool, h = newTool("MachineGun", { Size = Vector3.new(0.4, 1, 0.5), Color = DARK, Material = Enum.Material.Metal })
 	add(tool, h, { Size = Vector3.new(0.8, 0.9, 3), Color = Color3.fromRGB(70, 70, 75), Material = Enum.Material.Metal }, CFrame.new(0, 0.6, -0.8))
@@ -287,6 +381,22 @@ function WeaponModels.buildOffhand(weaponId: string, accent: Color3)
 		table.insert(pieces, { part = rim, limb = "LeftLowerArm", offset = CFrame.new(-0.45, 0, 0) })
 		table.insert(pieces, { part = shield, limb = "LeftLowerArm", offset = CFrame.new(-0.55, 0, 0) })
 		table.insert(pieces, { part = boss, limb = "LeftLowerArm", offset = CFrame.new(-0.75, 0, 0) })
+	end
+	if weaponId == "StoneFists" then
+		local fist = makePart({
+			Name = "LeftStoneFist",
+			Size = Vector3.new(1.5, 1.5, 1.7),
+			Color = Color3.fromRGB(110, 95, 85),
+			Material = Enum.Material.Slate,
+		})
+		local crack = makePart({
+			Name = "LeftFistCrack",
+			Size = Vector3.new(0.1, 1.2, 1.72),
+			Color = accent,
+			Material = Enum.Material.Neon,
+		})
+		table.insert(pieces, { part = fist, limb = "LeftHand", offset = CFrame.new(0, -0.3, 0) })
+		table.insert(pieces, { part = crack, limb = "LeftHand", offset = CFrame.new(-0.3, -0.3, 0) })
 	end
 	return pieces
 end

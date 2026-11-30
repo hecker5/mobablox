@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX000017"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX000016"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX000001"><Properties><string name="Name">Combat</string><ProtectedString name="Source"><![CDATA[-- Pure combat math. No Roblox APIs here, so it can be unit-tested with Lune.
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX000021"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX000020"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX000001"><Properties><string name="Name">Combat</string><ProtectedString name="Source"><![CDATA[-- Pure combat math. No Roblox APIs here, so it can be unit-tested with Lune.
 
 local Combat = {}
 
@@ -272,6 +272,10 @@ HeroCosmetics.BodyColors = {
 	Theeb = { torso = rgb(70, 85, 60), arms = rgb(95, 100, 85), legs = rgb(55, 50, 45) },
 	Siraj = { torso = WHITE, arms = WHITE, legs = rgb(220, 215, 205) },
 	Najma = { torso = rgb(80, 60, 130), arms = rgb(110, 90, 160), legs = rgb(50, 40, 80) },
+	Dirgham = { torso = rgb(140, 40, 35), arms = rgb(160, 120, 60), legs = rgb(70, 45, 30) },
+	Sakhr = { torso = rgb(95, 85, 78), arms = rgb(115, 100, 90), legs = rgb(60, 52, 48) },
+	Ghaith = { torso = WHITE, arms = rgb(200, 225, 240), legs = rgb(60, 90, 120) },
+	Reem = { torso = rgb(70, 130, 85), arms = rgb(210, 190, 150), legs = rgb(80, 70, 50) },
 }
 
 local function piece(limb, props)
@@ -388,6 +392,70 @@ HeroCosmetics.Pieces = {
 		piece("UpperTorso", { scale = v(0.3, 0.3, 0.06), at = v(0, 0.3, -1.06), color = rgb(255, 230, 140), material = "Neon", rot = v(0, 0, 45) }),
 		piece("UpperTorso", { scale = v(0.3, 0.3, 0.06), at = v(0, 0.3, -1.07), color = rgb(255, 230, 140), material = "Neon" }),
 	},
+	Dirgham = {
+		-- Golden helm with a lion's mane
+		piece("Head", { scale = v(1.15, 0.45, 1.15), at = v(0, 0.8, 0), color = GOLD, material = "Metal" }),
+		piece("Head", { scale = v(1.45, 1.5, 0.35), at = v(0, 0.05, 1.1), color = rgb(185, 110, 40), material = "Fabric" }),
+		piece("Head", { scale = v(0.35, 1.4, 1.25), at = v(1.15, 0, 0.15), color = rgb(185, 110, 40), material = "Fabric" }),
+		piece("Head", { scale = v(0.35, 1.4, 1.25), at = v(-1.15, 0, 0.15), color = rgb(185, 110, 40), material = "Fabric" }),
+		piece("Head", { scale = v(1.35, 0.45, 1.1), at = v(0, 1.25, 0.25), color = rgb(160, 90, 30), material = "Fabric" }),
+		piece("Head", { scale = v(0.16, 0.06, 0.04), at = v(0.32, 0.15, -1.03), color = rgb(255, 200, 70), material = "Neon" }),
+		piece("Head", { scale = v(0.16, 0.06, 0.04), at = v(-0.32, 0.15, -1.03), color = rgb(255, 200, 70), material = "Neon" }),
+		-- Golden pauldrons and a lion emblem
+		piece("LeftUpperArm", { scale = v(1.55, 0.6, 1.55), at = v(0, 0.85, 0), color = GOLD, material = "Metal" }),
+		piece("RightUpperArm", { scale = v(1.55, 0.6, 1.55), at = v(0, 0.85, 0), color = GOLD, material = "Metal" }),
+		piece("UpperTorso", { scale = v(0.9, 0.75, 0.12), at = v(0, 0.1, -1.05), color = rgb(90, 70, 50), material = "Metal" }),
+		piece("UpperTorso", { scale = v(0.35, 0.35, 0.13), at = v(0, 0.2, -1.13), color = rgb(255, 190, 60), material = "Neon", rot = v(0, 0, 45) }),
+		-- Red cape
+		piece("UpperTorso", { scale = v(1.2, 2.4, 0.1), at = v(0, -0.9, 1.08), color = rgb(150, 30, 30), material = "Fabric" }),
+		piece("UpperTorso", { scale = v(1.2, 0.1, 0.12), at = v(0, 0.95, 1.08), color = GOLD, material = "Metal" }),
+	},
+	Sakhr = {
+		-- Rocky pauldrons with glowing cracks, and floating stones above the shoulders
+		piece("LeftUpperArm", { scale = v(1.7, 0.8, 1.7), at = v(0, 0.9, 0), color = rgb(110, 95, 85), material = "Slate", rot = v(0, 20, 8) }),
+		piece("RightUpperArm", { scale = v(1.7, 0.8, 1.7), at = v(0, 0.9, 0), color = rgb(110, 95, 85), material = "Slate", rot = v(0, -20, -8) }),
+		piece("LeftUpperArm", { scale = v(1.72, 0.1, 1.72), at = v(0, 0.8, 0), color = rgb(255, 130, 50), material = "Neon", rot = v(0, 20, 8) }),
+		piece("RightUpperArm", { scale = v(1.72, 0.1, 1.72), at = v(0, 0.8, 0), color = rgb(255, 130, 50), material = "Neon", rot = v(0, -20, -8) }),
+		piece("UpperTorso", { scale = v(1.0, 0.85, 0.2), at = v(0, 0.1, -1.08), color = rgb(100, 88, 80), material = "Slate" }),
+		piece("UpperTorso", { scale = v(0.08, 0.7, 0.05), at = v(0.2, 0.1, -1.25), color = rgb(255, 130, 50), material = "Neon", rot = v(0, 0, 25) }),
+		piece("UpperTorso", { scale = v(0.08, 0.5, 0.05), at = v(-0.3, 0.2, -1.25), color = rgb(255, 130, 50), material = "Neon", rot = v(0, 0, -30) }),
+		piece("UpperTorso", { scale = v(0.35, 0.35, 0.35), at = v(1.1, 1.6, 0.3), color = rgb(110, 95, 85), material = "Slate", rot = v(30, 20, 10) }),
+		piece("UpperTorso", { scale = v(0.28, 0.28, 0.28), at = v(-1.2, 1.8, 0.1), color = rgb(110, 95, 85), material = "Slate", rot = v(10, 40, 20) }),
+		piece("UpperTorso", { scale = v(0.22, 0.22, 0.22), at = v(0, 2.2, 0.9), color = rgb(110, 95, 85), material = "Slate", rot = v(45, 10, 0) }),
+		-- Stone brow and glowing eyes
+		piece("Head", { scale = v(1.12, 0.3, 1.12), at = v(0, 0.85, 0), color = rgb(110, 95, 85), material = "Slate" }),
+		piece("Head", { scale = v(0.18, 0.08, 0.04), at = v(0.32, 0.2, -1.03), color = rgb(255, 130, 50), material = "Neon" }),
+		piece("Head", { scale = v(0.18, 0.08, 0.04), at = v(-0.32, 0.2, -1.03), color = rgb(255, 130, 50), material = "Neon" }),
+	},
+	Ghaith = {
+		-- Blue shemagh with a black agal
+		piece("Head", { scale = v(1.12, 0.3, 1.12), at = v(0, 0.95, 0), color = rgb(60, 120, 200), material = "Fabric" }),
+		piece("Head", { scale = v(1.12, 0.95, 0.1), at = v(0, 0.05, 1.05), color = rgb(60, 120, 200), material = "Fabric" }),
+		piece("Head", { scale = v(0.1, 0.9, 1.05), at = v(1.02, 0.05, 0.1), color = WHITE, material = "Fabric" }),
+		piece("Head", { scale = v(0.1, 0.9, 1.05), at = v(-1.02, 0.05, 0.1), color = WHITE, material = "Fabric" }),
+		piece("Head", { scale = v(1.16, 0.12, 1.16), at = v(0, 0.85, 0), color = DARK, material = "SmoothPlastic", shape = "Cylinder", rot = v(0, 0, 90) }),
+		-- White bisht with blue trim
+		piece("UpperTorso", { scale = v(1.14, 1.9, 0.1), at = v(0, -0.55, 1.08), color = WHITE, material = "Fabric" }),
+		piece("UpperTorso", { scale = v(0.08, 1.9, 0.1), at = v(0.6, -0.4, -1.06), color = rgb(90, 190, 255), material = "Neon" }),
+		piece("UpperTorso", { scale = v(0.08, 1.9, 0.1), at = v(-0.6, -0.4, -1.06), color = rgb(90, 190, 255), material = "Neon" }),
+		-- Water drops floating over the shoulders
+		piece("UpperTorso", { scale = v(0, 0, 0), add = v(0.35, 0.45, 0.35), at = v(1.2, 1.5, 0), color = rgb(90, 190, 255), material = "Glass", shape = "Ball" }),
+		piece("UpperTorso", { scale = v(0, 0, 0), add = v(0.3, 0.3, 0.3), at = v(-1.25, 1.7, 0.2), color = rgb(90, 190, 255), material = "Glass", shape = "Ball" }),
+		piece("UpperTorso", { scale = v(0, 0, 0), add = v(0.25, 0.25, 0.25), at = v(0.2, 2.0, 1.0), color = rgb(150, 220, 255), material = "Neon", shape = "Ball" }),
+	},
+	Reem = {
+		-- Green headscarf and small golden gazelle horns
+		piece("Head", { scale = v(1.15, 0.45, 1.15), at = v(0, 0.8, 0.05), color = rgb(70, 140, 90), material = "Fabric" }),
+		piece("Head", { scale = v(1.15, 1.0, 0.12), at = v(0, 0.05, 1.06), color = rgb(70, 140, 90), material = "Fabric" }),
+		piece("Head", { scale = v(0.1, 0, 0.1), add = v(0, 0.9, 0), at = v(0.4, 1, 0.2), shift = v(0, 0.4, 0.1), color = GOLD, material = "Metal", rot = v(-25, 0, -12) }),
+		piece("Head", { scale = v(0.1, 0, 0.1), add = v(0, 0.9, 0), at = v(-0.4, 1, 0.2), shift = v(0, 0.4, 0.1), color = GOLD, material = "Metal", rot = v(-25, 0, 12) }),
+		piece("Head", { scale = v(0.2, 0.2, 0.05), at = v(0, 0.75, -1.04), color = rgb(130, 235, 150), material = "Neon", rot = v(0, 0, 45) }),
+		-- Light cloak and a quiver of glowing arrows
+		piece("UpperTorso", { scale = v(1.1, 2.0, 0.1), at = v(0, -0.65, 1.08), color = rgb(225, 210, 170), material = "Fabric" }),
+		piece("UpperTorso", { scale = v(0.3, 0, 0.3), add = v(0, 2.4, 0), at = v(0.45, 0.2, 1.35), color = rgb(95, 62, 38), material = "Fabric", shape = "Cylinder", rot = v(0, 0, 80) }),
+		piece("UpperTorso", { scale = v(0.06, 0, 0.06), add = v(0, 0.8, 0), at = v(0.55, 1.45, 1.35), color = rgb(130, 235, 150), material = "Neon", rot = v(0, 0, -10) }),
+		piece("UpperTorso", { scale = v(0.06, 0, 0.06), add = v(0, 0.8, 0), at = v(0.35, 1.5, 1.4), color = rgb(130, 235, 150), material = "Neon", rot = v(0, 0, -10) }),
+	},
 }
 
 -- Team armband (left arm) so allies and enemies are easy to tell apart
@@ -424,7 +492,7 @@ function HeroCosmetics.makePiece(spec, limb: BasePart, color: Color3?)
 end
 
 return HeroCosmetics
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000012"><Properties><string name="Name">Heroes</string><ProtectedString name="Source"><![CDATA[-- Hero registry. Each child ModuleScript returns one hero definition.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000016"><Properties><string name="Name">Heroes</string><ProtectedString name="Source"><![CDATA[-- Hero registry. Each child ModuleScript returns one hero definition.
 --
 -- Ability slots: Primary (LMB), Secondary (RMB), Mobility (Shift), Ability (E), Ultimate (Q)
 -- Ability input modes:
@@ -575,7 +643,190 @@ return {
 		},
 	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000005"><Properties><string name="Name">Hassad</string><ProtectedString name="Source"><![CDATA[-- حصّاد: Assassin with a scythe. Dashes in, steals health, pulls enemies.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000005"><Properties><string name="Name">Dirgham</string><ProtectedString name="Source"><![CDATA[-- ضرغام: The lion. A war hammer, a dome that shields the team, and a rage that makes him a giant.
+return {
+	id = "Dirgham",
+	name = "Dirgham",
+	arabic = "ضرغام",
+	role = "Tank",
+	order = 3,
+	weapon = "WarHammer",
+	color = Color3.fromRGB(255, 185, 60),
+	health = 600,
+	speed = 16,
+	ultCost = 2200,
+	description = "أسد الصحراء. مطرقته تهز الأرض، وزئيره يرعب الأعداء، ولما يغضب يصير عملاق.",
+
+	abilities = {
+		Primary = {
+			name = "Hammer Slam",
+			arabic = "ضربة المطرقة",
+			description = "ضربة مطرقة من فوق: 90 ضرر، والأعداء يندفعون لورا.",
+			swing = "Overhead",
+			type = "Melee",
+			input = "repeat",
+			cooldown = 1.1,
+			damage = 90,
+			range = 10,
+			arc = 100,
+			knockback = 40,
+			lunge = 4,
+		},
+		Secondary = {
+			name = "Den Dome",
+			arabic = "قبة العرين",
+			description = "قبة طاقة حولك تصد طلقات الأعداء 4 ثواني (صحتها 900). فريقك يقدر يضرب من داخلها.",
+			anim = "Raise",
+			type = "Deployable",
+			input = "press",
+			cooldown = 14,
+			kind = "Dome",
+			at = "self",
+			radius = 11,
+			health = 900,
+			lifetime = 4,
+			max = 1,
+		},
+		Mobility = {
+			name = "Lion Pounce",
+			arabic = "وثبة الأسد",
+			description = "تثب لقدام وتنزل على الأعداء: 50 ضرر وتوقفهم ثانية.",
+			anim = "Raise",
+			type = "Leap",
+			input = "press",
+			cooldown = 9,
+			forward = 65,
+			up = 50,
+			radius = 9,
+			damage = 50,
+			stun = 1,
+		},
+		Ability = {
+			name = "Roar",
+			arabic = "الزئير",
+			description = "زئير يبطّئ الأعداء قدامك ويعلّمهم (+15% ضرر عليهم)، ويعطي الحلفاء حولك 75 درع.",
+			anim = "Roar",
+			type = "Roar",
+			input = "press",
+			cooldown = 11,
+			range = 22,
+			arc = 70,
+			slow = { mult = 0.55, duration = 2.5 },
+			mark = { value = 0.15, duration = 4 },
+			allyShield = 75,
+			allyRadius = 16,
+			shieldDuration = 5,
+		},
+		Ultimate = {
+			name = "Lion's Fury",
+			arabic = "غضب الأسد",
+			description = "تكبر وتصير عملاق 8 ثواني: الضرر عليك أقل 50%، أسرع، ضرباتك أقوى 30% وكل ضربة تطلع موجة أرض.",
+			anim = "Rage",
+			type = "Buff",
+			input = "press",
+			target = "self",
+			effect = "Rage",
+			value = 0.5,
+			duration = 8,
+			scale = 1.35,
+			damageMult = 1.3,
+			speedMult = 1.15,
+		},
+	},
+}
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000006"><Properties><string name="Name">Ghaith</string><ProtectedString name="Source"><![CDATA[-- غيث: Lord of the rain. A water staff, healing clouds, and a storm that heals allies and strikes enemies.
+return {
+	id = "Ghaith",
+	name = "Ghaith",
+	arabic = "غيث",
+	role = "Support",
+	order = 3,
+	weapon = "WaterStaff",
+	color = Color3.fromRGB(90, 190, 255),
+	health = 225,
+	speed = 18,
+	ultCost = 2100,
+	description = "سيّد المطر. وين ما مشى نزل الغيث على ربعه، والصواعق على أعدائه.",
+
+	abilities = {
+		Primary = {
+			name = "Rain Drop",
+			arabic = "قطرة الغيث",
+			description = "كرة ماء: تشفي الحليف 55، أو تضر العدو 35.",
+			anim = "Cast",
+			type = "Projectile",
+			input = "repeat",
+			cooldown = 0.55,
+			damage = 35,
+			healAllies = 55,
+			speed = 110,
+			range = 80,
+			hitRadius = 1,
+			visual = "Water",
+		},
+		Secondary = {
+			name = "Mercy Cloud",
+			arabic = "سحابة الرحمة",
+			description = "سحابة فوق المكان اللي تأشر عليه، تمطر وتشفي الحلفاء تحتها 40 بالثانية لمدة 4 ثواني.",
+			anim = "StaffRaise",
+			type = "AreaEffect",
+			input = "press",
+			cooldown = 11,
+			at = "aim",
+			maxRange = 45,
+			radius = 9,
+			duration = 4,
+			tick = 0.25,
+			healPerTick = 10,
+			visual = "Cloud",
+		},
+		Mobility = {
+			name = "Water Wave",
+			arabic = "موجة الماء",
+			description = "داش مثل الموج، ويشفيك 50.",
+			anim = "Lean",
+			type = "Dash",
+			input = "press",
+			cooldown = 7,
+			distance = 22,
+			duration = 0.3,
+			useMoveDirection = true,
+			selfHeal = 50,
+		},
+		Ability = {
+			name = "Quench",
+			arabic = "السقيا",
+			description = "أشّر على حليف: يتشافى 120 فوراً، وينشال عنه التوقيف والإبطاء والعلامة. بدون هدف تشفي نفسك.",
+			anim = "Point",
+			type = "Buff",
+			input = "press",
+			cooldown = 9,
+			target = "allyCrosshair",
+			effect = "Cleanse",
+			value = 120,
+			duration = 1,
+			range = 40,
+		},
+		Ultimate = {
+			name = "The Great Rain",
+			arabic = "الغيث العظيم",
+			description = "عاصفة ضخمة 6 ثواني وين ما تأشر: الحلفاء تحتها يتشافون 120 بالثانية، والأعداء يتبطّأون وتنزل عليهم صواعق.",
+			anim = "StaffRaise",
+			type = "AreaEffect",
+			input = "press",
+			at = "aim",
+			maxRange = 70,
+			radius = 30,
+			duration = 6,
+			tick = 0.25,
+			healPerTick = 30,
+			slow = 0.6,
+			strikes = { chance = 0.12, damage = 45 },
+			visual = "Storm",
+		},
+	},
+}
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000007"><Properties><string name="Name">Hassad</string><ProtectedString name="Source"><![CDATA[-- حصّاد: Assassin with a scythe. Dashes in, steals health, pulls enemies.
 return {
 	id = "Hassad",
 	name = "Hassad",
@@ -667,7 +918,7 @@ return {
 		},
 	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000006"><Properties><string name="Name">Najma</string><ProtectedString name="Source"><![CDATA[-- نجمة: Support with a floating orb that sticks to an ally and heals them.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000008"><Properties><string name="Name">Najma</string><ProtectedString name="Source"><![CDATA[-- نجمة: Support with a floating orb that sticks to an ally and heals them.
 return {
 	id = "Najma",
 	name = "Najma",
@@ -750,7 +1001,7 @@ return {
 		},
 	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000007"><Properties><string name="Name">Raad</string><ProtectedString name="Source"><![CDATA[-- رعد: Machine gunner. Constant pressure from mid range.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000009"><Properties><string name="Name">Raad</string><ProtectedString name="Source"><![CDATA[-- رعد: Machine gunner. Constant pressure from mid range.
 return {
 	id = "Raad",
 	name = "Raad",
@@ -841,7 +1092,178 @@ return {
 		},
 	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000008"><Properties><string name="Name">Sarim</string><ProtectedString name="Source"><![CDATA[-- صارم: Tank with a giant sword that transforms into a shield that can shoot.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000010"><Properties><string name="Name">Reem</string><ProtectedString name="Source"><![CDATA[-- ريم: The gazelle archer. Arrows that heal, a guardian arrow that cheats death, and an ultimate that brings the team back.
+return {
+	id = "Reem",
+	name = "Reem",
+	arabic = "ريم",
+	role = "Support",
+	order = 4,
+	weapon = "Bow",
+	color = Color3.fromRGB(130, 235, 150),
+	health = 200,
+	speed = 19,
+	ultCost = 2400,
+	description = "خفيفة مثل الغزال. أسهمها تشفي الربع، ولما يطيح أحد منهم ترجعه للحياة.",
+
+	abilities = {
+		Primary = {
+			name = "Arrow of Life",
+			arabic = "سهم الحياة",
+			description = "سهم يشفي الحليف 70، أو يضر العدو 45.",
+			anim = "Release",
+			type = "Projectile",
+			input = "repeat",
+			cooldown = 0.7,
+			damage = 45,
+			healAllies = 70,
+			speed = 180,
+			range = 120,
+			hitRadius = 0.6,
+			visual = "Arrow",
+		},
+		Secondary = {
+			name = "Volley",
+			arabic = "وابل",
+			description = "3 أسهم بانتشار، كل سهم 30 ضرر. قوية من قريب.",
+			anim = "Release",
+			type = "Projectile",
+			input = "press",
+			cooldown = 5,
+			damage = 30,
+			speed = 170,
+			range = 70,
+			hitRadius = 0.6,
+			visual = "Arrow",
+			count = 3,
+			spreadDeg = 7,
+		},
+		Mobility = {
+			name = "Gazelle Leap",
+			arabic = "قفزة الغزال",
+			description = "قفزة لورا عشان تهرب من الخطر.",
+			anim = "Lean",
+			type = "Leap",
+			input = "press",
+			cooldown = 7,
+			forward = 45,
+			up = 45,
+			backward = true,
+		},
+		Ability = {
+			name = "Guardian Arrow",
+			arabic = "سهم الحارس",
+			description = "أشّر على حليف: ما يموت لمدة 3 ثواني، وصحته ما تنزل تحت 1. توقيته يقلب القتال!",
+			anim = "Release",
+			type = "Buff",
+			input = "press",
+			cooldown = 18,
+			target = "allyCrosshair",
+			effect = "Immortal",
+			duration = 3,
+			range = 50,
+		},
+		Ultimate = {
+			name = "Breath of Life",
+			arabic = "نفحة الحياة",
+			description = "ترجع كل زملائك الميتين للحياة جنبك فوراً، وتشفي كل الحلفاء حولك 300.",
+			anim = "StaffRaise",
+			type = "Revive",
+			input = "press",
+			radius = 18,
+			heal = 300,
+		},
+	},
+}
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000011"><Properties><string name="Name">Sakhr</string><ProtectedString name="Source"><![CDATA[-- صخر: Guardian of the rock. Stone fists, walls that rise from the ground, and a mountain prison.
+return {
+	id = "Sakhr",
+	name = "Sakhr",
+	arabic = "صخر",
+	role = "Tank",
+	order = 4,
+	weapon = "StoneFists",
+	color = Color3.fromRGB(255, 130, 50),
+	health = 650,
+	speed = 15.5,
+	ultCost = 2200,
+	description = "حارس الجبل. يرفع جدران الصخر من الأرض، ويحبس أعداءه في سجن من الحجر.",
+
+	abilities = {
+		Primary = {
+			name = "Rock Fists",
+			arabic = "لكمات الصخر",
+			description = "لكمات يمين ويسار: 60 ضرر ودفع خفيف.",
+			swing = "Punches",
+			type = "Melee",
+			input = "repeat",
+			cooldown = 0.6,
+			damage = 60,
+			range = 8,
+			arc = 70,
+			knockback = 20,
+			combo = { count = 2, finisher = 60, window = 1.2 },
+			lunge = 3,
+		},
+		Secondary = {
+			name = "Rock Wall",
+			arabic = "جدار الصخر",
+			description = "يطلع جدار صخر من الأرض وين ما تأشر: يصد الطلقات ويسد الطريق 6 ثواني (صحته 1000).",
+			anim = "Slam",
+			type = "Deployable",
+			input = "press",
+			cooldown = 12,
+			kind = "Wall",
+			maxRange = 30,
+			size = Vector3.new(16, 9, 2.5),
+			health = 1000,
+			lifetime = 6,
+			max = 1,
+		},
+		Mobility = {
+			name = "Earth Surge",
+			arabic = "اندفاع الأرض",
+			description = "تندفع لقدام، وفي النهاية تطلع صخور من الأرض توقف الأعداء حولك 0.8 ثانية.",
+			anim = "Lean",
+			type = "Dash",
+			input = "press",
+			cooldown = 9,
+			distance = 22,
+			duration = 0.45,
+			endBurst = { radius = 8, stun = 0.8, damage = 40 },
+		},
+		Ability = {
+			name = "Stone Skin",
+			arabic = "جلد الصخر",
+			description = "200 درع إضافي، وما ينقدر يوقفك أو يدفعك أحد لمدة 4 ثواني.",
+			anim = "Raise",
+			type = "Buff",
+			input = "press",
+			cooldown = 13,
+			target = "self",
+			effect = "Overshield",
+			value = 200,
+			duration = 4,
+			ccImmune = true,
+		},
+		Ultimate = {
+			name = "Mountain Prison",
+			arabic = "سجن الجبل",
+			description = "أعمدة صخر تطلع في دائرة وين ما تأشر: الأعداء داخلها ينحبسون 2.5 ثانية وياخذون 100 ضرر.",
+			anim = "Slam",
+			type = "AreaEffect",
+			input = "press",
+			at = "aim",
+			maxRange = 60,
+			radius = 12,
+			duration = 0,
+			damagePerTick = 100,
+			stun = 2.5,
+			visual = "Prison",
+		},
+	},
+}
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000012"><Properties><string name="Name">Sarim</string><ProtectedString name="Source"><![CDATA[-- صارم: Tank with a giant sword that transforms into a shield that can shoot.
 return {
 	id = "Sarim",
 	name = "Sarim",
@@ -885,7 +1307,7 @@ return {
 				regen = 125,
 				regenDelay = 2,
 				breakCooldown = 6,
-				size = Vector3.new(11, 9, 0.8),
+				size = Vector3.new(12.5, 10.5, 0.8),
 				distance = 3.5,
 				speedMult = 0.7,
 			},
@@ -954,7 +1376,7 @@ return {
 		},
 	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000009"><Properties><string name="Name">Siraj</string><ProtectedString name="Source"><![CDATA[-- سراج: Support with a lantern. Heal beam, healing lantern, team-wide light.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000013"><Properties><string name="Name">Siraj</string><ProtectedString name="Source"><![CDATA[-- سراج: Support with a lantern. Heal beam, healing lantern, team-wide light.
 return {
 	id = "Siraj",
 	name = "Siraj",
@@ -1035,7 +1457,7 @@ return {
 		},
 	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000010"><Properties><string name="Name">Theeb</string><ProtectedString name="Source"><![CDATA[-- ذيب: Sniper. Charged scoped shots, traps, and a wall-hack ultimate.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000014"><Properties><string name="Name">Theeb</string><ProtectedString name="Source"><![CDATA[-- ذيب: Sniper. Charged scoped shots, traps, and a wall-hack ultimate.
 return {
 	id = "Theeb",
 	name = "Theeb",
@@ -1119,7 +1541,7 @@ return {
 		},
 	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000011"><Properties><string name="Name">Tuwaiq</string><ProtectedString name="Source"><![CDATA[-- طويق: Tank with a spear and a big shield. Holds the front line.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000015"><Properties><string name="Name">Tuwaiq</string><ProtectedString name="Source"><![CDATA[-- طويق: Tank with a spear and a big shield. Holds the front line.
 return {
 	id = "Tuwaiq",
 	name = "Tuwaiq",
@@ -1158,7 +1580,7 @@ return {
 			regen = 150,
 			regenDelay = 2,
 			breakCooldown = 5,
-			size = Vector3.new(9, 8, 0.6),
+			size = Vector3.new(10.5, 9.5, 0.6),
 			distance = 3.5,
 			speedMult = 0.75,
 		},
@@ -1207,7 +1629,7 @@ return {
 		},
 	},
 }
-]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX000013"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- Creates (server) or waits for (client) all RemoteEvents used by KAFU.
+]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX000017"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- Creates (server) or waits for (client) all RemoteEvents used by KAFU.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -1258,7 +1680,7 @@ function Remotes.get(name: string): RemoteEvent
 end
 
 return Remotes
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000014"><Properties><string name="Name">Sounds</string><ProtectedString name="Source"><![CDATA[-- All game sounds in one place. These use sounds that ship with the Roblox
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000018"><Properties><string name="Name">Sounds</string><ProtectedString name="Source"><![CDATA[-- All game sounds in one place. These use sounds that ship with the Roblox
 -- client (rbxasset://). To use better sounds, upload or pick sounds from the
 -- Creator Store and replace the ids here with "rbxassetid://<number>".
 
@@ -1289,6 +1711,12 @@ Sounds.List = {
 	Kill = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.7, pitch = 0.7 },
 	Kafu = { id = "rbxasset://sounds/victory.wav", volume = 0.5, pitch = 1.5 },
 	Land = { id = "rbxasset://sounds/swoosh.wav", volume = 0.35, pitch = 0.6 },
+	Bow = { id = "rbxasset://sounds/swoosh.wav", volume = 0.55, pitch = 1.8 },
+	Water = { id = "rbxasset://sounds/swoosh.wav", volume = 0.45, pitch = 0.9 },
+	Roar = { id = "rbxasset://sounds/Rocket whoosh 01.wav", volume = 1, pitch = 0.45 },
+	Rock = { id = "rbxasset://sounds/collide.wav", volume = 0.9, pitch = 0.55 },
+	Thunder = { id = "rbxasset://sounds/collide.wav", volume = 0.8, pitch = 1.6 },
+	Revive = { id = "rbxasset://sounds/victory.wav", volume = 0.6, pitch = 0.8 },
 }
 
 -- Plays a sound. With a position it is 3D (heard from that spot), otherwise 2D.
@@ -1318,7 +1746,7 @@ function Sounds.play(name: string, position: Vector3?, pitchMult: number?)
 end
 
 return Sounds
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000015"><Properties><string name="Name">WeaponModels</string><ProtectedString name="Source"><![CDATA[-- Builds each hero's weapon out of basic parts, as a Tool.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000019"><Properties><string name="Name">WeaponModels</string><ProtectedString name="Source"><![CDATA[-- Builds each hero's weapon out of basic parts, as a Tool.
 --
 -- Convention (matches the default Tool grip): the Handle sits in the hand,
 -- -Z points forward (where the arm points) and +Y points up out of the fist.
@@ -1530,6 +1958,100 @@ builders.GreatSword = function(accent)
 	return tool
 end
 
+builders.WarHammer = function(accent)
+	local tool, h = newTool("WarHammer", { Size = Vector3.new(0.45, 1.4, 0.45), Color = WOOD, Material = Enum.Material.Wood })
+	add(tool, h, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(5.6, 0.4, 0.4), Color = DARK, Material = Enum.Material.Wood }, CFrame.new(0, 3.2, 0) * ALONG_Y)
+	add(tool, h, { Size = Vector3.new(0.6, 0.5, 0.6), Color = GOLD, Material = Enum.Material.Metal }, CFrame.new(0, -0.9, 0))
+	-- Hammer head with golden caps and a lion emblem on each side
+	add(tool, h, { Size = Vector3.new(1.9, 1.9, 3.4), Color = Color3.fromRGB(70, 62, 55), Material = Enum.Material.Metal }, CFrame.new(0, 6.2, 0))
+	for _, z in { -1.85, 1.85 } do
+		add(tool, h, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 2.3, 2.3), Color = GOLD, Material = Enum.Material.Metal }, CFrame.new(0, 6.2, z) * ALONG_Z)
+	end
+	for _, x in { -0.98, 0.98 } do
+		local emblem = add(tool, h, { Size = Vector3.new(0.08, 1, 1), Color = accent, Material = Enum.Material.Neon }, CFrame.new(x, 6.2, 0) * CFrame.Angles(math.rad(45), 0, 0))
+		glow(emblem, accent, 5)
+	end
+	add(tool, h, { Size = Vector3.new(2, 0.25, 3.5), Color = GOLD, Material = Enum.Material.Metal }, CFrame.new(0, 7.2, 0))
+	for i = 0, 2 do
+		add(tool, h, { Size = Vector3.new(0.48, 0.18, 0.48), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 1.8 + i * 1, 0))
+	end
+	addTrail(h, Vector3.new(0, 7.1, -1.9), Vector3.new(0, 5.3, -1.9))
+	return tool
+end
+
+builders.StoneFists = function(accent)
+	-- The right fist is the "tool"; the left fist is added as an off-hand piece
+	local tool, h = newTool("StoneFists", { Size = Vector3.new(1.5, 1.5, 1.7), Color = Color3.fromRGB(110, 95, 85), Material = Enum.Material.Slate })
+	for i = -1, 1 do
+		add(tool, h, { Size = Vector3.new(0.35, 0.45, 0.4), Color = Color3.fromRGB(90, 78, 70), Material = Enum.Material.Slate }, CFrame.new(i * 0.45, 0.35, -0.95))
+	end
+	local crack = add(tool, h, { Size = Vector3.new(1.52, 0.1, 0.9), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 0.1, 0) * CFrame.Angles(0, 0, math.rad(12)))
+	add(tool, h, { Size = Vector3.new(0.1, 1.2, 1.72), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0.3, 0, 0))
+	glow(crack, accent, 6)
+	addTrail(h, Vector3.new(0, 0.5, -0.9), Vector3.new(0, -0.5, -0.9))
+	return tool
+end
+
+builders.WaterStaff = function(accent)
+	local tool, h = newTool("WaterStaff", { Size = Vector3.new(0.35, 1.2, 0.35), Color = WOOD, Material = Enum.Material.Wood })
+	add(tool, h, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(6.4, 0.3, 0.3), Color = Color3.fromRGB(230, 225, 210), Material = Enum.Material.Wood }, CFrame.new(0, 2.4, 0) * ALONG_Y)
+	-- Golden cradle holding a floating water crystal
+	for i = 0, 2 do
+		local angle = i * math.pi * 2 / 3
+		add(tool, h, { Size = Vector3.new(0.14, 1.2, 0.14), Color = GOLD, Material = Enum.Material.Metal }, CFrame.new(math.cos(angle) * 0.45, 5.9, math.sin(angle) * 0.45) * CFrame.Angles(math.sin(angle) * 0.4, 0, -math.cos(angle) * 0.4))
+	end
+	local crystal = add(tool, h, { Shape = Enum.PartType.Ball, Size = Vector3.new(1.1, 1.1, 1.1), Color = accent, Material = Enum.Material.Glass, Transparency = 0.2 }, CFrame.new(0, 6.6, 0))
+	add(tool, h, { Shape = Enum.PartType.Ball, Size = Vector3.new(0.6, 0.6, 0.6), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 6.6, 0))
+	glow(crystal, accent, 12)
+	for i = 0, 3 do
+		local angle = i * math.pi / 2
+		add(tool, h, { Shape = Enum.PartType.Ball, Size = Vector3.new(0.22, 0.22, 0.22), Color = accent, Material = Enum.Material.Neon }, CFrame.new(math.cos(angle) * 0.9, 6.3 + (i % 2) * 0.5, math.sin(angle) * 0.9))
+	end
+	add(tool, h, { Size = Vector3.new(0.5, 0.25, 0.5), Color = GOLD, Material = Enum.Material.Metal }, CFrame.new(0, 5.4, 0))
+	return tool
+end
+
+builders.Bow = function(accent)
+	local tool, h = newTool("Bow", { Size = Vector3.new(0.3, 1, 0.35), Color = Color3.fromRGB(90, 60, 35), Material = Enum.Material.Wood })
+	-- Recurved limbs above and below the grip, curving back toward the archer
+	local tips = {}
+	for _, sign in { 1, -1 } do
+		local previous = Vector3.new(0, sign * 0.5, 0)
+		for i = 1, 5 do
+			local y = sign * (0.5 + i * 0.6)
+			local z = 0.04 * i * i - (if i == 5 then -0.15 else 0)
+			local point = Vector3.new(0, y, z)
+			local mid = (previous + point) / 2
+			local length = (point - previous).Magnitude
+			-- Segment runs along its Y axis; tilt it around X toward the next point
+			local delta = point - previous
+			local tilt = math.atan2(delta.Z, delta.Y)
+			add(tool, h, { Size = Vector3.new(0.18, length + 0.05, 0.22), Color = if i % 2 == 0 then GOLD else Color3.fromRGB(110, 75, 45), Material = Enum.Material.Wood }, CFrame.new(mid) * CFrame.Angles(tilt, 0, 0))
+			previous = point
+		end
+		tips[sign] = previous
+	end
+	local gem = add(tool, h, { Size = Vector3.new(0.36, 0.36, 0.36), Color = accent, Material = Enum.Material.Neon }, CFrame.new(0, 0, -0.2) * CFrame.Angles(0, math.rad(45), math.rad(45)))
+	glow(gem, accent, 6)
+	-- Glowing string
+	local top = Instance.new("Attachment")
+	top.Position = tips[1]
+	top.Parent = h
+	local bottom = Instance.new("Attachment")
+	bottom.Position = tips[-1]
+	bottom.Parent = h
+	local string_ = Instance.new("Beam")
+	string_.Attachment0 = top
+	string_.Attachment1 = bottom
+	string_.Width0 = 0.06
+	string_.Width1 = 0.06
+	string_.Color = ColorSequence.new(accent)
+	string_.LightEmission = 1
+	string_.FaceCamera = true
+	string_.Parent = h
+	return tool
+end
+
 builders.MachineGun = function(accent)
 	local tool, h = newTool("MachineGun", { Size = Vector3.new(0.4, 1, 0.5), Color = DARK, Material = Enum.Material.Metal })
 	add(tool, h, { Size = Vector3.new(0.8, 0.9, 3), Color = Color3.fromRGB(70, 70, 75), Material = Enum.Material.Metal }, CFrame.new(0, 0.6, -0.8))
@@ -1608,11 +2130,27 @@ function WeaponModels.buildOffhand(weaponId: string, accent: Color3)
 		table.insert(pieces, { part = shield, limb = "LeftLowerArm", offset = CFrame.new(-0.55, 0, 0) })
 		table.insert(pieces, { part = boss, limb = "LeftLowerArm", offset = CFrame.new(-0.75, 0, 0) })
 	end
+	if weaponId == "StoneFists" then
+		local fist = makePart({
+			Name = "LeftStoneFist",
+			Size = Vector3.new(1.5, 1.5, 1.7),
+			Color = Color3.fromRGB(110, 95, 85),
+			Material = Enum.Material.Slate,
+		})
+		local crack = makePart({
+			Name = "LeftFistCrack",
+			Size = Vector3.new(0.1, 1.2, 1.72),
+			Color = accent,
+			Material = Enum.Material.Neon,
+		})
+		table.insert(pieces, { part = fist, limb = "LeftHand", offset = CFrame.new(0, -0.3, 0) })
+		table.insert(pieces, { part = crack, limb = "LeftHand", offset = CFrame.new(-0.3, -0.3, 0) })
+	end
 	return pieces
 end
 
 return WeaponModels
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX000030"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX000029"><Properties><string name="Name">Server</string><ProtectedString name="Source"><![CDATA[-- KAFU server entry point.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX000034"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX000033"><Properties><string name="Name">Server</string><ProtectedString name="Source"><![CDATA[-- KAFU server entry point.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -1635,7 +2173,7 @@ MatchService.start(mapInfo)
 TestService.start()
 
 print("[KAFU] كفو! السيرفر جاهز")
-]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX000018"><Properties><string name="Name">AbilityService</string><ProtectedString name="Source"><![CDATA[-- Runs every hero ability on the server. Abilities are data-driven: each hero
+]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX000022"><Properties><string name="Name">AbilityService</string><ProtectedString name="Source"><![CDATA[-- Runs every hero ability on the server. Abilities are data-driven: each hero
 -- definition says which generic ability "type" a slot uses, plus its numbers.
 -- Movement (dash, leap, hover, glide) is applied by the client for
 -- responsiveness; the server validates cooldowns and handles the damage.
@@ -2027,7 +2565,66 @@ local function newPart(props)
 	return part
 end
 
+-- Dome (Dirgham) and rock wall (Sakhr): barriers that stand in the world for a while
+local function createBarrierDeployable(ctx, def, ground: Vector3)
+	local deployable = { alive = true }
+	local barrier
+	if def.kind == "Dome" then
+		barrier = Barriers.createStatic({
+			team = ctx.team,
+			cframe = CFrame.new(ground),
+			size = Vector3.one * def.radius * 2,
+			shape = "Ball",
+			color = teamColor(ctx.team),
+			health = def.health,
+			onBreak = function()
+				deployable.alive = false
+			end,
+		})
+		CombatService.effect("DomeUp", {
+			part = barrier.part,
+			position = ground,
+			radius = def.radius,
+			duration = def.lifetime,
+			color = teamColor(ctx.team),
+		})
+	else
+		local flat = Vector3.new(ctx.dir.X, 0, ctx.dir.Z)
+		flat = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
+		local size = def.size or Vector3.new(14, 8, 2.5)
+		local cframe = CFrame.lookAt(ground, ground + flat) * CFrame.new(0, size.Y / 2 - 0.5, 0)
+		barrier = Barriers.createStatic({
+			team = ctx.team,
+			cframe = cframe,
+			size = size,
+			shape = "Block",
+			color = Color3.fromRGB(150, 104, 72),
+			material = Enum.Material.Slate,
+			health = def.health,
+			collide = true,
+			onBreak = function()
+				deployable.alive = false
+				CombatService.effect("Erupt", { position = ground, radius = size.X / 2, color = ctx.hero.color })
+			end,
+		})
+		CombatService.effect("WallUp", { part = barrier.part, position = ground, size = size, color = ctx.hero.color })
+	end
+	function deployable.destroy()
+		deployable.alive = false
+		Barriers.remove(barrier)
+	end
+	task.delay(def.lifetime, function()
+		if deployable.alive then
+			deployable.destroy()
+		end
+	end)
+	return deployable
+end
+
 local function createDeployable(ctx, def, ground: Vector3)
+	if def.kind == "Dome" or def.kind == "Wall" then
+		return createBarrierDeployable(ctx, def, ground)
+	end
 	local model = Instance.new("Model")
 	model.Name = def.kind
 	local color = ctx.hero.color
@@ -2142,6 +2739,12 @@ end
 
 local handlers = {}
 local holdHandlers = {}
+local startRage -- defined below (used by Buff)
+local reviveHandler = nil -- set by HeroService: (player, team, position) -> number revived
+
+function AbilityService.setReviveHandler(callback)
+	reviveHandler = callback
+end
 
 local COMBO_STYLES = { "SlashRight", "SlashLeft", "Stab" }
 -- These types send their animation inside their own effect (Swing / Tracer / Launch)
@@ -2192,6 +2795,9 @@ handlers.Melee = function(ctx, def)
 			mult *= state.empoweredMult or 2
 			crit = true
 		end
+		if t < (state.rageUntil or 0) then
+			mult *= state.rageMult or 1.3
+		end
 		total += CombatService.damage(ctx.player, target, damage * mult, { ability = def.arabic, crit = crit })
 		if targetRoot then
 			table.insert(hits, targetRoot.Position)
@@ -2212,6 +2818,15 @@ handlers.Melee = function(ctx, def)
 	if def.lifesteal and total > 0 then
 		CombatService.heal(ctx.player, ctx.char, total * def.lifesteal, { noCredit = true })
 	end
+	if t < (state.rageUntil or 0) then
+		-- Raging hammer blows send a shockwave forward
+		local impact = ctx.root.Position + Vector3.new(ctx.dir.X, 0, ctx.dir.Z).Unit * 5
+		for _, enemy in CombatService.enemiesInRadius(ctx.team, impact, 9) do
+			CombatService.damage(ctx.player, enemy, 30, { ability = def.arabic })
+			StatusService.knockbackFrom(enemy, impact, 35, 18)
+		end
+		CombatService.effect("Shockwave", { position = impact - Vector3.new(0, 2.6, 0), radius = 9, color = ctx.hero.color })
+	end
 	if #hits > 0 then
 		-- Bonuses are spent once they land
 		if empowered then
@@ -2226,6 +2841,8 @@ handlers.Melee = function(ctx, def)
 	local style = def.swing or "SlashRight"
 	if style == "Combo" then
 		style = COMBO_STYLES[state.combo] or "SlashRight"
+	elseif style == "Punches" then
+		style = if state.combo % 2 == 1 then "PunchRight" else "PunchLeft"
 	end
 	CombatService.effect("Swing", {
 		model = ctx.char,
@@ -2312,8 +2929,17 @@ handlers.Projectile = function(ctx, def)
 	if def.fromOrb and ctx.state.orb then
 		origin = ctx.state.orb.Position
 	end
-	local direction = directionFrom(ctx, origin, def.range)
-	local launchSounds = { Rocket = "Rocket", Spear = "Throw", Scythe = "Throw", Wave = "Heavy", Star = "Magic", Bolt = "Magic" }
+	local baseDirection = directionFrom(ctx, origin, def.range)
+	local launchSounds = {
+		Rocket = "Rocket",
+		Spear = "Throw",
+		Scythe = "Throw",
+		Wave = "Heavy",
+		Star = "Magic",
+		Bolt = "Magic",
+		Arrow = "Bow",
+		Water = "Water",
+	}
 	CombatService.effect("Launch", {
 		position = origin,
 		color = ctx.hero.color,
@@ -2321,41 +2947,76 @@ handlers.Projectile = function(ctx, def)
 		model = ctx.char,
 		anim = def.anim,
 	})
-	Projectiles.fire({
-		owner = ctx.player,
-		team = ctx.team,
-		origin = origin,
-		direction = direction,
-		speed = def.speed,
-		range = def.range,
-		hitRadius = def.hitRadius,
-		visual = def.visual,
-		color = ctx.hero.color,
-		pierce = def.pierce,
-		damage = def.damage,
-		chainOwner = if def.chain then ctx.char else nil,
-		explodeAtEnd = def.splashRadius ~= nil,
-		ignore = { ctx.char },
-		onHitUnit = function(model, position)
-			applyHitEffects(ctx, def, model, position, direction)
-		end,
-		onImpact = function(position, directModel)
-			if def.splashRadius then
-				for _, enemy in CombatService.enemiesInRadius(ctx.team, position, def.splashRadius) do
-					if enemy ~= directModel then
-						CombatService.damage(ctx.player, enemy, def.splashDamage or 0, { ability = def.arabic })
-					end
+	local count = def.count or 1
+	for index = 1, count do
+		local direction = baseDirection
+		if count > 1 then
+			-- Fan the shots out sideways
+			local spread = math.rad(def.spreadDeg or 8)
+			local offset = (index - (count + 1) / 2) / ((count - 1) / 2) * spread
+			direction = CFrame.fromAxisAngle(Vector3.yAxis, offset):VectorToWorldSpace(baseDirection)
+		end
+		Projectiles.fire({
+			owner = ctx.player,
+			team = ctx.team,
+			origin = origin,
+			direction = direction,
+			hitAllies = def.healAllies ~= nil,
+			onHitAlly = if def.healAllies
+				then function(model, position)
+					CombatService.heal(ctx.player, model, def.healAllies)
+					CombatService.effect("HealHit", { position = position, color = ctx.hero.color })
 				end
-				CombatService.effect("Explosion", { position = position, radius = def.splashRadius, color = ctx.hero.color })
-			end
-		end,
-	})
+				else nil,
+			speed = def.speed,
+			range = def.range,
+			hitRadius = def.hitRadius,
+			visual = def.visual,
+			color = ctx.hero.color,
+			pierce = def.pierce,
+			damage = def.damage,
+			chainOwner = if def.chain then ctx.char else nil,
+			explodeAtEnd = def.splashRadius ~= nil,
+			ignore = { ctx.char },
+			onHitUnit = function(model, position)
+				applyHitEffects(ctx, def, model, position, direction)
+			end,
+			onImpact = function(position, directModel)
+				if def.splashRadius then
+					for _, enemy in CombatService.enemiesInRadius(ctx.team, position, def.splashRadius) do
+						if enemy ~= directModel then
+							CombatService.damage(ctx.player, enemy, def.splashDamage or 0, { ability = def.arabic })
+						end
+					end
+					CombatService.effect("Explosion", { position = position, radius = def.splashRadius, color = ctx.hero.color })
+				end
+			end,
+		})
+	end
 	return true
 end
 
 handlers.Dash = function(ctx, def)
 	if def.invulnerable then
 		StatusService.invulnerable(ctx.char, def.duration + 0.05)
+	end
+	if def.selfHeal then
+		CombatService.heal(ctx.player, ctx.char, def.selfHeal, { noCredit = true })
+	end
+	if def.endBurst then
+		-- Rocks burst out of the ground where the dash ends (Sakhr)
+		local state, life = ctx.state, ctx.state.lifeId
+		task.delay(def.duration + 0.05, function()
+			if state.lifeId ~= life or not CombatService.isAlive(ctx.char) then
+				return
+			end
+			local position = ctx.root.Position
+			for _, enemy in CombatService.enemiesInRadius(ctx.team, position, def.endBurst.radius) do
+				CombatService.damage(ctx.player, enemy, def.endBurst.damage or 0, { ability = def.arabic })
+				StatusService.stun(enemy, def.endBurst.stun or 0.8)
+			end
+			CombatService.effect("Erupt", { position = position - Vector3.new(0, 2.6, 0), radius = def.endBurst.radius, color = ctx.hero.color })
+		end)
 	end
 	if def.damage or def.knockback or def.stun then
 		local state, life = ctx.state, ctx.state.lifeId
@@ -2399,6 +3060,9 @@ end
 
 handlers.Leap = function(ctx, def)
 	local state, life = ctx.state, ctx.state.lifeId
+	if not def.damage then
+		CombatService.effect("Dash", { model = ctx.char, duration = 0.4, color = ctx.hero.color })
+	end
 	task.spawn(function()
 		task.wait(0.3)
 		local start = now()
@@ -2411,12 +3075,18 @@ handlers.Leap = function(ctx, def)
 		if state.lifeId ~= life or not CombatService.isAlive(ctx.char) then
 			return
 		end
+		if not def.damage then
+			return
+		end
 		local position = ctx.root.Position
 		CombatService.effect("Anim", { model = ctx.char, style = "Slam" })
 		for _, enemy in CombatService.enemiesInRadius(ctx.team, position, def.radius) do
 			CombatService.damage(ctx.player, enemy, def.damage, { ability = def.arabic })
 			if def.slow then
 				StatusService.slow(enemy, def.slow.mult, def.slow.duration)
+			end
+			if def.stun then
+				StatusService.stun(enemy, def.stun)
 			end
 			StatusService.knockbackFrom(enemy, position, 30, 25)
 		end
@@ -2500,6 +3170,17 @@ handlers.AreaEffect = function(ctx, def)
 				stunned[enemy] = true
 				StatusService.stun(enemy, def.stun)
 			end
+			if def.slow then
+				StatusService.slow(enemy, def.slow, tick + 0.25)
+			end
+			if def.strikes and math.random() < def.strikes.chance then
+				-- Lightning from the storm
+				CombatService.damage(ctx.player, enemy, def.strikes.damage, { ability = def.arabic })
+				local enemyRoot = CombatService.getRoot(enemy)
+				if enemyRoot then
+					CombatService.effect("Strike", { position = enemyRoot.Position, color = ctx.hero.color })
+				end
+			end
 		end
 		if def.healPerTick or def.damageReduction then
 			for _, ally in CombatService.alliesInRadius(ctx.team, center, def.radius) do
@@ -2542,7 +3223,7 @@ end
 
 handlers.Deployable = function(ctx, def, slot)
 	local state = ctx.state
-	local point = aimPoint(ctx, def.maxRange)
+	local point = if def.at == "self" then ctx.root.Position else aimPoint(ctx, def.maxRange)
 	local ground = groundBelow(point + Vector3.new(0, 2, 0), ctx)
 	if not ground then
 		return false
@@ -2562,6 +3243,30 @@ handlers.Deployable = function(ctx, def, slot)
 	return true
 end
 
+-- Dirgham's ultimate: grows bigger, takes less damage, hits harder
+startRage = function(ctx, def)
+	local state, life, character = ctx.state, ctx.state.lifeId, ctx.char
+	state.rageUntil = now() + def.duration
+	state.rageMult = def.damageMult or 1.3
+	character:SetAttribute("RageUntil", state.rageUntil)
+	StatusService.damageReduction(character, def.value or 0.5, def.duration)
+	StatusService.setSpeedMod(character, "Rage", def.speedMult or 1.15)
+	pcall(function()
+		character:ScaleTo(def.scale or 1.35)
+	end)
+	CombatService.effect("Rage", { model = character, duration = def.duration, color = ctx.hero.color })
+	task.delay(def.duration, function()
+		if state.lifeId ~= life or not character.Parent then
+			return
+		end
+		state.rageUntil = 0
+		StatusService.setSpeedMod(character, "Rage", nil)
+		pcall(function()
+			character:ScaleTo(1)
+		end)
+	end)
+end
+
 handlers.Buff = function(ctx, def)
 	local targets = {}
 	if def.target == "self" then
@@ -2576,6 +3281,10 @@ handlers.Buff = function(ctx, def)
 		targets = CombatService.enemiesOf(ctx.team)
 	elseif def.target == "allAllies" then
 		targets = CombatService.alliesOf(ctx.team)
+	elseif def.target == "allyCrosshair" then
+		-- The ally you aim at, or yourself if nobody is there
+		local ally = CombatService.findInCrosshair(ctx.team, ctx.head.Position, ctx.dir, def.range or 40, true, 12, ctx.char)
+		targets = { ally or ctx.char }
 	end
 
 	for _, target in targets do
@@ -2599,6 +3308,16 @@ handlers.Buff = function(ctx, def)
 			StatusService.reveal(target, def.duration)
 		elseif effect == "HealOverTime" then
 			StatusService.addHealOverTime(ctx.player, target, def.value, def.duration)
+		elseif effect == "Cleanse" then
+			StatusService.cleanse(target)
+			CombatService.heal(ctx.player, target, def.value or 0)
+		elseif effect == "Immortal" then
+			StatusService.immortal(target, def.duration)
+		elseif effect == "Rage" then
+			startRage(ctx, def)
+		end
+		if def.ccImmune then
+			StatusService.ccImmune(target, def.duration)
 		end
 		if effect ~= "Reveal" and effect ~= "Mark" then
 			CombatService.effect("Buff", { model = target, color = ctx.hero.color, duration = def.duration, kind = effect })
@@ -2607,6 +3326,47 @@ handlers.Buff = function(ctx, def)
 	if def.effect == "Reveal" then
 		CombatService.effect("Reveal", { team = ctx.team, duration = def.duration })
 	end
+	return true
+end
+
+handlers.Roar = function(ctx, def)
+	for _, enemy in CombatService.enemiesInCone(ctx.team, ctx.head.Position, ctx.dir, def.range, def.arc, { ctx.char }) do
+		if def.slow then
+			StatusService.slow(enemy, def.slow.mult, def.slow.duration)
+		end
+		if def.mark then
+			StatusService.mark(enemy, def.mark.value, def.mark.duration)
+		end
+	end
+	if def.allyShield then
+		for _, ally in CombatService.alliesInRadius(ctx.team, ctx.root.Position, def.allyRadius or 15) do
+			StatusService.overshield(ally, def.allyShield, def.shieldDuration or 5)
+			CombatService.effect("Buff", { model = ally, color = ctx.hero.color, duration = def.shieldDuration or 5, kind = "Overshield" })
+		end
+	end
+	CombatService.effect("Roar", {
+		model = ctx.char,
+		origin = ctx.head.Position,
+		direction = ctx.dir,
+		range = def.range,
+		arc = def.arc,
+		color = ctx.hero.color,
+	})
+	return true
+end
+
+handlers.Revive = function(ctx, def)
+	local revived = if reviveHandler then reviveHandler(ctx.player, ctx.team, ctx.root.Position) else 0
+	for _, ally in CombatService.alliesInRadius(ctx.team, ctx.root.Position, def.radius) do
+		CombatService.heal(ctx.player, ally, def.heal)
+	end
+	CombatService.effect("Revive", {
+		model = ctx.char,
+		position = ctx.root.Position,
+		radius = def.radius,
+		color = ctx.hero.color,
+		revived = revived,
+	})
 	return true
 end
 
@@ -3039,7 +3799,7 @@ function AbilityService.start()
 end
 
 return AbilityService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000019"><Properties><string name="Name">Barriers</string><ProtectedString name="Source"><![CDATA[-- Barrier shields (Tuwaiq's shield, Sarim's shield mode).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000023"><Properties><string name="Name">Barriers</string><ProtectedString name="Source"><![CDATA[-- Barrier shields (Tuwaiq's shield, Sarim's shield mode).
 -- A barrier is a part welded in front of its owner. It blocks enemy shots
 -- and has its own health. Each team's barriers live in their own folder so
 -- that a team's own shots can pass through them.
@@ -3134,8 +3894,44 @@ function Barriers.create(opts)
 	return barrier
 end
 
+-- A barrier that stands in the world on its own (Dirgham's dome, Sakhr's rock wall).
+-- opts = { team, cframe, size, shape ("Ball" | "Block"), color, material, health,
+--          collide (blocks movement), onBreak }
+function Barriers.createStatic(opts)
+	local part = Instance.new("Part")
+	part.Name = "StaticBarrier"
+	part.Anchored = true
+	part.Shape = if opts.shape == "Ball" then Enum.PartType.Ball else Enum.PartType.Block
+	part.Size = opts.size
+	part.CFrame = opts.cframe
+	part.Color = opts.color
+	part.Material = opts.material or Enum.Material.ForceField
+	part.Transparency = opts.transparency or 0
+	part.CanCollide = opts.collide == true
+	part.CanTouch = false
+	part.CanQuery = true
+	part.CastShadow = opts.collide == true
+	part:SetAttribute("Health", opts.health)
+	part:SetAttribute("MaxHealth", opts.health)
+	part:SetAttribute("Static", true)
+	part.Parent = Barriers.folderFor(opts.team)
+
+	local barrier = {
+		part = part,
+		health = opts.health,
+		maxHealth = opts.health,
+		team = opts.team,
+		onBreak = opts.onBreak,
+	}
+	byPart[part] = barrier
+	return barrier
+end
+
 function Barriers.remove(barrier)
 	if not barrier then
+		return
+	end
+	if not byPart[barrier.part] then
 		return
 	end
 	byPart[barrier.part] = nil
@@ -3168,7 +3964,7 @@ function Barriers.damage(part: Instance, amount: number, position: Vector3?): nu
 end
 
 return Barriers
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000020"><Properties><string name="Name">CombatService</string><ProtectedString name="Source"><![CDATA[-- Damage, healing, targeting and kills. Everything goes through here so the
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000024"><Properties><string name="Name">CombatService</string><ProtectedString name="Source"><![CDATA[-- Damage, healing, targeting and kills. Everything goes through here so the
 -- server stays the single source of truth.
 
 local Players = game:GetService("Players")
@@ -3585,6 +4381,11 @@ function CombatService.damage(attacker: Player?, target: Model, amount: number, 
 	end
 
 	local newHealth, newOvershield, lost, absorbed = Combat.computeDamage(humanoid.Health, overshield, amount, mods)
+	-- Reem's guardian arrow: health cannot drop below 1
+	if newHealth < 1 and active("ImmortalUntil") then
+		lost = math.max(0, humanoid.Health - 1)
+		newHealth = math.min(humanoid.Health, 1)
+	end
 	local dealt = lost + absorbed
 	if dealt <= 0 then
 		return 0
@@ -3662,7 +4463,7 @@ function CombatService.environmentDamage(target: Model, amount: number)
 end
 
 return CombatService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000021"><Properties><string name="Name">HeroService</string><ProtectedString name="Source"><![CDATA[-- Teams, hero picking, spawning and respawning.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000025"><Properties><string name="Name">HeroService</string><ProtectedString name="Source"><![CDATA[-- Teams, hero picking, spawning and respawning.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -3884,6 +4685,18 @@ local function applyHero(player: Player, character: Model)
 	player:SetAttribute("RespawnAt", 0)
 	AbilityService.onSpawn(state)
 
+	-- Revived by Reem: appear next to her instead of in the spawn room
+	if state.spawnAt then
+		local position = state.spawnAt
+		state.spawnAt = nil
+		task.defer(function()
+			if character.Parent then
+				character:PivotTo(CFrame.new(position + Vector3.new(0, 3, 0)))
+				CombatService.effect("Revive", { model = character, position = position, radius = 4, color = Color3.fromRGB(140, 255, 170), single = true })
+			end
+		end)
+	end
+
 	local life = state.lifeId
 	humanoid.Died:Connect(function()
 		if state.lifeId == life then
@@ -3915,6 +4728,21 @@ function HeroService.onDeath(player: Player, lifeId: number)
 			HeroService.spawn(player)
 		end
 	end)
+end
+
+-- Brings back every dead teammate next to a position (Reem's ultimate). Returns how many.
+function HeroService.revive(team: string?, position: Vector3): number
+	local count = 0
+	for _, player in Players:GetPlayers() do
+		local state = PlayerState.get(player)
+		if state and state.hero and CombatService.teamOfPlayer(player) == team and not CombatService.isAlive(player.Character) then
+			count += 1
+			local angle = count * 1.3
+			state.spawnAt = position + Vector3.new(math.cos(angle) * 4, 0, math.sin(angle) * 4)
+			HeroService.spawn(player)
+		end
+	end
+	return count
 end
 
 function HeroService.respawnAll()
@@ -4005,10 +4833,13 @@ function HeroService.start()
 	end)
 
 	PickHero.OnServerEvent:Connect(onPickHero)
+	AbilityService.setReviveHandler(function(_, team, position)
+		return HeroService.revive(team, position)
+	end)
 end
 
 return HeroService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000022"><Properties><string name="Name">MapBuilder</string><ProtectedString name="Source"><![CDATA[-- Builds the map "الدرعية" from MapLayout, sets up sunset lighting, and returns
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000026"><Properties><string name="Name">MapBuilder</string><ProtectedString name="Source"><![CDATA[-- Builds the map "الدرعية" from MapLayout, sets up sunset lighting, and returns
 -- the info MatchService needs (point, spawn rooms, doors, health packs).
 
 local Lighting = game:GetService("Lighting")
@@ -4529,7 +5360,7 @@ function MapBuilder.build()
 end
 
 return MapBuilder
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000023"><Properties><string name="Name">MapLayout</string><ProtectedString name="Source"><![CDATA[-- Layout of the map "الدرعية" (Diriyah): a Najdi mud-brick village at sunset.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000027"><Properties><string name="Name">MapLayout</string><ProtectedString name="Source"><![CDATA[-- Layout of the map "الدرعية" (Diriyah): a Najdi mud-brick village at sunset.
 --
 -- The map runs along the X axis. Gold spawns on the west (x < 0) and Teal on
 -- the east (x > 0). `half` describes the Gold side only; MapBuilder mirrors it
@@ -4722,7 +5553,7 @@ MapLayout.AllyDummies = {
 }
 
 return MapLayout
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000024"><Properties><string name="Name">MatchService</string><ProtectedString name="Source"><![CDATA[-- Round flow for the "الديرة" control-point mode:
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000028"><Properties><string name="Name">MatchService</string><ProtectedString name="Source"><![CDATA[-- Round flow for the "الديرة" control-point mode:
 --   Setup (pick heroes, doors closed) -> Playing (point unlocks, capture to 100%) -> Ended ("KAFU!") -> Setup ...
 -- Also runs spawn-room protection, health packs and training dummies.
 
@@ -5176,7 +6007,7 @@ function MatchService.start(mapInfo)
 end
 
 return MatchService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000025"><Properties><string name="Name">PlayerState</string><ProtectedString name="Source"><![CDATA[-- Per-player server state. Shared by all server services.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000029"><Properties><string name="Name">PlayerState</string><ProtectedString name="Source"><![CDATA[-- Per-player server state. Shared by all server services.
 
 local PlayerState = {}
 
@@ -5238,7 +6069,7 @@ function PlayerState.resetStats(state)
 end
 
 return PlayerState
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000026"><Properties><string name="Name">Projectiles</string><ProtectedString name="Source"><![CDATA[-- Server-simulated projectiles (rockets, thrown spear/scythe, star bolts, waves).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000030"><Properties><string name="Name">Projectiles</string><ProtectedString name="Source"><![CDATA[-- Server-simulated projectiles (rockets, thrown spear/scythe, star bolts, waves).
 -- Each projectile is stepped with a spherecast every frame.
 
 local RunService = game:GetService("RunService")
@@ -5258,6 +6089,8 @@ local VISUALS = {
 	Star = { size = Vector3.new(0.8, 0.8, 0.8), shape = Enum.PartType.Ball },
 	Bolt = { size = Vector3.new(1.2, 1.2, 1.2), shape = Enum.PartType.Ball },
 	Wave = { size = Vector3.new(10, 6, 1), shape = Enum.PartType.Block },
+	Arrow = { size = Vector3.new(0.25, 0.25, 3), shape = Enum.PartType.Block },
+	Water = { size = Vector3.new(1.3, 1.3, 1.3), shape = Enum.PartType.Ball },
 }
 
 local function makeVisual(visualName: string?, color: Color3, cframe: CFrame)
@@ -5350,7 +6183,7 @@ function Projectiles.fire(opts)
 		spin = spin,
 		angle = 0,
 		hitModels = {},
-		ignore = CombatService.ignoreList(opts.team, opts.ignore, false),
+		ignore = CombatService.ignoreList(opts.team, opts.ignore, opts.hitAllies == true),
 	}
 	table.insert(active, projectile)
 	return projectile
@@ -5391,6 +6224,8 @@ local function step(projectile, index, dt): boolean
 			projectile.hitModels[hit.model] = true
 			if CombatService.isEnemy(opts.team, hit.model) and opts.onHitUnit then
 				task.spawn(opts.onHitUnit, hit.model, hit.position)
+			elseif opts.onHitAlly and CombatService.isAlly(opts.team, hit.model) then
+				task.spawn(opts.onHitAlly, hit.model, hit.position)
 			end
 			if not opts.pierce then
 				finish(projectile, index, hit.position, hit.model)
@@ -5435,7 +6270,7 @@ function Projectiles.start()
 end
 
 return Projectiles
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000027"><Properties><string name="Name">StatusService</string><ProtectedString name="Source"><![CDATA[-- Status effects: stun, slow, knockback/pull, reveal, mark, damage reduction,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000031"><Properties><string name="Name">StatusService</string><ProtectedString name="Source"><![CDATA[-- Status effects: stun, slow, knockback/pull, reveal, mark, damage reduction,
 -- overshield, invulnerability, heal over time, and movement speed.
 --
 -- Timed statuses are stored as attributes on the character model using server
@@ -5527,6 +6362,9 @@ function StatusService.clear(model: Model)
 		"DRUntil",
 		"OvershieldUntil",
 		"InvulnerableUntil",
+		"CCImmuneUntil",
+		"ImmortalUntil",
+		"RageUntil",
 	} do
 		model:SetAttribute(attribute, nil)
 	end
@@ -5538,8 +6376,12 @@ function StatusService.clear(model: Model)
 	end
 end
 
+local function immuneToCC(model: Model): boolean
+	return isActive(model, "InvulnerableUntil") or isActive(model, "CCImmuneUntil")
+end
+
 function StatusService.stun(model: Model, duration: number)
-	if isActive(model, "InvulnerableUntil") then
+	if immuneToCC(model) then
 		return
 	end
 	extendUntil(model, "StunnedUntil", duration)
@@ -5549,6 +6391,9 @@ function StatusService.stun(model: Model, duration: number)
 end
 
 function StatusService.slow(model: Model, mult: number, duration: number)
+	if immuneToCC(model) then
+		return
+	end
 	model:SetAttribute("SlowMult", mult)
 	extendUntil(model, "SlowUntil", duration)
 	StatusService.recompute(model)
@@ -5578,6 +6423,22 @@ function StatusService.overshield(model: Model, amount: number, duration: number
 	model:SetAttribute("OvershieldUntil", now() + duration)
 end
 
+function StatusService.ccImmune(model: Model, duration: number)
+	extendUntil(model, "CCImmuneUntil", duration)
+end
+
+function StatusService.immortal(model: Model, duration: number)
+	extendUntil(model, "ImmortalUntil", duration)
+end
+
+-- Removes stun, slow and mark (Ghaith's cleanse)
+function StatusService.cleanse(model: Model)
+	model:SetAttribute("StunnedUntil", nil)
+	model:SetAttribute("SlowUntil", nil)
+	model:SetAttribute("MarkedUntil", nil)
+	StatusService.recompute(model)
+end
+
 function StatusService.invulnerable(model: Model, duration: number)
 	extendUntil(model, "InvulnerableUntil", duration)
 end
@@ -5585,7 +6446,7 @@ end
 -- Applies a velocity to a unit. Player characters are simulated by their own
 -- client, so the client is asked to apply it.
 function StatusService.impulse(model: Model, velocity: Vector3)
-	if isActive(model, "InvulnerableUntil") then
+	if immuneToCC(model) then
 		return
 	end
 	local player = Players:GetPlayerFromCharacter(model)
@@ -5655,7 +6516,7 @@ function StatusService.start()
 end
 
 return StatusService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000028"><Properties><string name="Name">TestService</string><ProtectedString name="Source"><![CDATA[-- Test mode helpers (press U for a full ultimate). Only active when
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000032"><Properties><string name="Name">TestService</string><ProtectedString name="Source"><![CDATA[-- Test mode helpers (press U for a full ultimate). Only active when
 -- Config.TestMode is on, and by default only inside Roblox Studio.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -5697,15 +6558,17 @@ function TestService.start()
 end
 
 return TestService
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX000045"><Properties><string name="Name">StarterPlayer</string><bool name="EnableMouseLockOption">false</bool><float name="CameraMinZoomDistance">6</float><float name="CameraMaxZoomDistance">14</float></Properties><Item class="StarterPlayerScripts" referent="RBX000042"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX000041"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- KAFU client entry point.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX000052"><Properties><string name="Name">StarterPlayer</string><bool name="EnableMouseLockOption">false</bool><float name="CameraMinZoomDistance">6</float><float name="CameraMaxZoomDistance">14</float></Properties><Item class="StarterPlayerScripts" referent="RBX000049"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX000048"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- KAFU client entry point.
 
 local AbilityInfoUI = require(script.AbilityInfoUI)
+local BarrierView = require(script.BarrierView)
 local ClientState = require(script.ClientState)
 local Effects = require(script.Effects)
 local HeroSelectUI = require(script.HeroSelectUI)
 local HUD = require(script.HUD)
 local InputController = require(script.InputController)
 local KillFeed = require(script.KillFeed)
+local ScopeUI = require(script.ScopeUI)
 
 ClientState.start()
 Effects.start()
@@ -5713,6 +6576,8 @@ HUD.start()
 KillFeed.start()
 HeroSelectUI.start()
 AbilityInfoUI.start()
+ScopeUI.start()
+BarrierView.start()
 
 InputController.start({
 	isMenuOpen = HeroSelectUI.isOpen,
@@ -5725,7 +6590,7 @@ InputController.start({
 		end
 	end,
 })
-]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX000031"><Properties><string name="Name">AbilityInfoUI</string><ProtectedString name="Source"><![CDATA[-- Press K: shows what every ability of your current hero does.
+]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX000035"><Properties><string name="Name">AbilityInfoUI</string><ProtectedString name="Source"><![CDATA[-- Press K: shows what every ability of your current hero does.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -5976,7 +6841,83 @@ function AbilityInfoUI.start()
 end
 
 return AbilityInfoUI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000032"><Properties><string name="Name">CameraShake</string><ProtectedString name="Source"><![CDATA[-- Small camera shake for explosions, ultimates and heavy hits.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000036"><Properties><string name="Name">BarrierView</string><ProtectedString name="Source"><![CDATA[-- Makes your own team's shields see-through on your screen so they never block
+-- your view. Enemy shields stay solid so you can see what blocks your shots.
+-- Also fades the shield pieces your own hero carries (Tuwaiq's round shield,
+-- Sarim's sword-shield) on your screen only.
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local BarrierView = {}
+
+local player = Players.LocalPlayer
+
+local OWN_SHIELD_PARTS = {
+	RoundShield = true,
+	ShieldRim = true,
+	ShieldBoss = true,
+}
+
+local function myTeam(): string?
+	return player.Team and player.Team.Name
+end
+
+local function updateBarriers(root: Instance)
+	local team = myTeam()
+	for _, folder in root:GetChildren() do
+		local friendly = folder.Name == team
+		for _, barrier in folder:GetChildren() do
+			if barrier:IsA("BasePart") then
+				-- Rock walls stay solid for everyone (they are real walls)
+				local isWall = barrier:GetAttribute("Static") and barrier.Material == Enum.Material.Slate
+				barrier.LocalTransparencyModifier = if friendly and not isWall then 0.85 else 0
+				local edge = barrier:FindFirstChildOfClass("SelectionBox")
+				if edge then
+					edge.LineThickness = if friendly then 0.03 else 0.08
+				end
+			end
+		end
+	end
+end
+
+local function updateOwnShields()
+	local character = player.Character
+	if not character then
+		return
+	end
+	for _, item in character:GetChildren() do
+		if item:IsA("BasePart") and OWN_SHIELD_PARTS[item.Name] then
+			item.LocalTransparencyModifier = 0.6
+		elseif item:IsA("Tool") then
+			for _, piece in item:GetChildren() do
+				if piece:IsA("BasePart") and piece:GetAttribute("Form") == "Shield" then
+					piece.LocalTransparencyModifier = 0.65
+				end
+			end
+		end
+	end
+end
+
+function BarrierView.start()
+	local accumulator = 0
+	RunService.Heartbeat:Connect(function(dt)
+		accumulator += dt
+		if accumulator < 0.1 then
+			return
+		end
+		accumulator = 0
+		local root = Workspace:FindFirstChild("KafuBarriers")
+		if root then
+			updateBarriers(root)
+		end
+		updateOwnShields()
+	end)
+end
+
+return BarrierView
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000037"><Properties><string name="Name">CameraShake</string><ProtectedString name="Source"><![CDATA[-- Small camera shake for explosions, ultimates and heavy hits.
 
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -6011,7 +6952,7 @@ function CameraShake.start()
 end
 
 return CameraShake
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000033"><Properties><string name="Name">ClientState</string><ProtectedString name="Source"><![CDATA[-- Client-side view of the local player's hero and ability cooldowns.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000038"><Properties><string name="Name">ClientState</string><ProtectedString name="Source"><![CDATA[-- Client-side view of the local player's hero and ability cooldowns.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -6112,7 +7053,7 @@ function ClientState.start()
 end
 
 return ClientState
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000034"><Properties><string name="Name">Effects</string><ProtectedString name="Source"><![CDATA[-- Client-side visual effects for abilities, plus enemy reveal outlines and
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000039"><Properties><string name="Name">Effects</string><ProtectedString name="Source"><![CDATA[-- Client-side visual effects for abilities, plus enemy reveal outlines and
 -- healing "+" popups. The server sends effect names + data through the
 -- "Effect" remote; everything here is purely visual (and audio).
 
@@ -6129,7 +7070,9 @@ local Remotes = require(Shared.Remotes)
 local Sounds = require(Shared.Sounds)
 
 local CameraShake = require(script.Parent.CameraShake)
+local LegendaryEffects = require(script.Parent.LegendaryEffects)
 local Particles = require(script.Parent.Particles)
+local ScopeUI = require(script.Parent.ScopeUI)
 local WeaponAnimator = require(script.Parent.WeaponAnimator)
 
 local Effects = {}
@@ -6143,6 +7086,8 @@ folder.Parent = Workspace
 local CYLINDER_UP = CFrame.Angles(0, 0, math.rad(90))
 local WHITE = Color3.new(1, 1, 1)
 local overlay -- full-screen color flash (created in Effects.start)
+local areaStyles = {} -- extra Area visuals registered by LegendaryEffects
+local buffKinds = {} -- extra Buff visuals registered by LegendaryEffects
 
 ---------------------------------------------------------------------------
 -- Helpers
@@ -6535,7 +7480,8 @@ handlers.Tracer = function(data)
 		WeaponAnimator.play(data.model, data.anim)
 	end
 	if data.model == player.Character and width > 0.2 then
-		CameraShake.shake(0.6)
+		-- Lighter kick while scoped so you can follow up
+		CameraShake.shake(if ScopeUI.isScoped() then 0.2 else 0.6)
 	end
 end
 
@@ -6760,6 +7706,10 @@ end
 
 handlers.Area = function(data)
 	local style = data.style
+	if style and areaStyles[style] then
+		areaStyles[style](data)
+		return
+	end
 	if style == "Shockwave" then
 		quake(data)
 		return
@@ -6953,6 +7903,10 @@ end
 ---------------------------------------------------------------------------
 
 handlers.Buff = function(data)
+	if data.kind and buffKinds[data.kind] then
+		buffKinds[data.kind](data)
+		return
+	end
 	local model = data.model
 	local duration = math.min(data.duration or 1, 8)
 	local root = rootOf(model)
@@ -7284,6 +8238,18 @@ end
 
 function Effects.start()
 	CameraShake.start()
+	LegendaryEffects.register(handlers, areaStyles, buffKinds, {
+		part = part,
+		fade = fade,
+		ring = ring,
+		flash = flash,
+		follow = follow,
+		highlight = highlight,
+		rootOf = rootOf,
+		Particles = Particles,
+		Sounds = Sounds,
+		CameraShake = CameraShake,
+	})
 
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "KafuScreenFx"
@@ -7417,7 +8383,7 @@ function Effects.start()
 end
 
 return Effects
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000035"><Properties><string name="Name">HUD</string><ProtectedString name="Source"><![CDATA[-- In-game HUD: crosshair, health, abilities, ult, ammo, control point status,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000040"><Properties><string name="Name">HUD</string><ProtectedString name="Source"><![CDATA[-- In-game HUD: crosshair, health, abilities, ult, ammo, control point status,
 -- timers, hit markers, damage numbers and announcements.
 
 local Players = game:GetService("Players")
@@ -7433,6 +8399,7 @@ local Remotes = require(Shared.Remotes)
 local Sounds = require(Shared.Sounds)
 
 local ClientState = require(script.Parent.ClientState)
+local ScopeUI = require(script.Parent.ScopeUI)
 
 local HUD = {}
 
@@ -8021,7 +8988,7 @@ local function updatePlayer(t: number)
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local alive = humanoid ~= nil and humanoid.Health > 0
 
-	refs.crosshair.Visible = alive and hero ~= nil
+	refs.crosshair.Visible = alive and hero ~= nil and not ScopeUI.isScoped()
 
 	if hero then
 		local role = Heroes.RoleNames[hero.role] or ""
@@ -8177,7 +9144,7 @@ function HUD.teamDisplay(name)
 end
 
 return HUD
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000036"><Properties><string name="Name">HeroSelectUI</string><ProtectedString name="Source"><![CDATA[-- Hero select screen, grouped by role (Tank / Damage / Support).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000041"><Properties><string name="Name">HeroSelectUI</string><ProtectedString name="Source"><![CDATA[-- Hero select screen, grouped by role (Tank / Damage / Support).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8480,7 +9447,7 @@ function HeroSelectUI.start()
 end
 
 return HeroSelectUI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000037"><Properties><string name="Name">InputController</string><ProtectedString name="Source"><![CDATA[-- Keyboard/mouse input, the over-the-shoulder camera, and client-side movement
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000042"><Properties><string name="Name">InputController</string><ProtectedString name="Source"><![CDATA[-- Keyboard/mouse input, the over-the-shoulder camera, and client-side movement
 -- for dashes, leaps, hovering and gliding.
 --
 --   LMB  Primary      RMB  Secondary
@@ -8491,6 +9458,7 @@ return HeroSelectUI
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -8502,6 +9470,7 @@ local Sounds = require(Shared.Sounds)
 local CameraShake = require(script.Parent.CameraShake)
 local ClientState = require(script.Parent.ClientState)
 local Particles = require(script.Parent.Particles)
+local ScopeUI = require(script.Parent.ScopeUI)
 
 local InputController = {}
 
@@ -8522,7 +9491,8 @@ local MOUSE_SLOTS = {
 
 local DEFAULT_FOV = 70
 local SHOULDER_OFFSET = Vector3.new(2.2, 1.3, 0)
-local SCOPED_OFFSET = Vector3.new(1.1, 1.3, 0)
+local SCOPED_OFFSET = Vector3.zero -- first person while scoped
+local SCOPE_SENSITIVITY = 0.45
 local SLIDE_OFFSET = Vector3.new(2.2, -0.2, 0)
 
 local slideUntil = 0
@@ -8674,8 +9644,10 @@ end
 
 movement.Leap = function(def, humanoid, root)
 	humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+	-- Reem leaps backward to escape
+	local direction = if def.backward then -flatCameraLook() else flatCameraLook()
 	task.defer(function()
-		root.AssemblyLinearVelocity = flatCameraLook() * def.forward + Vector3.new(0, def.up, 0)
+		root.AssemblyLinearVelocity = direction * def.forward + Vector3.new(0, def.up, 0)
 	end)
 	fovKick = math.max(fovKick, 8)
 end
@@ -8722,9 +9694,35 @@ local function canAct(): boolean
 	return not isStunned(character)
 end
 
+local fovTween
+local normalZoom = nil -- { min, max } camera zoom before scoping
+
+-- Smooth zoom in/out for Theeb's scope: first person, slower mouse, scope overlay.
 local function setScoped(value: boolean, def)
+	if scoped == value then
+		return
+	end
 	scoped = value
-	Workspace.CurrentCamera.FieldOfView = if value and def then def.fov or 30 else DEFAULT_FOV
+	local camera = Workspace.CurrentCamera
+	if fovTween then
+		fovTween:Cancel()
+	end
+	local goal = if value then (def and def.fov or 30) else DEFAULT_FOV
+	fovTween = TweenService:Create(camera, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = goal })
+	fovTween:Play()
+	UserInputService.MouseDeltaSensitivity = if value then SCOPE_SENSITIVITY else 1
+	if value then
+		normalZoom = { player.CameraMinZoomDistance, player.CameraMaxZoomDistance }
+		player.CameraMinZoomDistance = 0.5
+		player.CameraMaxZoomDistance = 0.5
+	elseif normalZoom then
+		player.CameraMaxZoomDistance = normalZoom[2]
+		player.CameraMinZoomDistance = normalZoom[1]
+		normalZoom = nil
+	end
+	local primary = ClientState.ability("Primary")
+	local chargeTime = primary and primary.scopeScaling and primary.scopeScaling.chargeTime
+	ScopeUI.set(value, chargeTime)
 end
 
 local function tryUse(slot: string, def): boolean
@@ -8747,6 +9745,9 @@ local function tryUse(slot: string, def): boolean
 	send(slot, "begin")
 	if slot ~= "Ultimate" then
 		ClientState.predictUse(slot, def)
+	end
+	if def.scopeScaling and scoped then
+		ScopeUI.resetCharge()
 	end
 	local move = movement[def.type]
 	if move then
@@ -8933,7 +9934,7 @@ function InputController.start(options)
 		local offset = if scoped then SCOPED_OFFSET elseif os.clock() < slideUntil then SLIDE_OFFSET else SHOULDER_OFFSET
 		humanoid.CameraOffset = humanoid.CameraOffset:Lerp(offset, 0.25)
 		-- Dash field-of-view kick that fades out
-		if not scoped then
+		if not scoped and (not fovTween or fovTween.PlaybackState ~= Enum.PlaybackState.Playing) then
 			Workspace.CurrentCamera.FieldOfView = DEFAULT_FOV + fovKick
 		end
 		fovKick *= 0.88
@@ -8970,7 +9971,7 @@ function InputController.isScoped(): boolean
 end
 
 return InputController
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000038"><Properties><string name="Name">KillFeed</string><ProtectedString name="Source"><![CDATA[-- Kill feed (top right) and the end-of-round screen: "KAFU!" for the winners,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000043"><Properties><string name="Name">KillFeed</string><ProtectedString name="Source"><![CDATA[-- Kill feed (top right) and the end-of-round screen: "KAFU!" for the winners,
 -- plus the "الكفو" title for the best player of the round.
 
 local Players = game:GetService("Players")
@@ -9178,7 +10179,486 @@ function KillFeed.start()
 end
 
 return KillFeed
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000039"><Properties><string name="Name">Particles</string><ProtectedString name="Source"><![CDATA[-- Particle helpers: one-shot bursts at a position, and emitters attached to a part.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000044"><Properties><string name="Name">LegendaryEffects</string><ProtectedString name="Source"><![CDATA[-- Effects for Dirgham, Sakhr, Ghaith and Reem (dome, rock wall, storm, revive...).
+-- Effects.luau calls LegendaryEffects.register() and passes its helper functions in.
+
+local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local LegendaryEffects = {}
+
+local player = Players.LocalPlayer
+local CYLINDER_UP = CFrame.Angles(0, 0, math.rad(90))
+local WHITE = Color3.new(1, 1, 1)
+local ROCK = Color3.fromRGB(130, 100, 80)
+local EMBER = Color3.fromRGB(255, 130, 50)
+
+function LegendaryEffects.register(handlers, areaStyles, buffKinds, h)
+	local part, fade, ring, flash, follow, highlight = h.part, h.fade, h.ring, h.flash, h.follow, h.highlight
+	local rootOf = h.rootOf
+	local Particles, Sounds, CameraShake = h.Particles, h.Sounds, h.CameraShake
+
+	-- Branching lightning bolt from the sky to a point
+	local function lightning(target: Vector3, color: Color3, height: number?)
+		local top = target + Vector3.new((math.random() - 0.5) * 6, height or 45, (math.random() - 0.5) * 6)
+		local previous = top
+		local segments = 9
+		for i = 1, segments do
+			local point = top:Lerp(target, i / segments)
+			if i < segments then
+				point += Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * 4
+			end
+			local length = (point - previous).Magnitude
+			local bolt = part({
+				Size = Vector3.new(0.45, 0.45, length),
+				CFrame = CFrame.lookAt((previous + point) / 2, point),
+				Color = if i % 2 == 0 then WHITE else color,
+			})
+			fade(bolt, 0.25)
+			-- Small side branches
+			if i > 2 and i < segments and math.random() < 0.4 then
+				local branchEnd = point + Vector3.new(math.random() - 0.5, -0.6, math.random() - 0.5) * 6
+				local branch = part({
+					Size = Vector3.new(0.2, 0.2, (branchEnd - point).Magnitude),
+					CFrame = CFrame.lookAt((point + branchEnd) / 2, branchEnd),
+					Color = color,
+				})
+				fade(branch, 0.2)
+			end
+			previous = point
+		end
+		flash(target, WHITE, 30, 0.25)
+		Particles.burst(target, "Sparks", color, 1.2)
+		ring(target - Vector3.new(0, 2.5, 0), color, 5, 0.3)
+	end
+
+	-------------------------------------------------------------------
+	-- Shared hits
+	-------------------------------------------------------------------
+
+	handlers.HealHit = function(data)
+		Particles.burst(data.position, "Heal", nil, 1.2)
+		local ball = part({ Shape = Enum.PartType.Ball, Size = Vector3.one, CFrame = CFrame.new(data.position), Color = Color3.fromRGB(130, 255, 160) })
+		fade(ball, 0.3, { Size = Vector3.one * 4 })
+	end
+
+	handlers.Strike = function(data)
+		lightning(data.position, Color3.fromRGB(170, 220, 255))
+		Sounds.play("Thunder", data.position)
+		CameraShake.shake(0.4, data.position, 40)
+	end
+
+	handlers.Erupt = function(data)
+		local center = data.position
+		local radius = data.radius or 8
+		for i = 1, 10 do
+			local angle = i / 10 * math.pi * 2
+			local distance = radius * (0.3 + math.random() * 0.7)
+			local base = center + Vector3.new(math.cos(angle) * distance, 0, math.sin(angle) * distance)
+			local spike = part({
+				Size = Vector3.new(1.2, 0.2, 1.2),
+				CFrame = CFrame.new(base) * CFrame.Angles(math.random() * 0.5, math.random() * 6, math.random() * 0.5),
+				Color = ROCK,
+				Material = Enum.Material.Slate,
+			})
+			local height = 2 + math.random() * 3
+			TweenService:Create(spike, TweenInfo.new(0.15, Enum.EasingStyle.Back), {
+				Size = Vector3.new(1.2, height, 1.2),
+				CFrame = spike.CFrame * CFrame.new(0, height / 2, 0),
+			}):Play()
+			task.delay(0.7, function()
+				fade(spike, 0.4, { CFrame = spike.CFrame * CFrame.new(0, -height / 2, 0) })
+			end)
+		end
+		ring(center, EMBER, radius, 0.4)
+		Particles.burst(center + Vector3.new(0, 0.5, 0), "Dust", nil, 1.2)
+		Sounds.play("Rock", center)
+		CameraShake.shake(0.6, center, 40)
+	end
+
+	-------------------------------------------------------------------
+	-- Dirgham
+	-------------------------------------------------------------------
+
+	handlers.DomeUp = function(data)
+		local radius = data.radius or 11
+		local position = data.position
+		-- Rings that ripple across the dome and a lion sigil on the ground
+		local sigil = {
+			part({ Size = Vector3.new(radius * 1.3, 0.08, radius * 1.3), Color = data.color, Transparency = 0.6 }),
+			part({ Size = Vector3.new(radius * 1.3, 0.08, radius * 1.3), Color = WHITE, Transparency = 0.8 }),
+		}
+		local shell = part({
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one,
+			CFrame = CFrame.new(position),
+			Color = data.color,
+			Material = Enum.Material.Neon,
+			Transparency = 0.6,
+		})
+		fade(shell, 0.4, { Size = Vector3.one * radius * 2.1 })
+		local started = os.clock()
+		local duration = data.duration or 4
+		task.spawn(function()
+			while os.clock() - started < duration and (not data.part or data.part.Parent) do
+				local elapsed = os.clock() - started
+				for i, piece in sigil do
+					piece.CFrame = CFrame.new(position + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, elapsed * (if i == 1 then 0.8 else -0.8) + i * 0.78, 0)
+				end
+				task.wait()
+			end
+			for _, piece in sigil do
+				fade(piece, 0.3)
+			end
+			if data.part == nil or data.part.Parent == nil then
+				Particles.burst(position + Vector3.new(0, radius * 0.5, 0), "Sparks", data.color, 2)
+			end
+		end)
+		Particles.burst(position + Vector3.new(0, 2, 0), "Stars", data.color, 2)
+		Sounds.play("Magic", position, 0.6)
+	end
+
+	handlers.Roar = function(data)
+		local base = CFrame.lookAt(data.origin, data.origin + data.direction)
+		for wave = 0, 3 do
+			task.delay(wave * 0.08, function()
+				local arc = part({
+					Shape = Enum.PartType.Cylinder,
+					Size = Vector3.new(0.3, 2, 2),
+					CFrame = base * CFrame.new(0, 0, -2 - wave * 2) * CFrame.Angles(0, math.rad(90), 0),
+					Color = if wave % 2 == 0 then data.color else WHITE,
+					Material = Enum.Material.ForceField,
+					Transparency = 0,
+				})
+				fade(arc, 0.45, {
+					Size = Vector3.new(0.3, 10 + wave * 4, 10 + wave * 4),
+					CFrame = base * CFrame.new(0, 0, -(data.range or 20) * (0.5 + wave * 0.15)) * CFrame.Angles(0, math.rad(90), 0),
+				})
+			end)
+		end
+		Particles.burst(data.origin + data.direction * 3, "Dust", nil, 1)
+		Sounds.play("Roar", data.origin)
+		CameraShake.shake(0.9, data.origin, 50)
+	end
+
+	handlers.Rage = function(data)
+		local model = data.model
+		local root = rootOf(model)
+		if not root then
+			return
+		end
+		local duration = data.duration or 8
+		Particles.attach(root, "Fire", nil, duration, 40)
+		Particles.attach(root, "Embers", data.color, duration, 30)
+		highlight(model, data.color, duration, 0.75)
+		local aura = part({
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.2, 10, 10),
+			Color = data.color,
+			Transparency = 0.5,
+		})
+		follow(model, duration, function(r, elapsed)
+			aura.CFrame = CFrame.new(r.Position - Vector3.new(0, 3.6, 0)) * CFrame.Angles(0, elapsed * 3, 0) * CYLINDER_UP
+			aura.Transparency = 0.45 + 0.2 * math.sin(elapsed * 10)
+		end, function()
+			fade(aura, 0.4)
+		end)
+		ring(root.Position - Vector3.new(0, 2.8, 0), data.color, 16, 0.6, 0.8)
+		Particles.burst(root.Position, "Fire", nil, 2)
+		flash(root.Position, data.color, 40, 0.6)
+		Sounds.play("Roar", root.Position, 0.8)
+		CameraShake.shake(1.2, root.Position, 60)
+	end
+
+	-------------------------------------------------------------------
+	-- Sakhr
+	-------------------------------------------------------------------
+
+	handlers.WallUp = function(data)
+		local wall = data.part
+		local position = data.position
+		local size = data.size or Vector3.new(16, 9, 2.5)
+		-- The wall rises out of the ground (locally animated; the real wall is already there)
+		if wall and wall.Parent then
+			local final = wall.CFrame
+			wall.CFrame = final * CFrame.new(0, -size.Y, 0)
+			TweenService:Create(wall, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { CFrame = final }):Play()
+			-- Glowing cracks on the wall
+			for i = 1, 3 do
+				local crack = part({
+					Size = Vector3.new(0.25, size.Y * (0.4 + math.random() * 0.4), 0.1),
+					Color = EMBER,
+				})
+				local offset = CFrame.new((i - 2) * size.X * 0.3, 0, -size.Z / 2 - 0.06) * CFrame.Angles(0, 0, math.rad((math.random() - 0.5) * 50))
+				task.spawn(function()
+					while wall.Parent do
+						crack.CFrame = wall.CFrame * offset
+						task.wait()
+					end
+					fade(crack, 0.3)
+				end)
+			end
+		end
+		Particles.burst(position + Vector3.new(0, 1, 0), "Dust", nil, 2)
+		ring(position, EMBER, size.X / 2, 0.4)
+		Sounds.play("Rock", position)
+		CameraShake.shake(0.7, position, 45)
+	end
+
+	-- Mountain Prison: pillars rising one after another in a circle
+	areaStyles.Prison = function(data)
+		local center = data.position
+		local radius = data.radius or 12
+		local count = 14
+		local pillars = {}
+		for i = 1, count do
+			task.delay(i * 0.025, function()
+				local angle = i / count * math.pi * 2
+				local base = center + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+				local height = 9 + math.random() * 4
+				local pillar = part({
+					Size = Vector3.new(2.4, 0.5, 2.4),
+					CFrame = CFrame.new(base) * CFrame.Angles(0, -angle, math.rad((math.random() - 0.5) * 10)),
+					Color = ROCK,
+					Material = Enum.Material.Slate,
+				})
+				table.insert(pillars, pillar)
+				TweenService:Create(pillar, TweenInfo.new(0.18, Enum.EasingStyle.Back), {
+					Size = Vector3.new(2.4, height, 2.4),
+					CFrame = pillar.CFrame * CFrame.new(0, height / 2, 0),
+				}):Play()
+				Particles.burst(base, "Dust", nil, 0.4)
+			end)
+		end
+		-- Glowing cracks across the ground
+		for i = 1, 6 do
+			local angle = i / 6 * math.pi * 2
+			local crack = part({
+				Size = Vector3.new(0.3, 0.1, radius),
+				CFrame = CFrame.new(center + Vector3.new(math.cos(angle), 0, math.sin(angle)) * radius / 2 + Vector3.new(0, 0.1, 0))
+					* CFrame.Angles(0, -angle + math.pi / 2, 0),
+				Color = EMBER,
+			})
+			task.delay(2.5, function()
+				fade(crack, 0.5)
+			end)
+		end
+		task.delay(2.6, function()
+			for _, pillar in pillars do
+				fade(pillar, 0.5, { CFrame = pillar.CFrame * CFrame.new(0, -4, 0) })
+			end
+		end)
+		flash(center, EMBER, 40, 0.5)
+		Sounds.play("Rock", center, 0.8)
+		Sounds.play("Explosion", center, 0.5)
+		CameraShake.shake(1.4, center, 70)
+	end
+
+	-------------------------------------------------------------------
+	-- Ghaith
+	-------------------------------------------------------------------
+
+	local function rainCloud(data, dark: boolean)
+		local center = data.position
+		local radius = data.radius or 9
+		local duration = data.duration or 4
+		local height = if dark then 26 else 14
+		local cloud = {}
+		local puffs = if dark then 22 else 9
+		for i = 1, puffs do
+			local angle = math.random() * math.pi * 2
+			local distance = math.random() * radius * 0.85
+			local size = (if dark then 9 else 5) + math.random() * 4
+			cloud[i] = part({
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.one * size,
+				CFrame = CFrame.new(center + Vector3.new(math.cos(angle) * distance, height + math.random() * 2, math.sin(angle) * distance)),
+				Color = if dark then Color3.fromRGB(55, 60, 75) else Color3.fromRGB(200, 215, 230),
+				Material = Enum.Material.SmoothPlastic,
+				Transparency = 1,
+			})
+			TweenService:Create(cloud[i], TweenInfo.new(0.5), { Transparency = if dark then 0.15 else 0.35 }):Play()
+		end
+		-- Rain falling from the cloud
+		local rainHolder = part({
+			Size = Vector3.new(radius * 1.8, 0.2, radius * 1.8),
+			CFrame = CFrame.new(center + Vector3.new(0, height - 1, 0)),
+			Transparency = 1,
+		})
+		local rain = Instance.new("ParticleEmitter")
+		rain.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		rain.Color = ColorSequence.new(Color3.fromRGB(170, 220, 255))
+		rain.LightEmission = 0.6
+		rain.Size = NumberSequence.new(0.15)
+		rain.Squash = NumberSequence.new(-2.5)
+		rain.Lifetime = NumberRange.new(0.6, 0.9)
+		rain.Speed = NumberRange.new(30, 40)
+		rain.Rate = if dark then 500 else 160
+		rain.EmissionDirection = Enum.NormalId.Bottom
+		rain.SpreadAngle = Vector2.new(4, 4)
+		rain.Parent = rainHolder
+		local disc = part({
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.2, radius * 2, radius * 2),
+			CFrame = CFrame.new(center + Vector3.new(0, 0.2, 0)) * CYLINDER_UP,
+			Color = Color3.fromRGB(120, 230, 170),
+			Transparency = 0.75,
+		})
+		task.delay(duration, function()
+			rain.Enabled = false
+			for _, puff in cloud do
+				fade(puff, 0.8)
+			end
+			fade(disc, 0.5)
+			Debris:AddItem(rainHolder, 1.2)
+		end)
+		return cloud
+	end
+
+	areaStyles.Cloud = function(data)
+		rainCloud(data, false)
+		Particles.burst(data.position + Vector3.new(0, 1, 0), "Heal", nil, 1.5)
+		Sounds.play("Water", data.position)
+	end
+
+	areaStyles.Storm = function(data)
+		rainCloud(data, true)
+		local duration = data.duration or 6
+		local center = data.position
+		-- Ambient lightning flashes inside the storm
+		task.spawn(function()
+			local started = os.clock()
+			while os.clock() - started < duration do
+				local angle = math.random() * math.pi * 2
+				local spot = center + Vector3.new(math.cos(angle), 0, math.sin(angle)) * math.random() * (data.radius or 30)
+				lightning(spot, Color3.fromRGB(150, 200, 255), 28)
+				if math.random() < 0.5 then
+					Sounds.play("Thunder", spot, 0.7)
+				end
+				task.wait(0.35 + math.random() * 0.4)
+			end
+		end)
+		-- Darken the screen a little for players inside the storm
+		local character = player.Character
+		local root = rootOf(character)
+		if root and (root.Position - center).Magnitude < (data.radius or 30) then
+			CameraShake.shake(0.5)
+		end
+		ring(center, Color3.fromRGB(90, 190, 255), data.radius or 30, 0.8, 0.6)
+		Sounds.play("Ultimate", center, 0.6)
+	end
+
+	buffKinds.Cleanse = function(data)
+		local root = rootOf(data.model)
+		if not root then
+			return
+		end
+		-- A splash of water that washes everything off
+		local splash = part({
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * 2,
+			CFrame = root.CFrame,
+			Color = Color3.fromRGB(120, 200, 255),
+			Material = Enum.Material.Glass,
+			Transparency = 0.2,
+		})
+		fade(splash, 0.45, { Size = Vector3.one * 9 })
+		Particles.burst(root.Position, "Heal", nil, 2)
+		Particles.burst(root.Position, "Stars", Color3.fromRGB(120, 200, 255), 1.2)
+		highlight(data.model, Color3.fromRGB(120, 200, 255), 0.8, 0.5)
+		Sounds.play("Water", root.Position, 1.2)
+	end
+
+	-------------------------------------------------------------------
+	-- Reem
+	-------------------------------------------------------------------
+
+	buffKinds.Immortal = function(data)
+		local model = data.model
+		local root = rootOf(model)
+		if not root then
+			return
+		end
+		local duration = data.duration or 3
+		local gold = Color3.fromRGB(255, 215, 110)
+		-- Golden guardian wings around the ally
+		local wings = {}
+		for i, side in { -1, 1 } do
+			wings[i] = { side = side, part = part({ Size = Vector3.new(4, 0.15, 2.2), Color = gold, Transparency = 0.3 }) }
+		end
+		follow(model, duration, function(r, elapsed)
+			local flap = math.sin(elapsed * 6) * 0.2
+			for _, wing in wings do
+				wing.part.CFrame = r.CFrame
+					* CFrame.new(wing.side * 2.2, 1.2, 0.8)
+					* CFrame.Angles(0, wing.side * math.rad(-25), wing.side * (math.rad(30) + flap))
+			end
+		end, function()
+			for _, wing in wings do
+				fade(wing.part, 0.4)
+			end
+		end)
+		highlight(model, gold, duration, 0.55)
+		Particles.attach(root, "Stars", gold, duration, 20)
+		Sounds.play("Magic", root.Position, 0.9)
+	end
+
+	handlers.Revive = function(data)
+		local position = data.position
+		local color = data.color or Color3.fromRGB(140, 255, 170)
+		if data.single then
+			-- A revived ally appears in a column of light
+			local column = part({
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(30, 4, 4),
+				CFrame = CFrame.new(position + Vector3.new(0, 13, 0)) * CYLINDER_UP,
+				Color = color,
+				Transparency = 0.3,
+			})
+			fade(column, 0.8, { Size = Vector3.new(30, 0.5, 0.5) })
+			Particles.burst(position, "Heal", nil, 2)
+			return
+		end
+		local radius = data.radius or 18
+		local pillar = part({
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(90, 6, 6),
+			CFrame = CFrame.new(position + Vector3.new(0, 42, 0)) * CYLINDER_UP,
+			Color = color,
+			Transparency = 0.25,
+		})
+		fade(pillar, 1.4, { Size = Vector3.new(90, 14, 14) })
+		ring(position - Vector3.new(0, 2.8, 0), color, radius, 0.8, 0.5)
+		ring(position - Vector3.new(0, 2.8, 0), WHITE, radius * 0.6, 0.6, 0.3)
+		-- Glowing butterflies rising
+		for i = 1, 14 do
+			local angle = math.random() * math.pi * 2
+			local start = position + Vector3.new(math.cos(angle), -2, math.sin(angle)) * math.random() * radius
+			local butterfly = part({
+				Size = Vector3.new(0.7, 0.05, 0.5),
+				CFrame = CFrame.new(start) * CFrame.Angles(0, angle, 0),
+				Color = if i % 2 == 0 then color else Color3.fromRGB(255, 230, 140),
+			})
+			fade(butterfly, 1.6 + math.random(), {
+				CFrame = CFrame.new(start + Vector3.new((math.random() - 0.5) * 6, 14 + math.random() * 8, (math.random() - 0.5) * 6))
+					* CFrame.Angles(math.random() * 2, angle + math.random() * 3, math.random() * 2),
+			})
+		end
+		Particles.burst(position, "Heal", nil, 3)
+		Particles.burst(position, "Stars", color, 2.5)
+		flash(position, color, 60, 1)
+		Sounds.play("Revive", position)
+		if (data.revived or 0) > 0 then
+			Sounds.play("Ultimate", position, 1.4)
+		end
+	end
+
+end
+
+return LegendaryEffects
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000045"><Properties><string name="Name">Particles</string><ProtectedString name="Source"><![CDATA[-- Particle helpers: one-shot bursts at a position, and emitters attached to a part.
 
 local Debris = game:GetService("Debris")
 local Workspace = game:GetService("Workspace")
@@ -9333,7 +10813,165 @@ function Particles.attach(part: BasePart, presetName: string, color: Color3?, du
 end
 
 return Particles
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000040"><Properties><string name="Name">WeaponAnimator</string><ProtectedString name="Source"><![CDATA[-- Procedural animations for weapons and abilities.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000046"><Properties><string name="Name">ScopeUI</string><ProtectedString name="Source"><![CDATA[-- Theeb's scope: dark ring around the view, fine crosshair, and a charge bar.
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local ScopeUI = {}
+
+local player = Players.LocalPlayer
+
+local gui
+local frame
+local chargeFill
+local chargeLabel
+local scopedSince = 0
+local chargeTime = 1.2
+local visible = false
+
+local function create(className: string, props)
+	local instance = Instance.new(className)
+	for key, value in props do
+		if key ~= "Parent" then
+			instance[key] = value
+		end
+	end
+	instance.Parent = props.Parent
+	return instance
+end
+
+function ScopeUI.start()
+	gui = create("ScreenGui", {
+		Name = "KafuScope",
+		IgnoreGuiInset = true,
+		ResetOnSpawn = false,
+		DisplayOrder = 3,
+		Enabled = false,
+		Parent = player:WaitForChild("PlayerGui"),
+	})
+	frame = create("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = gui })
+
+	-- Dark lens edge: a big ring made of a thick UIStroke around a circle
+	local lens = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.78, 0.78),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		BackgroundTransparency = 1,
+		Parent = frame,
+	})
+	create("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = lens })
+	create("UIStroke", { Thickness = 2000, Color = Color3.fromRGB(8, 8, 10), Transparency = 0.05, Parent = lens })
+	local rim = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Parent = lens,
+	})
+	create("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = rim })
+	create("UIStroke", { Thickness = 3, Color = Color3.fromRGB(140, 220, 120), Transparency = 0.3, Parent = rim })
+
+	-- Fine crosshair with a gap in the middle
+	local color = Color3.fromRGB(200, 255, 190)
+	for _, info in {
+		{ UDim2.new(0.5, 0, 0.5, -60), UDim2.fromOffset(2, 50) },
+		{ UDim2.new(0.5, 0, 0.5, 60), UDim2.fromOffset(2, 50) },
+		{ UDim2.new(0.5, -60, 0.5, 0), UDim2.fromOffset(50, 2) },
+		{ UDim2.new(0.5, 60, 0.5, 0), UDim2.fromOffset(50, 2) },
+	} do
+		create("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = info[1],
+			Size = info[2],
+			BackgroundColor3 = color,
+			BorderSizePixel = 0,
+			Parent = frame,
+		})
+	end
+	create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(4, 4),
+		BackgroundColor3 = Color3.fromRGB(255, 90, 90),
+		BorderSizePixel = 0,
+		Parent = frame,
+	})
+
+	-- Charge bar under the crosshair
+	local bar = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0.5, 100),
+		Size = UDim2.fromOffset(220, 8),
+		BackgroundColor3 = Color3.fromRGB(20, 20, 20),
+		BackgroundTransparency = 0.3,
+		BorderSizePixel = 0,
+		Parent = frame,
+	})
+	create("UICorner", { CornerRadius = UDim.new(1, 0), Parent = bar })
+	chargeFill = create("Frame", {
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = Color3.fromRGB(140, 220, 120),
+		BorderSizePixel = 0,
+		Parent = bar,
+	})
+	create("UICorner", { CornerRadius = UDim.new(1, 0), Parent = chargeFill })
+	chargeLabel = create("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0.5, 112),
+		Size = UDim2.fromOffset(220, 22),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextScaled = true,
+		TextColor3 = color,
+		Text = "",
+		Parent = frame,
+	})
+
+	RunService.RenderStepped:Connect(function()
+		if not visible then
+			return
+		end
+		local charge = math.clamp((os.clock() - scopedSince) / chargeTime, 0, 1)
+		chargeFill.Size = UDim2.fromScale(charge, 1)
+		if charge >= 1 then
+			chargeFill.BackgroundColor3 = Color3.fromRGB(255, 220, 90)
+			chargeLabel.Text = "جاهز! 150"
+		else
+			chargeFill.BackgroundColor3 = Color3.fromRGB(140, 220, 120)
+			chargeLabel.Text = string.format("%d", math.floor(75 + 75 * charge))
+		end
+	end)
+end
+
+-- Called when the scope opens/closes. charge = seconds to full charge.
+function ScopeUI.set(on: boolean, charge: number?)
+	visible = on
+	chargeTime = charge or chargeTime
+	scopedSince = os.clock()
+	if gui then
+		gui.Enabled = on
+	end
+	if frame and on then
+		frame.Position = UDim2.fromScale(0, 0.03)
+		TweenService:Create(frame, TweenInfo.new(0.15, Enum.EasingStyle.Quad), { Position = UDim2.fromScale(0, 0) }):Play()
+	end
+end
+
+-- After each shot the charge starts again (like on the server)
+function ScopeUI.resetCharge()
+	scopedSince = os.clock()
+end
+
+function ScopeUI.isScoped(): boolean
+	return visible
+end
+
+
+return ScopeUI
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000047"><Properties><string name="Name">WeaponAnimator</string><ProtectedString name="Source"><![CDATA[-- Procedural animations for weapons and abilities.
 --
 -- A Motor6D places Part1 at Part0 * C0 * Transform. Roblox's own animations
 -- write Transform; we offset C0 (and the weapon grip's C1) for a moment and
@@ -9511,6 +11149,58 @@ local STYLES = {
 			{ t = 1 },
 		},
 	},
+	PunchRight = {
+		duration = 0.26,
+		keys = {
+			{ t = 0, R = T(0, 0, 0.8) * A(rad(10), rad(-15), 0), W = A(0, rad(18), 0) },
+			{ t = 0.35, R = T(0, 0, -1.6) * A(rad(-5), rad(10), 0), W = A(rad(-6), rad(-22), 0) },
+			{ t = 1 },
+		},
+	},
+	PunchLeft = {
+		duration = 0.26,
+		keys = {
+			{ t = 0, L = A(rad(80), 0, 0) * T(0, 0, 0.8), W = A(0, rad(-18), 0) },
+			{ t = 0.35, L = A(rad(95), rad(-15), 0) * T(0, -1.4, 0), W = A(rad(-6), rad(22), 0) },
+			{ t = 1 },
+		},
+	},
+	Roar = {
+		duration = 0.9,
+		keys = {
+			{ t = 0, W = A(rad(10), 0, 0) },
+			{ t = 0.2, W = A(rad(-18), 0, 0), N = A(rad(18), 0, 0), L = A(rad(70), 0, rad(-60)), R = A(rad(30), 0, rad(50)) },
+			{ t = 0.8, W = A(rad(-18), 0, 0), N = A(rad(18), 0, 0), L = A(rad(70), 0, rad(-60)), R = A(rad(30), 0, rad(50)) },
+			{ t = 1 },
+		},
+	},
+	Release = {
+		duration = 0.35,
+		keys = {
+			{ t = 0, L = A(rad(90), rad(-35), 0) * T(0, 0.8, 0), R = A(rad(10), 0, 0) },
+			{ t = 0.25, L = A(rad(90), rad(-40), rad(20)) * T(0, 1.2, 0), R = A(rad(14), 0, 0) },
+			{ t = 1 },
+		},
+	},
+	StaffRaise = {
+		duration = 0.7,
+		keys = {
+			{ t = 0, R = A(rad(20), 0, 0) },
+			{ t = 0.3, R = A(rad(150), 0, 0), L = A(rad(150), 0, rad(-15)), W = A(rad(12), 0, 0), N = A(rad(15), 0, 0) },
+			{ t = 0.75, R = A(rad(150), 0, 0), L = A(rad(150), 0, rad(-15)), W = A(rad(12), 0, 0), N = A(rad(15), 0, 0) },
+			{ t = 1 },
+		},
+	},
+	Rage = {
+		duration = 1,
+		keys = {
+			{ t = 0, R = A(rad(60), rad(60), 0), L = A(rad(60), rad(-60), 0), W = A(rad(-10), 0, 0) },
+			{ t = 0.25, R = A(rad(40), rad(80), 0), L = A(rad(40), rad(-80), 0), W = A(rad(15), 0, 0), N = A(rad(25), 0, 0) },
+			{ t = 0.5, R = A(rad(130), 0, rad(30)), L = A(rad(150), 0, rad(-30)), W = A(rad(20), 0, 0), N = A(rad(30), 0, 0) },
+			{ t = 0.85, R = A(rad(130), 0, rad(30)), L = A(rad(150), 0, rad(-30)), W = A(rad(20), 0, 0), N = A(rad(30), 0, 0) },
+			{ t = 1 },
+		},
+	},
 	-- Spinning upper body (Hassad's ultimate); duration comes from the caller
 	Spin = {
 		duration = 3,
@@ -9525,6 +11215,23 @@ local POSES = {
 	Brace = { L = A(rad(90), rad(-35), 0), R = A(0, rad(20), 0), W = A(rad(-6), 0, 0) },
 	Aim = { R = A(rad(8), 0, 0), L = A(rad(90), rad(-40), 0), N = A(rad(-4), 0, 0) },
 	Channel = { R = A(rad(25), 0, 0), L = A(rad(70), rad(-25), 0) },
+	DrawBow = { L = A(rad(90), rad(-40), 0) * T(0, 1.2, 0), R = A(rad(12), 0, 0), N = A(0, rad(-10), 0) },
+}
+
+-- Styles that should not light up the weapon trail
+local NO_TRAIL = {
+	Recoil = true,
+	BigRecoil = true,
+	Release = true,
+	Point = true,
+	Place = true,
+	Cast = true,
+	Raise = true,
+	StaffRaise = true,
+	Roar = true,
+	Rage = true,
+	Lean = true,
+	Slide = true,
 }
 
 local controllers = {} -- [model] = controller
@@ -9734,7 +11441,7 @@ function WeaponAnimator.play(model: Model?, styleName: string?, color: Color3?, 
 		started = os.clock(),
 		duration = duration or style.duration,
 	}
-	if style.keys and (styleName ~= "Recoil" and styleName ~= "BigRecoil") then
+	if style.keys and not NO_TRAIL[styleName] then
 		WeaponAnimator.trail(model, color, (duration or style.duration) * 0.75)
 	end
 end
@@ -9773,6 +11480,6 @@ WeaponAnimator.Poses = POSES
 
 
 return WeaponAnimator
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterCharacterScripts" referent="RBX000044"><Properties><string name="Name">StarterCharacterScripts</string></Properties><Item class="Script" referent="RBX000043"><Properties><string name="Name">Health</string><ProtectedString name="Source"><![CDATA[-- Replaces Roblox's default "Health" script so characters do NOT regenerate
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterCharacterScripts" referent="RBX000051"><Properties><string name="Name">StarterCharacterScripts</string></Properties><Item class="Script" referent="RBX000050"><Properties><string name="Name">Health</string><ProtectedString name="Source"><![CDATA[-- Replaces Roblox's default "Health" script so characters do NOT regenerate
 -- health on their own. In KAFU, healing comes only from supports and health packs.
-]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX000046"><Properties><string name="Name">Players</string><bool name="CharacterAutoLoads">false</bool></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX000053"><Properties><string name="Name">Players</string><bool name="CharacterAutoLoads">false</bool></Properties></Item></roblox>

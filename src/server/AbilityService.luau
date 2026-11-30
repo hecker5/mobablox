@@ -390,7 +390,66 @@ local function newPart(props)
 	return part
 end
 
+-- Dome (Dirgham) and rock wall (Sakhr): barriers that stand in the world for a while
+local function createBarrierDeployable(ctx, def, ground: Vector3)
+	local deployable = { alive = true }
+	local barrier
+	if def.kind == "Dome" then
+		barrier = Barriers.createStatic({
+			team = ctx.team,
+			cframe = CFrame.new(ground),
+			size = Vector3.one * def.radius * 2,
+			shape = "Ball",
+			color = teamColor(ctx.team),
+			health = def.health,
+			onBreak = function()
+				deployable.alive = false
+			end,
+		})
+		CombatService.effect("DomeUp", {
+			part = barrier.part,
+			position = ground,
+			radius = def.radius,
+			duration = def.lifetime,
+			color = teamColor(ctx.team),
+		})
+	else
+		local flat = Vector3.new(ctx.dir.X, 0, ctx.dir.Z)
+		flat = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
+		local size = def.size or Vector3.new(14, 8, 2.5)
+		local cframe = CFrame.lookAt(ground, ground + flat) * CFrame.new(0, size.Y / 2 - 0.5, 0)
+		barrier = Barriers.createStatic({
+			team = ctx.team,
+			cframe = cframe,
+			size = size,
+			shape = "Block",
+			color = Color3.fromRGB(150, 104, 72),
+			material = Enum.Material.Slate,
+			health = def.health,
+			collide = true,
+			onBreak = function()
+				deployable.alive = false
+				CombatService.effect("Erupt", { position = ground, radius = size.X / 2, color = ctx.hero.color })
+			end,
+		})
+		CombatService.effect("WallUp", { part = barrier.part, position = ground, size = size, color = ctx.hero.color })
+	end
+	function deployable.destroy()
+		deployable.alive = false
+		Barriers.remove(barrier)
+	end
+	task.delay(def.lifetime, function()
+		if deployable.alive then
+			deployable.destroy()
+		end
+	end)
+	return deployable
+end
+
 local function createDeployable(ctx, def, ground: Vector3)
+	if def.kind == "Dome" or def.kind == "Wall" then
+		return createBarrierDeployable(ctx, def, ground)
+	end
 	local model = Instance.new("Model")
 	model.Name = def.kind
 	local color = ctx.hero.color
@@ -505,6 +564,12 @@ end
 
 local handlers = {}
 local holdHandlers = {}
+local startRage -- defined below (used by Buff)
+local reviveHandler = nil -- set by HeroService: (player, team, position) -> number revived
+
+function AbilityService.setReviveHandler(callback)
+	reviveHandler = callback
+end
 
 local COMBO_STYLES = { "SlashRight", "SlashLeft", "Stab" }
 -- These types send their animation inside their own effect (Swing / Tracer / Launch)
@@ -555,6 +620,9 @@ handlers.Melee = function(ctx, def)
 			mult *= state.empoweredMult or 2
 			crit = true
 		end
+		if t < (state.rageUntil or 0) then
+			mult *= state.rageMult or 1.3
+		end
 		total += CombatService.damage(ctx.player, target, damage * mult, { ability = def.arabic, crit = crit })
 		if targetRoot then
 			table.insert(hits, targetRoot.Position)
@@ -575,6 +643,15 @@ handlers.Melee = function(ctx, def)
 	if def.lifesteal and total > 0 then
 		CombatService.heal(ctx.player, ctx.char, total * def.lifesteal, { noCredit = true })
 	end
+	if t < (state.rageUntil or 0) then
+		-- Raging hammer blows send a shockwave forward
+		local impact = ctx.root.Position + Vector3.new(ctx.dir.X, 0, ctx.dir.Z).Unit * 5
+		for _, enemy in CombatService.enemiesInRadius(ctx.team, impact, 9) do
+			CombatService.damage(ctx.player, enemy, 30, { ability = def.arabic })
+			StatusService.knockbackFrom(enemy, impact, 35, 18)
+		end
+		CombatService.effect("Shockwave", { position = impact - Vector3.new(0, 2.6, 0), radius = 9, color = ctx.hero.color })
+	end
 	if #hits > 0 then
 		-- Bonuses are spent once they land
 		if empowered then
@@ -589,6 +666,8 @@ handlers.Melee = function(ctx, def)
 	local style = def.swing or "SlashRight"
 	if style == "Combo" then
 		style = COMBO_STYLES[state.combo] or "SlashRight"
+	elseif style == "Punches" then
+		style = if state.combo % 2 == 1 then "PunchRight" else "PunchLeft"
 	end
 	CombatService.effect("Swing", {
 		model = ctx.char,
@@ -675,8 +754,17 @@ handlers.Projectile = function(ctx, def)
 	if def.fromOrb and ctx.state.orb then
 		origin = ctx.state.orb.Position
 	end
-	local direction = directionFrom(ctx, origin, def.range)
-	local launchSounds = { Rocket = "Rocket", Spear = "Throw", Scythe = "Throw", Wave = "Heavy", Star = "Magic", Bolt = "Magic" }
+	local baseDirection = directionFrom(ctx, origin, def.range)
+	local launchSounds = {
+		Rocket = "Rocket",
+		Spear = "Throw",
+		Scythe = "Throw",
+		Wave = "Heavy",
+		Star = "Magic",
+		Bolt = "Magic",
+		Arrow = "Bow",
+		Water = "Water",
+	}
 	CombatService.effect("Launch", {
 		position = origin,
 		color = ctx.hero.color,
@@ -684,41 +772,76 @@ handlers.Projectile = function(ctx, def)
 		model = ctx.char,
 		anim = def.anim,
 	})
-	Projectiles.fire({
-		owner = ctx.player,
-		team = ctx.team,
-		origin = origin,
-		direction = direction,
-		speed = def.speed,
-		range = def.range,
-		hitRadius = def.hitRadius,
-		visual = def.visual,
-		color = ctx.hero.color,
-		pierce = def.pierce,
-		damage = def.damage,
-		chainOwner = if def.chain then ctx.char else nil,
-		explodeAtEnd = def.splashRadius ~= nil,
-		ignore = { ctx.char },
-		onHitUnit = function(model, position)
-			applyHitEffects(ctx, def, model, position, direction)
-		end,
-		onImpact = function(position, directModel)
-			if def.splashRadius then
-				for _, enemy in CombatService.enemiesInRadius(ctx.team, position, def.splashRadius) do
-					if enemy ~= directModel then
-						CombatService.damage(ctx.player, enemy, def.splashDamage or 0, { ability = def.arabic })
-					end
+	local count = def.count or 1
+	for index = 1, count do
+		local direction = baseDirection
+		if count > 1 then
+			-- Fan the shots out sideways
+			local spread = math.rad(def.spreadDeg or 8)
+			local offset = (index - (count + 1) / 2) / ((count - 1) / 2) * spread
+			direction = CFrame.fromAxisAngle(Vector3.yAxis, offset):VectorToWorldSpace(baseDirection)
+		end
+		Projectiles.fire({
+			owner = ctx.player,
+			team = ctx.team,
+			origin = origin,
+			direction = direction,
+			hitAllies = def.healAllies ~= nil,
+			onHitAlly = if def.healAllies
+				then function(model, position)
+					CombatService.heal(ctx.player, model, def.healAllies)
+					CombatService.effect("HealHit", { position = position, color = ctx.hero.color })
 				end
-				CombatService.effect("Explosion", { position = position, radius = def.splashRadius, color = ctx.hero.color })
-			end
-		end,
-	})
+				else nil,
+			speed = def.speed,
+			range = def.range,
+			hitRadius = def.hitRadius,
+			visual = def.visual,
+			color = ctx.hero.color,
+			pierce = def.pierce,
+			damage = def.damage,
+			chainOwner = if def.chain then ctx.char else nil,
+			explodeAtEnd = def.splashRadius ~= nil,
+			ignore = { ctx.char },
+			onHitUnit = function(model, position)
+				applyHitEffects(ctx, def, model, position, direction)
+			end,
+			onImpact = function(position, directModel)
+				if def.splashRadius then
+					for _, enemy in CombatService.enemiesInRadius(ctx.team, position, def.splashRadius) do
+						if enemy ~= directModel then
+							CombatService.damage(ctx.player, enemy, def.splashDamage or 0, { ability = def.arabic })
+						end
+					end
+					CombatService.effect("Explosion", { position = position, radius = def.splashRadius, color = ctx.hero.color })
+				end
+			end,
+		})
+	end
 	return true
 end
 
 handlers.Dash = function(ctx, def)
 	if def.invulnerable then
 		StatusService.invulnerable(ctx.char, def.duration + 0.05)
+	end
+	if def.selfHeal then
+		CombatService.heal(ctx.player, ctx.char, def.selfHeal, { noCredit = true })
+	end
+	if def.endBurst then
+		-- Rocks burst out of the ground where the dash ends (Sakhr)
+		local state, life = ctx.state, ctx.state.lifeId
+		task.delay(def.duration + 0.05, function()
+			if state.lifeId ~= life or not CombatService.isAlive(ctx.char) then
+				return
+			end
+			local position = ctx.root.Position
+			for _, enemy in CombatService.enemiesInRadius(ctx.team, position, def.endBurst.radius) do
+				CombatService.damage(ctx.player, enemy, def.endBurst.damage or 0, { ability = def.arabic })
+				StatusService.stun(enemy, def.endBurst.stun or 0.8)
+			end
+			CombatService.effect("Erupt", { position = position - Vector3.new(0, 2.6, 0), radius = def.endBurst.radius, color = ctx.hero.color })
+		end)
 	end
 	if def.damage or def.knockback or def.stun then
 		local state, life = ctx.state, ctx.state.lifeId
@@ -762,6 +885,9 @@ end
 
 handlers.Leap = function(ctx, def)
 	local state, life = ctx.state, ctx.state.lifeId
+	if not def.damage then
+		CombatService.effect("Dash", { model = ctx.char, duration = 0.4, color = ctx.hero.color })
+	end
 	task.spawn(function()
 		task.wait(0.3)
 		local start = now()
@@ -774,12 +900,18 @@ handlers.Leap = function(ctx, def)
 		if state.lifeId ~= life or not CombatService.isAlive(ctx.char) then
 			return
 		end
+		if not def.damage then
+			return
+		end
 		local position = ctx.root.Position
 		CombatService.effect("Anim", { model = ctx.char, style = "Slam" })
 		for _, enemy in CombatService.enemiesInRadius(ctx.team, position, def.radius) do
 			CombatService.damage(ctx.player, enemy, def.damage, { ability = def.arabic })
 			if def.slow then
 				StatusService.slow(enemy, def.slow.mult, def.slow.duration)
+			end
+			if def.stun then
+				StatusService.stun(enemy, def.stun)
 			end
 			StatusService.knockbackFrom(enemy, position, 30, 25)
 		end
@@ -863,6 +995,17 @@ handlers.AreaEffect = function(ctx, def)
 				stunned[enemy] = true
 				StatusService.stun(enemy, def.stun)
 			end
+			if def.slow then
+				StatusService.slow(enemy, def.slow, tick + 0.25)
+			end
+			if def.strikes and math.random() < def.strikes.chance then
+				-- Lightning from the storm
+				CombatService.damage(ctx.player, enemy, def.strikes.damage, { ability = def.arabic })
+				local enemyRoot = CombatService.getRoot(enemy)
+				if enemyRoot then
+					CombatService.effect("Strike", { position = enemyRoot.Position, color = ctx.hero.color })
+				end
+			end
 		end
 		if def.healPerTick or def.damageReduction then
 			for _, ally in CombatService.alliesInRadius(ctx.team, center, def.radius) do
@@ -905,7 +1048,7 @@ end
 
 handlers.Deployable = function(ctx, def, slot)
 	local state = ctx.state
-	local point = aimPoint(ctx, def.maxRange)
+	local point = if def.at == "self" then ctx.root.Position else aimPoint(ctx, def.maxRange)
 	local ground = groundBelow(point + Vector3.new(0, 2, 0), ctx)
 	if not ground then
 		return false
@@ -925,6 +1068,30 @@ handlers.Deployable = function(ctx, def, slot)
 	return true
 end
 
+-- Dirgham's ultimate: grows bigger, takes less damage, hits harder
+startRage = function(ctx, def)
+	local state, life, character = ctx.state, ctx.state.lifeId, ctx.char
+	state.rageUntil = now() + def.duration
+	state.rageMult = def.damageMult or 1.3
+	character:SetAttribute("RageUntil", state.rageUntil)
+	StatusService.damageReduction(character, def.value or 0.5, def.duration)
+	StatusService.setSpeedMod(character, "Rage", def.speedMult or 1.15)
+	pcall(function()
+		character:ScaleTo(def.scale or 1.35)
+	end)
+	CombatService.effect("Rage", { model = character, duration = def.duration, color = ctx.hero.color })
+	task.delay(def.duration, function()
+		if state.lifeId ~= life or not character.Parent then
+			return
+		end
+		state.rageUntil = 0
+		StatusService.setSpeedMod(character, "Rage", nil)
+		pcall(function()
+			character:ScaleTo(1)
+		end)
+	end)
+end
+
 handlers.Buff = function(ctx, def)
 	local targets = {}
 	if def.target == "self" then
@@ -939,6 +1106,10 @@ handlers.Buff = function(ctx, def)
 		targets = CombatService.enemiesOf(ctx.team)
 	elseif def.target == "allAllies" then
 		targets = CombatService.alliesOf(ctx.team)
+	elseif def.target == "allyCrosshair" then
+		-- The ally you aim at, or yourself if nobody is there
+		local ally = CombatService.findInCrosshair(ctx.team, ctx.head.Position, ctx.dir, def.range or 40, true, 12, ctx.char)
+		targets = { ally or ctx.char }
 	end
 
 	for _, target in targets do
@@ -962,6 +1133,16 @@ handlers.Buff = function(ctx, def)
 			StatusService.reveal(target, def.duration)
 		elseif effect == "HealOverTime" then
 			StatusService.addHealOverTime(ctx.player, target, def.value, def.duration)
+		elseif effect == "Cleanse" then
+			StatusService.cleanse(target)
+			CombatService.heal(ctx.player, target, def.value or 0)
+		elseif effect == "Immortal" then
+			StatusService.immortal(target, def.duration)
+		elseif effect == "Rage" then
+			startRage(ctx, def)
+		end
+		if def.ccImmune then
+			StatusService.ccImmune(target, def.duration)
 		end
 		if effect ~= "Reveal" and effect ~= "Mark" then
 			CombatService.effect("Buff", { model = target, color = ctx.hero.color, duration = def.duration, kind = effect })
@@ -970,6 +1151,47 @@ handlers.Buff = function(ctx, def)
 	if def.effect == "Reveal" then
 		CombatService.effect("Reveal", { team = ctx.team, duration = def.duration })
 	end
+	return true
+end
+
+handlers.Roar = function(ctx, def)
+	for _, enemy in CombatService.enemiesInCone(ctx.team, ctx.head.Position, ctx.dir, def.range, def.arc, { ctx.char }) do
+		if def.slow then
+			StatusService.slow(enemy, def.slow.mult, def.slow.duration)
+		end
+		if def.mark then
+			StatusService.mark(enemy, def.mark.value, def.mark.duration)
+		end
+	end
+	if def.allyShield then
+		for _, ally in CombatService.alliesInRadius(ctx.team, ctx.root.Position, def.allyRadius or 15) do
+			StatusService.overshield(ally, def.allyShield, def.shieldDuration or 5)
+			CombatService.effect("Buff", { model = ally, color = ctx.hero.color, duration = def.shieldDuration or 5, kind = "Overshield" })
+		end
+	end
+	CombatService.effect("Roar", {
+		model = ctx.char,
+		origin = ctx.head.Position,
+		direction = ctx.dir,
+		range = def.range,
+		arc = def.arc,
+		color = ctx.hero.color,
+	})
+	return true
+end
+
+handlers.Revive = function(ctx, def)
+	local revived = if reviveHandler then reviveHandler(ctx.player, ctx.team, ctx.root.Position) else 0
+	for _, ally in CombatService.alliesInRadius(ctx.team, ctx.root.Position, def.radius) do
+		CombatService.heal(ctx.player, ally, def.heal)
+	end
+	CombatService.effect("Revive", {
+		model = ctx.char,
+		position = ctx.root.Position,
+		radius = def.radius,
+		color = ctx.hero.color,
+		revived = revived,
+	})
 	return true
 end
 

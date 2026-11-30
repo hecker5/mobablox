@@ -9,6 +9,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -20,6 +21,7 @@ local Sounds = require(Shared.Sounds)
 local CameraShake = require(script.Parent.CameraShake)
 local ClientState = require(script.Parent.ClientState)
 local Particles = require(script.Parent.Particles)
+local ScopeUI = require(script.Parent.ScopeUI)
 
 local InputController = {}
 
@@ -40,7 +42,8 @@ local MOUSE_SLOTS = {
 
 local DEFAULT_FOV = 70
 local SHOULDER_OFFSET = Vector3.new(2.2, 1.3, 0)
-local SCOPED_OFFSET = Vector3.new(1.1, 1.3, 0)
+local SCOPED_OFFSET = Vector3.zero -- first person while scoped
+local SCOPE_SENSITIVITY = 0.45
 local SLIDE_OFFSET = Vector3.new(2.2, -0.2, 0)
 
 local slideUntil = 0
@@ -192,8 +195,10 @@ end
 
 movement.Leap = function(def, humanoid, root)
 	humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+	-- Reem leaps backward to escape
+	local direction = if def.backward then -flatCameraLook() else flatCameraLook()
 	task.defer(function()
-		root.AssemblyLinearVelocity = flatCameraLook() * def.forward + Vector3.new(0, def.up, 0)
+		root.AssemblyLinearVelocity = direction * def.forward + Vector3.new(0, def.up, 0)
 	end)
 	fovKick = math.max(fovKick, 8)
 end
@@ -240,9 +245,35 @@ local function canAct(): boolean
 	return not isStunned(character)
 end
 
+local fovTween
+local normalZoom = nil -- { min, max } camera zoom before scoping
+
+-- Smooth zoom in/out for Theeb's scope: first person, slower mouse, scope overlay.
 local function setScoped(value: boolean, def)
+	if scoped == value then
+		return
+	end
 	scoped = value
-	Workspace.CurrentCamera.FieldOfView = if value and def then def.fov or 30 else DEFAULT_FOV
+	local camera = Workspace.CurrentCamera
+	if fovTween then
+		fovTween:Cancel()
+	end
+	local goal = if value then (def and def.fov or 30) else DEFAULT_FOV
+	fovTween = TweenService:Create(camera, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = goal })
+	fovTween:Play()
+	UserInputService.MouseDeltaSensitivity = if value then SCOPE_SENSITIVITY else 1
+	if value then
+		normalZoom = { player.CameraMinZoomDistance, player.CameraMaxZoomDistance }
+		player.CameraMinZoomDistance = 0.5
+		player.CameraMaxZoomDistance = 0.5
+	elseif normalZoom then
+		player.CameraMaxZoomDistance = normalZoom[2]
+		player.CameraMinZoomDistance = normalZoom[1]
+		normalZoom = nil
+	end
+	local primary = ClientState.ability("Primary")
+	local chargeTime = primary and primary.scopeScaling and primary.scopeScaling.chargeTime
+	ScopeUI.set(value, chargeTime)
 end
 
 local function tryUse(slot: string, def): boolean
@@ -265,6 +296,9 @@ local function tryUse(slot: string, def): boolean
 	send(slot, "begin")
 	if slot ~= "Ultimate" then
 		ClientState.predictUse(slot, def)
+	end
+	if def.scopeScaling and scoped then
+		ScopeUI.resetCharge()
 	end
 	local move = movement[def.type]
 	if move then
@@ -451,7 +485,7 @@ function InputController.start(options)
 		local offset = if scoped then SCOPED_OFFSET elseif os.clock() < slideUntil then SLIDE_OFFSET else SHOULDER_OFFSET
 		humanoid.CameraOffset = humanoid.CameraOffset:Lerp(offset, 0.25)
 		-- Dash field-of-view kick that fades out
-		if not scoped then
+		if not scoped and (not fovTween or fovTween.PlaybackState ~= Enum.PlaybackState.Playing) then
 			Workspace.CurrentCamera.FieldOfView = DEFAULT_FOV + fovKick
 		end
 		fovKick *= 0.88

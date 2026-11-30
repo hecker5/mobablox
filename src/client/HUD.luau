@@ -14,6 +14,7 @@ local Remotes = require(Shared.Remotes)
 local Sounds = require(Shared.Sounds)
 
 local ClientState = require(script.Parent.ClientState)
+local ScopeUI = require(script.Parent.ScopeUI)
 
 local HUD = {}
 
@@ -602,7 +603,7 @@ local function updatePlayer(t: number)
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local alive = humanoid ~= nil and humanoid.Health > 0
 
-	refs.crosshair.Visible = alive and hero ~= nil
+	refs.crosshair.Visible = alive and hero ~= nil and not ScopeUI.isScoped()
 
 	if hero then
 		local role = Heroes.RoleNames[hero.role] or ""

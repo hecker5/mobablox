@@ -93,8 +93,44 @@ function Barriers.create(opts)
 	return barrier
 end
 
+-- A barrier that stands in the world on its own (Dirgham's dome, Sakhr's rock wall).
+-- opts = { team, cframe, size, shape ("Ball" | "Block"), color, material, health,
+--          collide (blocks movement), onBreak }
+function Barriers.createStatic(opts)
+	local part = Instance.new("Part")
+	part.Name = "StaticBarrier"
+	part.Anchored = true
+	part.Shape = if opts.shape == "Ball" then Enum.PartType.Ball else Enum.PartType.Block
+	part.Size = opts.size
+	part.CFrame = opts.cframe
+	part.Color = opts.color
+	part.Material = opts.material or Enum.Material.ForceField
+	part.Transparency = opts.transparency or 0
+	part.CanCollide = opts.collide == true
+	part.CanTouch = false
+	part.CanQuery = true
+	part.CastShadow = opts.collide == true
+	part:SetAttribute("Health", opts.health)
+	part:SetAttribute("MaxHealth", opts.health)
+	part:SetAttribute("Static", true)
+	part.Parent = Barriers.folderFor(opts.team)
+
+	local barrier = {
+		part = part,
+		health = opts.health,
+		maxHealth = opts.health,
+		team = opts.team,
+		onBreak = opts.onBreak,
+	}
+	byPart[part] = barrier
+	return barrier
+end
+
 function Barriers.remove(barrier)
 	if not barrier then
+		return
+	end
+	if not byPart[barrier.part] then
 		return
 	end
 	byPart[barrier.part] = nil

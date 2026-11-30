@@ -37,7 +37,7 @@ return {
 			regen = 150,
 			regenDelay = 2,
 			breakCooldown = 5,
-			size = Vector3.new(9, 8, 0.6),
+			size = Vector3.new(10.5, 9.5, 0.6),
 			distance = 3.5,
 			speedMult = 0.75,
 		},

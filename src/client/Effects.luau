@@ -15,7 +15,9 @@ local Remotes = require(Shared.Remotes)
 local Sounds = require(Shared.Sounds)
 
 local CameraShake = require(script.Parent.CameraShake)
+local LegendaryEffects = require(script.Parent.LegendaryEffects)
 local Particles = require(script.Parent.Particles)
+local ScopeUI = require(script.Parent.ScopeUI)
 local WeaponAnimator = require(script.Parent.WeaponAnimator)
 
 local Effects = {}
@@ -29,6 +31,8 @@ folder.Parent = Workspace
 local CYLINDER_UP = CFrame.Angles(0, 0, math.rad(90))
 local WHITE = Color3.new(1, 1, 1)
 local overlay -- full-screen color flash (created in Effects.start)
+local areaStyles = {} -- extra Area visuals registered by LegendaryEffects
+local buffKinds = {} -- extra Buff visuals registered by LegendaryEffects
 
 ---------------------------------------------------------------------------
 -- Helpers
@@ -421,7 +425,8 @@ handlers.Tracer = function(data)
 		WeaponAnimator.play(data.model, data.anim)
 	end
 	if data.model == player.Character and width > 0.2 then
-		CameraShake.shake(0.6)
+		-- Lighter kick while scoped so you can follow up
+		CameraShake.shake(if ScopeUI.isScoped() then 0.2 else 0.6)
 	end
 end
 
@@ -646,6 +651,10 @@ end
 
 handlers.Area = function(data)
 	local style = data.style
+	if style and areaStyles[style] then
+		areaStyles[style](data)
+		return
+	end
 	if style == "Shockwave" then
 		quake(data)
 		return
@@ -839,6 +848,10 @@ end
 ---------------------------------------------------------------------------
 
 handlers.Buff = function(data)
+	if data.kind and buffKinds[data.kind] then
+		buffKinds[data.kind](data)
+		return
+	end
 	local model = data.model
 	local duration = math.min(data.duration or 1, 8)
 	local root = rootOf(model)
@@ -1170,6 +1183,18 @@ end
 
 function Effects.start()
 	CameraShake.start()
+	LegendaryEffects.register(handlers, areaStyles, buffKinds, {
+		part = part,
+		fade = fade,
+		ring = ring,
+		flash = flash,
+		follow = follow,
+		highlight = highlight,
+		rootOf = rootOf,
+		Particles = Particles,
+		Sounds = Sounds,
+		CameraShake = CameraShake,
+	})
 
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "KafuScreenFx"

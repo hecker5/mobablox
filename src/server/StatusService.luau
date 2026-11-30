@@ -90,6 +90,9 @@ function StatusService.clear(model: Model)
 		"DRUntil",
 		"OvershieldUntil",
 		"InvulnerableUntil",
+		"CCImmuneUntil",
+		"ImmortalUntil",
+		"RageUntil",
 	} do
 		model:SetAttribute(attribute, nil)
 	end
@@ -101,8 +104,12 @@ function StatusService.clear(model: Model)
 	end
 end
 
+local function immuneToCC(model: Model): boolean
+	return isActive(model, "InvulnerableUntil") or isActive(model, "CCImmuneUntil")
+end
+
 function StatusService.stun(model: Model, duration: number)
-	if isActive(model, "InvulnerableUntil") then
+	if immuneToCC(model) then
 		return
 	end
 	extendUntil(model, "StunnedUntil", duration)
@@ -112,6 +119,9 @@ function StatusService.stun(model: Model, duration: number)
 end
 
 function StatusService.slow(model: Model, mult: number, duration: number)
+	if immuneToCC(model) then
+		return
+	end
 	model:SetAttribute("SlowMult", mult)
 	extendUntil(model, "SlowUntil", duration)
 	StatusService.recompute(model)
@@ -141,6 +151,22 @@ function StatusService.overshield(model: Model, amount: number, duration: number
 	model:SetAttribute("OvershieldUntil", now() + duration)
 end
 
+function StatusService.ccImmune(model: Model, duration: number)
+	extendUntil(model, "CCImmuneUntil", duration)
+end
+
+function StatusService.immortal(model: Model, duration: number)
+	extendUntil(model, "ImmortalUntil", duration)
+end
+
+-- Removes stun, slow and mark (Ghaith's cleanse)
+function StatusService.cleanse(model: Model)
+	model:SetAttribute("StunnedUntil", nil)
+	model:SetAttribute("SlowUntil", nil)
+	model:SetAttribute("MarkedUntil", nil)
+	StatusService.recompute(model)
+end
+
 function StatusService.invulnerable(model: Model, duration: number)
 	extendUntil(model, "InvulnerableUntil", duration)
 end
@@ -148,7 +174,7 @@ end
 -- Applies a velocity to a unit. Player characters are simulated by their own
 -- client, so the client is asked to apply it.
 function StatusService.impulse(model: Model, velocity: Vector3)
-	if isActive(model, "InvulnerableUntil") then
+	if immuneToCC(model) then
 		return
 	end
 	local player = Players:GetPlayerFromCharacter(model)

@@ -220,6 +220,18 @@ local function applyHero(player: Player, character: Model)
 	player:SetAttribute("RespawnAt", 0)
 	AbilityService.onSpawn(state)
 
+	-- Revived by Reem: appear next to her instead of in the spawn room
+	if state.spawnAt then
+		local position = state.spawnAt
+		state.spawnAt = nil
+		task.defer(function()
+			if character.Parent then
+				character:PivotTo(CFrame.new(position + Vector3.new(0, 3, 0)))
+				CombatService.effect("Revive", { model = character, position = position, radius = 4, color = Color3.fromRGB(140, 255, 170), single = true })
+			end
+		end)
+	end
+
 	local life = state.lifeId
 	humanoid.Died:Connect(function()
 		if state.lifeId == life then
@@ -251,6 +263,21 @@ function HeroService.onDeath(player: Player, lifeId: number)
 			HeroService.spawn(player)
 		end
 	end)
+end
+
+-- Brings back every dead teammate next to a position (Reem's ultimate). Returns how many.
+function HeroService.revive(team: string?, position: Vector3): number
+	local count = 0
+	for _, player in Players:GetPlayers() do
+		local state = PlayerState.get(player)
+		if state and state.hero and CombatService.teamOfPlayer(player) == team and not CombatService.isAlive(player.Character) then
+			count += 1
+			local angle = count * 1.3
+			state.spawnAt = position + Vector3.new(math.cos(angle) * 4, 0, math.sin(angle) * 4)
+			HeroService.spawn(player)
+		end
+	end
+	return count
 end
 
 function HeroService.respawnAll()
@@ -341,6 +368,9 @@ function HeroService.start()
 	end)
 
 	PickHero.OnServerEvent:Connect(onPickHero)
+	AbilityService.setReviveHandler(function(_, team, position)
+		return HeroService.revive(team, position)
+	end)
 end
 
 return HeroService

@@ -1,12 +1,14 @@
 -- KAFU client entry point.
 
 local AbilityInfoUI = require(script.AbilityInfoUI)
+local BarrierView = require(script.BarrierView)
 local ClientState = require(script.ClientState)
 local Effects = require(script.Effects)
 local HeroSelectUI = require(script.HeroSelectUI)
 local HUD = require(script.HUD)
 local InputController = require(script.InputController)
 local KillFeed = require(script.KillFeed)
+local ScopeUI = require(script.ScopeUI)
 
 ClientState.start()
 Effects.start()
@@ -14,6 +16,8 @@ HUD.start()
 KillFeed.start()
 HeroSelectUI.start()
 AbilityInfoUI.start()
+ScopeUI.start()
+BarrierView.start()
 
 InputController.start({
 	isMenuOpen = HeroSelectUI.isOpen,

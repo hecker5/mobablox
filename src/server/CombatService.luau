@@ -415,6 +415,11 @@ function CombatService.damage(attacker: Player?, target: Model, amount: number, 
 	end
 
 	local newHealth, newOvershield, lost, absorbed = Combat.computeDamage(humanoid.Health, overshield, amount, mods)
+	-- Reem's guardian arrow: health cannot drop below 1
+	if newHealth < 1 and active("ImmortalUntil") then
+		lost = math.max(0, humanoid.Health - 1)
+		newHealth = math.min(humanoid.Health, 1)
+	end
 	local dealt = lost + absorbed
 	if dealt <= 0 then
 		return 0

@@ -29,6 +29,12 @@ Sounds.List = {
 	Kill = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.7, pitch = 0.7 },
 	Kafu = { id = "rbxasset://sounds/victory.wav", volume = 0.5, pitch = 1.5 },
 	Land = { id = "rbxasset://sounds/swoosh.wav", volume = 0.35, pitch = 0.6 },
+	Bow = { id = "rbxasset://sounds/swoosh.wav", volume = 0.55, pitch = 1.8 },
+	Water = { id = "rbxasset://sounds/swoosh.wav", volume = 0.45, pitch = 0.9 },
+	Roar = { id = "rbxasset://sounds/Rocket whoosh 01.wav", volume = 1, pitch = 0.45 },
+	Rock = { id = "rbxasset://sounds/collide.wav", volume = 0.9, pitch = 0.55 },
+	Thunder = { id = "rbxasset://sounds/collide.wav", volume = 0.8, pitch = 1.6 },
+	Revive = { id = "rbxasset://sounds/victory.wav", volume = 0.6, pitch = 0.8 },
 }
 
 -- Plays a sound. With a position it is 3D (heard from that spot), otherwise 2D.

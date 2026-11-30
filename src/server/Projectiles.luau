@@ -18,6 +18,8 @@ local VISUALS = {
 	Star = { size = Vector3.new(0.8, 0.8, 0.8), shape = Enum.PartType.Ball },
 	Bolt = { size = Vector3.new(1.2, 1.2, 1.2), shape = Enum.PartType.Ball },
 	Wave = { size = Vector3.new(10, 6, 1), shape = Enum.PartType.Block },
+	Arrow = { size = Vector3.new(0.25, 0.25, 3), shape = Enum.PartType.Block },
+	Water = { size = Vector3.new(1.3, 1.3, 1.3), shape = Enum.PartType.Ball },
 }
 
 local function makeVisual(visualName: string?, color: Color3, cframe: CFrame)
@@ -110,7 +112,7 @@ function Projectiles.fire(opts)
 		spin = spin,
 		angle = 0,
 		hitModels = {},
-		ignore = CombatService.ignoreList(opts.team, opts.ignore, false),
+		ignore = CombatService.ignoreList(opts.team, opts.ignore, opts.hitAllies == true),
 	}
 	table.insert(active, projectile)
 	return projectile
@@ -151,6 +153,8 @@ local function step(projectile, index, dt): boolean
 			projectile.hitModels[hit.model] = true
 			if CombatService.isEnemy(opts.team, hit.model) and opts.onHitUnit then
 				task.spawn(opts.onHitUnit, hit.model, hit.position)
+			elseif opts.onHitAlly and CombatService.isAlly(opts.team, hit.model) then
+				task.spawn(opts.onHitAlly, hit.model, hit.position)
 			end
 			if not opts.pierce then
 				finish(projectile, index, hit.position, hit.model)

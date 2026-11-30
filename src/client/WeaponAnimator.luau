@@ -176,6 +176,58 @@ local STYLES = {
 			{ t = 1 },
 		},
 	},
+	PunchRight = {
+		duration = 0.26,
+		keys = {
+			{ t = 0, R = T(0, 0, 0.8) * A(rad(10), rad(-15), 0), W = A(0, rad(18), 0) },
+			{ t = 0.35, R = T(0, 0, -1.6) * A(rad(-5), rad(10), 0), W = A(rad(-6), rad(-22), 0) },
+			{ t = 1 },
+		},
+	},
+	PunchLeft = {
+		duration = 0.26,
+		keys = {
+			{ t = 0, L = A(rad(80), 0, 0) * T(0, 0, 0.8), W = A(0, rad(-18), 0) },
+			{ t = 0.35, L = A(rad(95), rad(-15), 0) * T(0, -1.4, 0), W = A(rad(-6), rad(22), 0) },
+			{ t = 1 },
+		},
+	},
+	Roar = {
+		duration = 0.9,
+		keys = {
+			{ t = 0, W = A(rad(10), 0, 0) },
+			{ t = 0.2, W = A(rad(-18), 0, 0), N = A(rad(18), 0, 0), L = A(rad(70), 0, rad(-60)), R = A(rad(30), 0, rad(50)) },
+			{ t = 0.8, W = A(rad(-18), 0, 0), N = A(rad(18), 0, 0), L = A(rad(70), 0, rad(-60)), R = A(rad(30), 0, rad(50)) },
+			{ t = 1 },
+		},
+	},
+	Release = {
+		duration = 0.35,
+		keys = {
+			{ t = 0, L = A(rad(90), rad(-35), 0) * T(0, 0.8, 0), R = A(rad(10), 0, 0) },
+			{ t = 0.25, L = A(rad(90), rad(-40), rad(20)) * T(0, 1.2, 0), R = A(rad(14), 0, 0) },
+			{ t = 1 },
+		},
+	},
+	StaffRaise = {
+		duration = 0.7,
+		keys = {
+			{ t = 0, R = A(rad(20), 0, 0) },
+			{ t = 0.3, R = A(rad(150), 0, 0), L = A(rad(150), 0, rad(-15)), W = A(rad(12), 0, 0), N = A(rad(15), 0, 0) },
+			{ t = 0.75, R = A(rad(150), 0, 0), L = A(rad(150), 0, rad(-15)), W = A(rad(12), 0, 0), N = A(rad(15), 0, 0) },
+			{ t = 1 },
+		},
+	},
+	Rage = {
+		duration = 1,
+		keys = {
+			{ t = 0, R = A(rad(60), rad(60), 0), L = A(rad(60), rad(-60), 0), W = A(rad(-10), 0, 0) },
+			{ t = 0.25, R = A(rad(40), rad(80), 0), L = A(rad(40), rad(-80), 0), W = A(rad(15), 0, 0), N = A(rad(25), 0, 0) },
+			{ t = 0.5, R = A(rad(130), 0, rad(30)), L = A(rad(150), 0, rad(-30)), W = A(rad(20), 0, 0), N = A(rad(30), 0, 0) },
+			{ t = 0.85, R = A(rad(130), 0, rad(30)), L = A(rad(150), 0, rad(-30)), W = A(rad(20), 0, 0), N = A(rad(30), 0, 0) },
+			{ t = 1 },
+		},
+	},
 	-- Spinning upper body (Hassad's ultimate); duration comes from the caller
 	Spin = {
 		duration = 3,
@@ -190,6 +242,23 @@ local POSES = {
 	Brace = { L = A(rad(90), rad(-35), 0), R = A(0, rad(20), 0), W = A(rad(-6), 0, 0) },
 	Aim = { R = A(rad(8), 0, 0), L = A(rad(90), rad(-40), 0), N = A(rad(-4), 0, 0) },
 	Channel = { R = A(rad(25), 0, 0), L = A(rad(70), rad(-25), 0) },
+	DrawBow = { L = A(rad(90), rad(-40), 0) * T(0, 1.2, 0), R = A(rad(12), 0, 0), N = A(0, rad(-10), 0) },
+}
+
+-- Styles that should not light up the weapon trail
+local NO_TRAIL = {
+	Recoil = true,
+	BigRecoil = true,
+	Release = true,
+	Point = true,
+	Place = true,
+	Cast = true,
+	Raise = true,
+	StaffRaise = true,
+	Roar = true,
+	Rage = true,
+	Lean = true,
+	Slide = true,
 }
 
 local controllers = {} -- [model] = controller
@@ -399,7 +468,7 @@ function WeaponAnimator.play(model: Model?, styleName: string?, color: Color3?, 
 		started = os.clock(),
 		duration = duration or style.duration,
 	}
-	if style.keys and (styleName ~= "Recoil" and styleName ~= "BigRecoil") then
+	if style.keys and not NO_TRAIL[styleName] then
 		WeaponAnimator.trail(model, color, (duration or style.duration) * 0.75)
 	end
 end
