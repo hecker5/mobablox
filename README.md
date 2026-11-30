@@ -10,6 +10,16 @@
 
 ---
 
+## أسهل طريقة (بدون أي أوامر)
+
+1. نزّل ملف [`KAFU.rbxlx`](../../raw/claude/magical-heisenberg-3ffsba/KAFU.rbxlx).
+2. اضغط عليه مرتين، فيفتح في Roblox Studio.
+3. اضغط **Play**.
+
+> الملف ينبني من مجلد `src` بالأمر `python tools/build_place.py`. إذا تغيّر الكود، لازم يعاد بناؤه.
+
+---
+
 ## التشغيل في Roblox Studio
 
 المشروع مبني على [Rojo](https://rojo.space): الكود ملفات في هالمستودع، وRojo يزامنها مع Studio.
