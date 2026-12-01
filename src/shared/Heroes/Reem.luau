@@ -1,4 +1,4 @@
--- ريم: The gazelle archer. Arrows that heal, a guardian arrow that cheats death, and an ultimate that brings the team back.
+-- ريم: The gazelle archer. Arrows that heal, a guardian arrow that keeps an ally standing, and an ultimate that brings the team back into the fight.
 return {
 	id = "Reem",
 	name = "Reem",
@@ -10,12 +10,12 @@ return {
 	health = 200,
 	speed = 19,
 	ultCost = 2400,
-	description = "خفيفة مثل الغزال. أسهمها تشفي الربع، ولما يطيح أحد منهم ترجعه للحياة.",
+	description = "خفيفة مثل الغزال. أسهمها تشفي الربع، ولما يطيح أحد منهم ترجعه للمعركة.",
 
 	abilities = {
 		Primary = {
-			name = "Arrow of Life",
-			arabic = "سهم الحياة",
+			name = "Healing Arrow",
+			arabic = "سهم الشفاء",
 			description = "سهم يشفي الحليف 70، أو يضر العدو 45.",
 			anim = "Release",
 			type = "Projectile",
@@ -59,7 +59,7 @@ return {
 		Ability = {
 			name = "Guardian Arrow",
 			arabic = "سهم الحارس",
-			description = "أشّر على حليف: ما يموت لمدة 3 ثواني، وصحته ما تنزل تحت 1. توقيته يقلب القتال!",
+			description = "أشّر على حليف: صحته ما تنزل تحت 1 لمدة 3 ثواني. توقيته يقلب القتال!",
 			anim = "Release",
 			type = "Buff",
 			input = "press",
@@ -70,9 +70,9 @@ return {
 			range = 50,
 		},
 		Ultimate = {
-			name = "Breath of Life",
-			arabic = "نفحة الحياة",
-			description = "ترجع كل زملائك الميتين للحياة جنبك فوراً، وتشفي كل الحلفاء حولك 300.",
+			name = "Rally",
+			arabic = "الفزعة",
+			description = "تفزع لربعك: كل زملائك اللي طاحوا يرجعون للمعركة جنبك فوراً، وتشفي كل الحلفاء حولك 300.",
 			anim = "StaffRaise",
 			type = "Revive",
 			input = "press",

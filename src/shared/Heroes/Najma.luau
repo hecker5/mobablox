@@ -14,8 +14,8 @@ return {
 
 	abilities = {
 		Primary = {
-			name = "Guiding Orb",
-			arabic = "الكرة الهادية",
+			name = "Floating Orb",
+			arabic = "الكرة الطايرة",
 			description = "أشّر على حليف واضغط: الكرة تلحقه وتشفيه 65 بالثانية. بدون هدف ترجع لك وتشفيك أقل.",
 			anim = "Point",
 			type = "Attach",

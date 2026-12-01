@@ -1,4 +1,4 @@
--- غيث: Lord of the rain. A water staff, healing clouds, and a storm that heals allies and strikes enemies.
+-- غيث: Water-staff healer. A water staff, healing clouds, and a storm that heals allies and strikes enemies.
 return {
 	id = "Ghaith",
 	name = "Ghaith",
@@ -10,7 +10,7 @@ return {
 	health = 225,
 	speed = 18,
 	ultCost = 2100,
-	description = "سيّد المطر. وين ما مشى نزل الغيث على ربعه، والصواعق على أعدائه.",
+	description = "عصاه عصا ماء. يسقي ربعه ويشفيهم، ويرش أعداءه ويبطّئهم.",
 
 	abilities = {
 		Primary = {
@@ -29,8 +29,8 @@ return {
 			visual = "Water",
 		},
 		Secondary = {
-			name = "Mercy Cloud",
-			arabic = "سحابة الرحمة",
+			name = "Rain Cloud",
+			arabic = "سحابة المطر",
 			description = "سحابة فوق المكان اللي تأشر عليه، تمطر وتشفي الحلفاء تحتها 40 بالثانية لمدة 4 ثواني.",
 			anim = "StaffRaise",
 			type = "AreaEffect",
@@ -72,8 +72,8 @@ return {
 			range = 40,
 		},
 		Ultimate = {
-			name = "The Great Rain",
-			arabic = "الغيث العظيم",
+			name = "Flash Flood",
+			arabic = "السيل",
 			description = "عاصفة ضخمة 6 ثواني وين ما تأشر: الحلفاء تحتها يتشافون 120 بالثانية، والأعداء يتبطّأون وتنزل عليهم صواعق.",
 			anim = "StaffRaise",
 			type = "AreaEffect",

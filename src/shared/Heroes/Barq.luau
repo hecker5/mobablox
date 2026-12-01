@@ -59,7 +59,7 @@ return {
 		},
 		Ability = {
 			name = "Piercing Dash",
-			arabic = "الداش الخارق",
+			arabic = "داش الاختراق",
 			description = "داش يخترق الأعداء ويضر كل واحد تمر فيه 90.",
 			type = "Dash",
 			input = "press",

@@ -700,7 +700,7 @@ return {
 		},
 		Ability = {
 			name = "Piercing Dash",
-			arabic = "الداش الخارق",
+			arabic = "داش الاختراق",
 			description = "داش يخترق الأعداء ويضر كل واحد تمر فيه 90.",
 			type = "Dash",
 			input = "press",
@@ -814,7 +814,7 @@ return {
 		},
 	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000006"><Properties><string name="Name">Ghaith</string><ProtectedString name="Source"><![CDATA[-- غيث: Lord of the rain. A water staff, healing clouds, and a storm that heals allies and strikes enemies.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000006"><Properties><string name="Name">Ghaith</string><ProtectedString name="Source"><![CDATA[-- غيث: Water-staff healer. A water staff, healing clouds, and a storm that heals allies and strikes enemies.
 return {
 	id = "Ghaith",
 	name = "Ghaith",
@@ -826,7 +826,7 @@ return {
 	health = 225,
 	speed = 18,
 	ultCost = 2100,
-	description = "سيّد المطر. وين ما مشى نزل الغيث على ربعه، والصواعق على أعدائه.",
+	description = "عصاه عصا ماء. يسقي ربعه ويشفيهم، ويرش أعداءه ويبطّئهم.",
 
 	abilities = {
 		Primary = {
@@ -845,8 +845,8 @@ return {
 			visual = "Water",
 		},
 		Secondary = {
-			name = "Mercy Cloud",
-			arabic = "سحابة الرحمة",
+			name = "Rain Cloud",
+			arabic = "سحابة المطر",
 			description = "سحابة فوق المكان اللي تأشر عليه، تمطر وتشفي الحلفاء تحتها 40 بالثانية لمدة 4 ثواني.",
 			anim = "StaffRaise",
 			type = "AreaEffect",
@@ -888,8 +888,8 @@ return {
 			range = 40,
 		},
 		Ultimate = {
-			name = "The Great Rain",
-			arabic = "الغيث العظيم",
+			name = "Flash Flood",
+			arabic = "السيل",
 			description = "عاصفة ضخمة 6 ثواني وين ما تأشر: الحلفاء تحتها يتشافون 120 بالثانية، والأعداء يتبطّأون وتنزل عليهم صواعق.",
 			anim = "StaffRaise",
 			type = "AreaEffect",
@@ -918,7 +918,7 @@ return {
 	health = 250,
 	speed = 19,
 	ultCost = 1700,
-	description = "سفاح بمنجل. يسحب عدوه له ويسرق صحته مع كل ضربة.",
+	description = "خفيف ومنجله حاد. يسحب عدوه له وياخذ من صحته مع كل ضربة.",
 
 	abilities = {
 		Primary = {
@@ -969,8 +969,8 @@ return {
 			useMoveDirection = true,
 		},
 		Ability = {
-			name = "Death Mark",
-			arabic = "علامة الموت",
+			name = "Brand Mark",
+			arabic = "الوسم",
 			description = "علّم عدو في نصف الشاشة: ياخذ ضرر أكثر بـ 20% من الكل لمدة 6 ثواني.",
 			anim = "Point",
 			type = "Buff",
@@ -983,8 +983,8 @@ return {
 			range = 45,
 		},
 		Ultimate = {
-			name = "The Harvest",
-			arabic = "الحصاد",
+			name = "Scythe Whirl",
+			arabic = "دوّامة المنجل",
 			description = "تدور بالمنجل 3 ثواني: 140 ضرر بالثانية لكل اللي حولك، وتشفي نفسك بنص الضرر.",
 			type = "AreaEffect",
 			input = "press",
@@ -1014,8 +1014,8 @@ return {
 
 	abilities = {
 		Primary = {
-			name = "Guiding Orb",
-			arabic = "الكرة الهادية",
+			name = "Floating Orb",
+			arabic = "الكرة الطايرة",
 			description = "أشّر على حليف واضغط: الكرة تلحقه وتشفيه 65 بالثانية. بدون هدف ترجع لك وتشفيك أقل.",
 			anim = "Point",
 			type = "Attach",
@@ -1172,7 +1172,7 @@ return {
 		},
 	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000010"><Properties><string name="Name">Reem</string><ProtectedString name="Source"><![CDATA[-- ريم: The gazelle archer. Arrows that heal, a guardian arrow that cheats death, and an ultimate that brings the team back.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000010"><Properties><string name="Name">Reem</string><ProtectedString name="Source"><![CDATA[-- ريم: The gazelle archer. Arrows that heal, a guardian arrow that keeps an ally standing, and an ultimate that brings the team back into the fight.
 return {
 	id = "Reem",
 	name = "Reem",
@@ -1184,12 +1184,12 @@ return {
 	health = 200,
 	speed = 19,
 	ultCost = 2400,
-	description = "خفيفة مثل الغزال. أسهمها تشفي الربع، ولما يطيح أحد منهم ترجعه للحياة.",
+	description = "خفيفة مثل الغزال. أسهمها تشفي الربع، ولما يطيح أحد منهم ترجعه للمعركة.",
 
 	abilities = {
 		Primary = {
-			name = "Arrow of Life",
-			arabic = "سهم الحياة",
+			name = "Healing Arrow",
+			arabic = "سهم الشفاء",
 			description = "سهم يشفي الحليف 70، أو يضر العدو 45.",
 			anim = "Release",
 			type = "Projectile",
@@ -1233,7 +1233,7 @@ return {
 		Ability = {
 			name = "Guardian Arrow",
 			arabic = "سهم الحارس",
-			description = "أشّر على حليف: ما يموت لمدة 3 ثواني، وصحته ما تنزل تحت 1. توقيته يقلب القتال!",
+			description = "أشّر على حليف: صحته ما تنزل تحت 1 لمدة 3 ثواني. توقيته يقلب القتال!",
 			anim = "Release",
 			type = "Buff",
 			input = "press",
@@ -1244,9 +1244,9 @@ return {
 			range = 50,
 		},
 		Ultimate = {
-			name = "Breath of Life",
-			arabic = "نفحة الحياة",
-			description = "ترجع كل زملائك الميتين للحياة جنبك فوراً، وتشفي كل الحلفاء حولك 300.",
+			name = "Rally",
+			arabic = "الفزعة",
+			description = "تفزع لربعك: كل زملائك اللي طاحوا يرجعون للمعركة جنبك فوراً، وتشفي كل الحلفاء حولك 300.",
 			anim = "StaffRaise",
 			type = "Revive",
 			input = "press",
@@ -7597,8 +7597,8 @@ handlers.Death = function(data)
 			Size = Vector3.new(0.05, 0.2, 0.05),
 		})
 	end
-	-- The soul rises
-	local soul = part({
+	-- A light rises
+	local glow = part({
 		Shape = Enum.PartType.Ball,
 		Size = Vector3.one * 1.6,
 		CFrame = CFrame.new(position),
@@ -7608,8 +7608,8 @@ handlers.Death = function(data)
 	local light = Instance.new("PointLight")
 	light.Color = color
 	light.Range = 12
-	light.Parent = soul
-	fade(soul, 1.2, { CFrame = CFrame.new(position + Vector3.new(0, 10, 0)), Size = Vector3.one * 0.3 })
+	light.Parent = glow
+	fade(glow, 1.2, { CFrame = CFrame.new(position + Vector3.new(0, 10, 0)), Size = Vector3.one * 0.3 })
 	ring(position - Vector3.new(0, 2.5, 0), color, 7, 0.5)
 	Particles.burst(position, "Stars", color, 1.5)
 	Sounds.play("Kill", position)
@@ -8258,7 +8258,7 @@ handlers.Status = function(data)
 	end)
 end
 
--- Rotating circle of glowing runes on the ground
+-- Rotating circle of glowing marks on the ground
 local function runeCircle(model: Instance, color: Color3, radius: number, duration: number)
 	local pieces = {}
 	local count = 16

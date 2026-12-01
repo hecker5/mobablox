@@ -10,7 +10,7 @@ return {
 	health = 250,
 	speed = 19,
 	ultCost = 1700,
-	description = "سفاح بمنجل. يسحب عدوه له ويسرق صحته مع كل ضربة.",
+	description = "خفيف ومنجله حاد. يسحب عدوه له وياخذ من صحته مع كل ضربة.",
 
 	abilities = {
 		Primary = {
@@ -61,8 +61,8 @@ return {
 			useMoveDirection = true,
 		},
 		Ability = {
-			name = "Death Mark",
-			arabic = "علامة الموت",
+			name = "Brand Mark",
+			arabic = "الوسم",
 			description = "علّم عدو في نصف الشاشة: ياخذ ضرر أكثر بـ 20% من الكل لمدة 6 ثواني.",
 			anim = "Point",
 			type = "Buff",
@@ -75,8 +75,8 @@ return {
 			range = 45,
 		},
 		Ultimate = {
-			name = "The Harvest",
-			arabic = "الحصاد",
+			name = "Scythe Whirl",
+			arabic = "دوّامة المنجل",
 			description = "تدور بالمنجل 3 ثواني: 140 ضرر بالثانية لكل اللي حولك، وتشفي نفسك بنص الضرر.",
 			type = "AreaEffect",
 			input = "press",

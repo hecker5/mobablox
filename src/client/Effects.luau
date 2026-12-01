@@ -327,8 +327,8 @@ handlers.Death = function(data)
 			Size = Vector3.new(0.05, 0.2, 0.05),
 		})
 	end
-	-- The soul rises
-	local soul = part({
+	-- A light rises
+	local glow = part({
 		Shape = Enum.PartType.Ball,
 		Size = Vector3.one * 1.6,
 		CFrame = CFrame.new(position),
@@ -338,8 +338,8 @@ handlers.Death = function(data)
 	local light = Instance.new("PointLight")
 	light.Color = color
 	light.Range = 12
-	light.Parent = soul
-	fade(soul, 1.2, { CFrame = CFrame.new(position + Vector3.new(0, 10, 0)), Size = Vector3.one * 0.3 })
+	light.Parent = glow
+	fade(glow, 1.2, { CFrame = CFrame.new(position + Vector3.new(0, 10, 0)), Size = Vector3.one * 0.3 })
 	ring(position - Vector3.new(0, 2.5, 0), color, 7, 0.5)
 	Particles.burst(position, "Stars", color, 1.5)
 	Sounds.play("Kill", position)
@@ -988,7 +988,7 @@ handlers.Status = function(data)
 	end)
 end
 
--- Rotating circle of glowing runes on the ground
+-- Rotating circle of glowing marks on the ground
 local function runeCircle(model: Instance, color: Color3, radius: number, duration: number)
 	local pieces = {}
 	local count = 16
