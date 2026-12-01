@@ -2,7 +2,8 @@
 --
 -- A Motor6D places Part1 at Part0 * C0 * Transform. Roblox's own animations
 -- write Transform; we offset C0 (and the weapon grip's C1) for a moment and
--- then put it back. Every client animates every character locally, so this
+-- then put it back. Newer avatars use AnimationConstraints instead of Motor6Ds;
+-- for those we offset the joint's Attachment0, which plays the part of C0. Every client animates every character locally, so this
 -- costs nothing on the network.
 --
 -- Joints:  R = right shoulder, L = left shoulder, W = waist, N = neck,
@@ -287,13 +288,20 @@ local function findJoints(model: Model)
 	}
 end
 
--- The joint's resting C0 (or the grip's C1), saved once as an attribute.
-local function baseOf(joint: Instance, property: string): CFrame
+-- The joint's resting C0 (or the grip's C1, or a joint attachment's CFrame), saved once as an
+-- attribute together with the character's scale, so it stays right after ScaleTo (Dirgham's rage).
+local function baseOf(joint: Instance, property: string, scale: number): CFrame
 	local attribute = "KafuBase" .. property
 	local saved = joint:GetAttribute(attribute)
-	if typeof(saved) ~= "CFrame" then
+	local savedScale = joint:GetAttribute(attribute .. "Scale")
+	if typeof(saved) ~= "CFrame" or typeof(savedScale) ~= "number" then
 		saved = joint[property]
+		savedScale = scale
 		joint:SetAttribute(attribute, saved)
+		joint:SetAttribute(attribute .. "Scale", scale)
+	end
+	if savedScale ~= scale then
+		saved = CFrame.new(saved.Position * (scale / savedScale)) * saved.Rotation
 	end
 	return saved
 end
@@ -374,14 +382,22 @@ local function update(model: Model, controller): boolean
 		end
 	end
 
+	local scale = model:GetScale()
 	for _, field in FIELDS do
 		local joint = joints[field]
 		if joint and joint.Parent then
 			if field == "G" then
 				-- Rotating the weapon by Q in its own frame means C1 = Q^-1 * C1
-				joint.C1 = offsets.G:Inverse() * baseOf(joint, "C1")
+				joint.C1 = offsets.G:Inverse() * baseOf(joint, "C1", scale)
+			elseif joint:IsA("AnimationConstraint") then
+				-- Newer avatars joint with AnimationConstraints: Part1 sits at
+				-- Attachment0 * Transform, so Attachment0 plays the role of C0
+				local attachment = joint.Attachment0
+				if attachment then
+					attachment.CFrame = baseOf(attachment, "CFrame", scale) * offsets[field]
+				end
 			else
-				joint.C0 = baseOf(joint, "C0") * offsets[field]
+				joint.C0 = baseOf(joint, "C0", scale) * offsets[field]
 			end
 		end
 	end

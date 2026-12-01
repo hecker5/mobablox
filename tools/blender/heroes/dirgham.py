@@ -105,6 +105,7 @@ for side, sx in SIDES:
 hero.attach("Head", "FaceFrontAttachment", (0, -0.5, 5.55))
 hero.attach("Head", "FaceCenterAttachment", (0, 0, 5.55))
 hero.attach("Head", "HairAttachment", (0, 0, 6.1))
+hero.attach("Head", "HatAttachment", (0, 0, 6.1))
 
 # ---------------------------------------------------------------- arms
 for side, sx in SIDES:
