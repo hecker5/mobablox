@@ -195,6 +195,8 @@ class Hero:
             for loop in face.loops:
                 loop[uv_layer].uv = uv
         self.shape_count += 1
+        self.part_colors = getattr(self, "part_colors", {})
+        self.part_colors[part] = color
         name = f"{part}__{self.shape_count}"
         mesh = bpy.data.meshes.new(name)
         bm.to_mesh(mesh)
@@ -280,7 +282,8 @@ class Hero:
             self.parts[part]["size"] = list(hi - lo)
             self.parts[part]["tris"] = sum(len(p.vertices) - 2 for p in mesh.polygons)
             if part.endswith("Glow"):
-                self.parts[part]["glow"] = True
+                # Shown as Neon in Roblox, in the colour its shapes were drawn with
+                self.parts[part]["glow"] = list(self.palette[self.part_colors[part]])
         return {p: self.parts[p]["tris"] for p in self.parts if "tris" in self.parts[p]}
 
     def triangles(self):

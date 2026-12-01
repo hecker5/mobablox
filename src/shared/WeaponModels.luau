@@ -346,7 +346,7 @@ end
 
 -- Builds the tool from a hero's 3D weapon model (KafuAssets/<HeroId>/Weapon).
 -- The model's "Grip" attachment is placed on the Handle, so the hand holds it there.
-local function buildFromModel(weaponId: string, source: Instance): Tool?
+local function buildFromModel(weaponId: string, source: Instance, accent: Color3): Tool?
 	local model = source:Clone()
 	local grip = model:FindFirstChild("Grip", true)
 	if not (grip and grip:IsA("Attachment")) then
@@ -372,16 +372,30 @@ local function buildFromModel(weaponId: string, source: Instance): Tool?
 		return nil
 	end
 
-	-- Edge attachments for swing trails, moved onto the Handle
-	for _, name in { "TrailA", "TrailB" } do
-		local mark = model:FindFirstChild(name, true)
-		if mark and mark:IsA("Attachment") then
+	-- Marker attachments (TrailA/TrailB for swing trails, BeamA/BeamB for a bow string ...),
+	-- moved onto the Handle with their names
+	for _, mark in model:GetDescendants() do
+		if mark:IsA("Attachment") and mark ~= grip and not handle:FindFirstChild(mark.Name) then
 			local a = Instance.new("Attachment")
-			a.Name = name
-			a.Position = gripCFrame:PointToObjectSpace(mark.WorldPosition)
+			a.Name = mark.Name
+			a.CFrame = gripCFrame:ToObjectSpace(mark.WorldCFrame)
 			a.Parent = handle
 		end
 	end
+	local beamA, beamB = handle:FindFirstChild("BeamA"), handle:FindFirstChild("BeamB")
+	if beamA and beamB then
+		local beam = Instance.new("Beam")
+		beam.Name = "String"
+		beam.Attachment0 = beamA
+		beam.Attachment1 = beamB
+		beam.Width0 = 0.06
+		beam.Width1 = 0.06
+		beam.Color = ColorSequence.new(accent)
+		beam.LightEmission = 1
+		beam.FaceCamera = true
+		beam.Parent = handle
+	end
+	local defaultForm = model:GetAttribute("DefaultForm")
 
 	for _, part in parts do
 		local offset = gripCFrame:ToObjectSpace(part.CFrame)
@@ -402,6 +416,15 @@ local function buildFromModel(weaponId: string, source: Instance): Tool?
 		weld.C0 = offset
 		weld.Parent = part
 		part.Parent = tool
+		-- Glowing parts (set up in Studio as Neon) get a light and sparkles
+		if part:GetAttribute("Glow") then
+			glow(part, part.Color, 5)
+		end
+		-- Parts of one weapon form (Sarim's sword / shield): only the default form shows
+		local form = part:GetAttribute("Form")
+		if form then
+			setFormPart(part, form, defaultForm == nil or form == defaultForm)
+		end
 	end
 	model:Destroy()
 	return tool
@@ -412,7 +435,7 @@ function WeaponModels.build(weaponId: string, accent: Color3, heroId: string?): 
 	local tool
 	local source = KafuAssets.get(heroId, "Weapon")
 	if source then
-		tool = buildFromModel(weaponId, source)
+		tool = buildFromModel(weaponId, source, accent)
 	end
 	if not tool then
 		local builder = builders[weaponId] or builders.Katana

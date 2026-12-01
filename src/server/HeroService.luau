@@ -84,6 +84,9 @@ local function teammateHasHero(player: Player, heroId: string): boolean
 end
 
 local function attachOffhand(character: Model, hero)
+	if KafuAssets.hasBody(hero.id) then
+		return -- the 3D model brings its own shield / left fist
+	end
 	for _, piece in WeaponModels.buildOffhand(hero.weapon, hero.color) do
 		local limb = character:FindFirstChild(piece.limb) or character:FindFirstChild("Left Arm")
 		if limb then

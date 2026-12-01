@@ -331,7 +331,11 @@
     6.0
    ],
    "tris": 12,
-   "glow": true
+   "glow": [
+    90,
+    175,
+    255
+   ]
   },
   "GreatSwordShield": {
    "kind": "weapon",
@@ -362,7 +366,11 @@
     1.838477373123169
    ],
    "tris": 12,
-   "glow": true
+   "glow": [
+    90,
+    175,
+    255
+   ]
   }
  },
  "attachments": [
