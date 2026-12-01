@@ -2,7 +2,9 @@
 --
 -- Convention (matches the default Tool grip): the Handle sits in the hand,
 -- -Z points forward (where the arm points) and +Y points up out of the fist.
--- Replace these with real models from Studio later if you want.
+-- A hero's real 3D weapon (ReplicatedStorage/KafuAssets/<HeroId>/Weapon) replaces these when present.
+
+local KafuAssets = require(script.Parent.KafuAssets)
 
 local WeaponModels = {}
 
@@ -342,12 +344,80 @@ function WeaponModels.setForm(tool: Instance?, form: string)
 	end
 end
 
-function WeaponModels.build(weaponId: string, accent: Color3): Tool
-	local builder = builders[weaponId]
-	if not builder then
-		builder = builders.Katana
+-- Builds the tool from a hero's 3D weapon model (KafuAssets/<HeroId>/Weapon).
+-- The model's "Grip" attachment is placed on the Handle, so the hand holds it there.
+local function buildFromModel(weaponId: string, source: Instance): Tool?
+	local model = source:Clone()
+	local grip = model:FindFirstChild("Grip", true)
+	if not (grip and grip:IsA("Attachment")) then
+		warn("[KAFU] weapon model for", weaponId, "has no Grip attachment; using the built-from-parts weapon")
+		model:Destroy()
+		return nil
 	end
-	local tool = builder(accent)
+	local gripCFrame = grip.WorldCFrame
+
+	local tool, handle = newTool(weaponId, { Size = Vector3.new(0.4, 0.4, 0.4), Transparency = 1 })
+	local parts = {}
+	if model:IsA("BasePart") then
+		table.insert(parts, model)
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(parts, d)
+		end
+	end
+	if #parts == 0 then
+		model:Destroy()
+		tool:Destroy()
+		return nil
+	end
+
+	-- Edge attachments for swing trails, moved onto the Handle
+	for _, name in { "TrailA", "TrailB" } do
+		local mark = model:FindFirstChild(name, true)
+		if mark and mark:IsA("Attachment") then
+			local a = Instance.new("Attachment")
+			a.Name = name
+			a.Position = gripCFrame:PointToObjectSpace(mark.WorldPosition)
+			a.Parent = handle
+		end
+	end
+
+	for _, part in parts do
+		local offset = gripCFrame:ToObjectSpace(part.CFrame)
+		for _, joint in part:GetChildren() do
+			if joint:IsA("JointInstance") or joint:IsA("WeldConstraint") then
+				joint:Destroy()
+			end
+		end
+		part.Anchored = false
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.Massless = true
+		part.CFrame = handle.CFrame * offset
+		local weld = Instance.new("Weld")
+		weld.Part0 = handle
+		weld.Part1 = part
+		weld.C0 = offset
+		weld.Parent = part
+		part.Parent = tool
+	end
+	model:Destroy()
+	return tool
+end
+
+-- heroId is optional: when that hero has a 3D weapon model, it is used instead of the parts.
+function WeaponModels.build(weaponId: string, accent: Color3, heroId: string?): Tool
+	local tool
+	local source = KafuAssets.get(heroId, "Weapon")
+	if source then
+		tool = buildFromModel(weaponId, source)
+	end
+	if not tool then
+		local builder = builders[weaponId] or builders.Katana
+		tool = builder(accent)
+	end
 	tool:SetAttribute("Weapon", weaponId)
 	return tool
 end

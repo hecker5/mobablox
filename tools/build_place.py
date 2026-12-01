@@ -4,6 +4,7 @@ Same layout as default.project.json, so the place can be opened in Roblox
 Studio without installing Rojo:  python tools/build_place.py
 """
 import os
+import xml.etree.ElementTree as ET
 from xml.sax.saxutils import escape
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -58,12 +59,33 @@ def build_dir(path, name):
     return item("Folder", name, "", children)
 
 
+def kafu_assets():
+    """The heroes' 3D models (assets/KafuAssets.rbxmx, made by extract_assets.py).
+
+    Returns (items xml, shared strings xml); both empty when there is no file.
+    """
+    path = os.path.join(ROOT, "assets", "KafuAssets.rbxmx")
+    if not os.path.exists(path):
+        return "", ""
+    root = ET.parse(path).getroot()
+    items = "".join(ET.tostring(i, encoding="unicode") for i in root.findall("Item"))
+    shared = root.find("SharedStrings")
+    shared_xml = ET.tostring(shared, encoding="unicode") if shared is not None else ""
+    return items, shared_xml
+
+
 def main():
     src = os.path.join(ROOT, "src")
     health_cls, health_name = script_class("Health.server.luau")
+    asset_items, shared_strings = kafu_assets()
     place = "".join(
         [
-            item("ReplicatedStorage", "ReplicatedStorage", "", build_dir(os.path.join(src, "shared"), "Shared")),
+            item(
+                "ReplicatedStorage",
+                "ReplicatedStorage",
+                "",
+                build_dir(os.path.join(src, "shared"), "Shared") + asset_items,
+            ),
             item("ServerScriptService", "ServerScriptService", "", build_dir(os.path.join(src, "server"), "Server")),
             item(
                 "StarterPlayer",
@@ -86,7 +108,7 @@ def main():
         '<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" '
         'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '
         'xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">'
-        f"{place}</roblox>\n"
+        f"{place}{shared_strings}</roblox>\n"
     )
     out = os.path.join(ROOT, "KAFU.rbxlx")
     with open(out, "w", encoding="utf-8") as f:

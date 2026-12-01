@@ -26,3 +26,16 @@
 3. ابدأ ببطل واحد لين يطلع الشكل زين، وبعدها كمل على الباقين.
 
 البرومبتات اللي ولّدت الصور موجودة في `docs/hero_reference_prompts.json`.
+
+## وين تنحط المودلات وكيف الكود يلقاها
+
+الكود يدور على مودل البطل في `ReplicatedStorage/KafuAssets/<HeroId>`، وإذا ما لقاه يرجع للشكل المبني من القطع:
+
+- `Body` (Model): قطع R15 بأسمائها (`Head` و`UpperTorso` و`LeftHand`...) مع الـ rig attachments، وأي Accessory (العباية، والشعر، والخوذة). لو فيه Humanoid بداخله ناخذ منه `HipHeight`.
+- `Weapon` (Model أو قطعة وحدة): فيه Attachment اسمه `Grip` مكانه في قبضة اليد. اتجاه -Z لقدام، و+Y طالع من القبضة لفوق. ولو تبي أثر للضربة حط `TrailA` و`TrailB` على حافة السلاح.
+
+ملف `KAFU.rbxlx` ينبني من `src` بس، فعشان المودلات ما تضيع:
+
+1. افتح `KAFU.rbxlx` في Studio، وجهّز `ReplicatedStorage/KafuAssets`، واحفظ (Ctrl+S).
+2. شغّل `python tools/extract_assets.py`، وهذا ينسخ المجلد لـ `assets/KafuAssets.rbxmx`.
+3. شغّل `python tools/build_place.py`، وهذا يرجّع المجلد لـ `ReplicatedStorage` في الملف الجديد.

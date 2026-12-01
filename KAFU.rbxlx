@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX000021"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX000020"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX000001"><Properties><string name="Name">Combat</string><ProtectedString name="Source"><![CDATA[-- Pure combat math. No Roblox APIs here, so it can be unit-tested with Lune.
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX000022"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX000021"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX000001"><Properties><string name="Name">Combat</string><ProtectedString name="Source"><![CDATA[-- Pure combat math. No Roblox APIs here, so it can be unit-tested with Lune.
 
 local Combat = {}
 
@@ -235,6 +235,11 @@ return Config
 --   shift : extra offset in studs
 --   rot   : rotation in degrees (x, y, z)
 -- To tweak a hero's look, change the numbers here.
+--
+-- Heroes with a real 3D model in ReplicatedStorage/KafuAssets/<HeroId>/Body use that
+-- instead (see applyModelBody); these pieces are the fallback.
+
+local KafuAssets = require(script.Parent.KafuAssets)
 
 local HeroCosmetics = {}
 
@@ -460,6 +465,81 @@ HeroCosmetics.Pieces = {
 
 -- Team armband (left arm) so allies and enemies are easy to tell apart
 HeroCosmetics.Armband = { limb = "LeftUpperArm", scale = v(1.1, 0.22, 1.1), at = v(0, -0.3, 0), material = "Neon" }
+
+---------------------------------------------------------------------------
+-- Real 3D models (ReplicatedStorage/KafuAssets/<HeroId>/Body)
+---------------------------------------------------------------------------
+
+local R15_PARTS = {}
+for _, item in Enum.BodyPartR15:GetEnumItems() do
+	R15_PARTS[item.Name] = item
+end
+
+-- Marks instances that belong to the hero's model so the outfit code keeps them.
+HeroCosmetics.ModelAttribute = "KafuModel"
+
+-- Swaps the character's R15 body parts for the hero's model and adds its accessories.
+-- Returns true when the model was applied; false means "use the built-from-parts outfit".
+function HeroCosmetics.applyModelBody(character: Model, heroId: string): boolean
+	local body = KafuAssets.get(heroId, "Body")
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not body or not humanoid or humanoid.RigType ~= Enum.HumanoidRigType.R15 then
+		return false
+	end
+
+	local replaced = 0
+	for _, source in body:GetChildren() do
+		local bodyPart = R15_PARTS[source.Name]
+		if bodyPart and source:IsA("BasePart") and bodyPart ~= Enum.BodyPartR15.RootPart and bodyPart ~= Enum.BodyPartR15.Unknown then
+			local clone = source:Clone()
+			-- The source rig's joints point at its own parts; the humanoid builds new ones
+			for _, child in clone:GetChildren() do
+				if child:IsA("JointInstance") or child:IsA("WeldConstraint") then
+					child:Destroy()
+				end
+			end
+			clone.Anchored = false
+			clone:SetAttribute(HeroCosmetics.ModelAttribute, true)
+			if humanoid:ReplaceBodyPartR15(bodyPart, clone) then
+				replaced += 1
+			else
+				clone:Destroy()
+				warn("[KAFU] could not swap body part", source.Name, "for", heroId)
+			end
+		end
+	end
+	if replaced == 0 then
+		return false
+	end
+
+	for _, source in body:GetChildren() do
+		if source:IsA("Accessory") then
+			local accessory = source:Clone()
+			accessory:SetAttribute(HeroCosmetics.ModelAttribute, true)
+			-- Cape, mane and helmet are looks only: shots go through them, so the hitbox is the body
+			for _, part in accessory:GetDescendants() do
+				if part:IsA("BasePart") then
+					part.CanQuery = false
+					part.CanCollide = false
+					part.CanTouch = false
+					part.Massless = true
+				end
+			end
+			humanoid:AddAccessory(accessory)
+		end
+	end
+
+	local sourceHumanoid = body:FindFirstChildOfClass("Humanoid")
+	if sourceHumanoid then
+		humanoid.HipHeight = sourceHumanoid.HipHeight
+	end
+	-- The model brings its own colors and textures
+	local bodyColors = character:FindFirstChildOfClass("BodyColors")
+	if bodyColors then
+		bodyColors:Destroy()
+	end
+	return true
+end
 
 -- Builds one piece for a limb. Returns the part and the weld offset.
 function HeroCosmetics.makePiece(spec, limb: BasePart, color: Color3?)
@@ -1629,7 +1709,41 @@ return {
 		},
 	},
 }
-]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX000017"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- Creates (server) or waits for (client) all RemoteEvents used by KAFU.
+]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX000017"><Properties><string name="Name">KafuAssets</string><ProtectedString name="Source"><![CDATA[-- Finds the real 3D models made in Blender for each hero.
+--
+-- They live in ReplicatedStorage/KafuAssets/<HeroId> (the place file carries them;
+-- tools/build_place.py copies them in from assets/KafuAssets.rbxmx):
+--   Body   (Model)  R15 body parts named like the Humanoid's (Head, UpperTorso, LeftHand ...),
+--                   each with its rig attachments, plus any Accessories (cape, mane, helmet).
+--                   An optional Humanoid inside gives the HipHeight.
+--   Weapon (Model or BasePart) with an Attachment named "Grip": its position sits in the fist,
+--                   -Z points forward and +Y points up out of the fist (same as WeaponModels).
+--                   Optional "TrailA" / "TrailB" attachments mark the blade edge for swing trails.
+-- When a hero has no model here, the game keeps the look built from parts.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local KafuAssets = {}
+
+KafuAssets.FolderName = "KafuAssets"
+
+-- Returns ReplicatedStorage/KafuAssets/<heroId>/<kind>, or nil.
+function KafuAssets.get(heroId: string?, kind: string): Instance?
+	if not heroId then
+		return nil
+	end
+	local folder = ReplicatedStorage:FindFirstChild(KafuAssets.FolderName)
+	local hero = folder and folder:FindFirstChild(heroId)
+	return hero and hero:FindFirstChild(kind)
+end
+
+function KafuAssets.hasBody(heroId: string?): boolean
+	local body = KafuAssets.get(heroId, "Body")
+	return body ~= nil and body:FindFirstChild("UpperTorso") ~= nil
+end
+
+return KafuAssets
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000018"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- Creates (server) or waits for (client) all RemoteEvents used by KAFU.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -1680,7 +1794,7 @@ function Remotes.get(name: string): RemoteEvent
 end
 
 return Remotes
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000018"><Properties><string name="Name">Sounds</string><ProtectedString name="Source"><![CDATA[-- All game sounds in one place. These use sounds that ship with the Roblox
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000019"><Properties><string name="Name">Sounds</string><ProtectedString name="Source"><![CDATA[-- All game sounds in one place. These use sounds that ship with the Roblox
 -- client (rbxasset://). To use better sounds, upload or pick sounds from the
 -- Creator Store and replace the ids here with "rbxassetid://<number>".
 
@@ -1746,11 +1860,13 @@ function Sounds.play(name: string, position: Vector3?, pitchMult: number?)
 end
 
 return Sounds
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000019"><Properties><string name="Name">WeaponModels</string><ProtectedString name="Source"><![CDATA[-- Builds each hero's weapon out of basic parts, as a Tool.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000020"><Properties><string name="Name">WeaponModels</string><ProtectedString name="Source"><![CDATA[-- Builds each hero's weapon out of basic parts, as a Tool.
 --
 -- Convention (matches the default Tool grip): the Handle sits in the hand,
 -- -Z points forward (where the arm points) and +Y points up out of the fist.
--- Replace these with real models from Studio later if you want.
+-- A hero's real 3D weapon (ReplicatedStorage/KafuAssets/<HeroId>/Weapon) replaces these when present.
+
+local KafuAssets = require(script.Parent.KafuAssets)
 
 local WeaponModels = {}
 
@@ -2090,12 +2206,80 @@ function WeaponModels.setForm(tool: Instance?, form: string)
 	end
 end
 
-function WeaponModels.build(weaponId: string, accent: Color3): Tool
-	local builder = builders[weaponId]
-	if not builder then
-		builder = builders.Katana
+-- Builds the tool from a hero's 3D weapon model (KafuAssets/<HeroId>/Weapon).
+-- The model's "Grip" attachment is placed on the Handle, so the hand holds it there.
+local function buildFromModel(weaponId: string, source: Instance): Tool?
+	local model = source:Clone()
+	local grip = model:FindFirstChild("Grip", true)
+	if not (grip and grip:IsA("Attachment")) then
+		warn("[KAFU] weapon model for", weaponId, "has no Grip attachment; using the built-from-parts weapon")
+		model:Destroy()
+		return nil
 	end
-	local tool = builder(accent)
+	local gripCFrame = grip.WorldCFrame
+
+	local tool, handle = newTool(weaponId, { Size = Vector3.new(0.4, 0.4, 0.4), Transparency = 1 })
+	local parts = {}
+	if model:IsA("BasePart") then
+		table.insert(parts, model)
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(parts, d)
+		end
+	end
+	if #parts == 0 then
+		model:Destroy()
+		tool:Destroy()
+		return nil
+	end
+
+	-- Edge attachments for swing trails, moved onto the Handle
+	for _, name in { "TrailA", "TrailB" } do
+		local mark = model:FindFirstChild(name, true)
+		if mark and mark:IsA("Attachment") then
+			local a = Instance.new("Attachment")
+			a.Name = name
+			a.Position = gripCFrame:PointToObjectSpace(mark.WorldPosition)
+			a.Parent = handle
+		end
+	end
+
+	for _, part in parts do
+		local offset = gripCFrame:ToObjectSpace(part.CFrame)
+		for _, joint in part:GetChildren() do
+			if joint:IsA("JointInstance") or joint:IsA("WeldConstraint") then
+				joint:Destroy()
+			end
+		end
+		part.Anchored = false
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.Massless = true
+		part.CFrame = handle.CFrame * offset
+		local weld = Instance.new("Weld")
+		weld.Part0 = handle
+		weld.Part1 = part
+		weld.C0 = offset
+		weld.Parent = part
+		part.Parent = tool
+	end
+	model:Destroy()
+	return tool
+end
+
+-- heroId is optional: when that hero has a 3D weapon model, it is used instead of the parts.
+function WeaponModels.build(weaponId: string, accent: Color3, heroId: string?): Tool
+	local tool
+	local source = KafuAssets.get(heroId, "Weapon")
+	if source then
+		tool = buildFromModel(weaponId, source)
+	end
+	if not tool then
+		local builder = builders[weaponId] or builders.Katana
+		tool = builder(accent)
+	end
 	tool:SetAttribute("Weapon", weaponId)
 	return tool
 end
@@ -2150,7 +2334,7 @@ function WeaponModels.buildOffhand(weaponId: string, accent: Color3)
 end
 
 return WeaponModels
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX000034"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX000033"><Properties><string name="Name">Server</string><ProtectedString name="Source"><![CDATA[-- KAFU server entry point.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX000035"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX000034"><Properties><string name="Name">Server</string><ProtectedString name="Source"><![CDATA[-- KAFU server entry point.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -2173,7 +2357,7 @@ MatchService.start(mapInfo)
 TestService.start()
 
 print("[KAFU] كفو! السيرفر جاهز")
-]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX000022"><Properties><string name="Name">AbilityService</string><ProtectedString name="Source"><![CDATA[-- Runs every hero ability on the server. Abilities are data-driven: each hero
+]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX000023"><Properties><string name="Name">AbilityService</string><ProtectedString name="Source"><![CDATA[-- Runs every hero ability on the server. Abilities are data-driven: each hero
 -- definition says which generic ability "type" a slot uses, plus its numbers.
 -- Movement (dash, leap, hover, glide) is applied by the client for
 -- responsiveness; the server validates cooldowns and handles the damage.
@@ -3799,7 +3983,7 @@ function AbilityService.start()
 end
 
 return AbilityService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000023"><Properties><string name="Name">Barriers</string><ProtectedString name="Source"><![CDATA[-- Barrier shields (Tuwaiq's shield, Sarim's shield mode).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000024"><Properties><string name="Name">Barriers</string><ProtectedString name="Source"><![CDATA[-- Barrier shields (Tuwaiq's shield, Sarim's shield mode).
 -- A barrier is a part welded in front of its owner. It blocks enemy shots
 -- and has its own health. Each team's barriers live in their own folder so
 -- that a team's own shots can pass through them.
@@ -3964,7 +4148,7 @@ function Barriers.damage(part: Instance, amount: number, position: Vector3?): nu
 end
 
 return Barriers
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000024"><Properties><string name="Name">CombatService</string><ProtectedString name="Source"><![CDATA[-- Damage, healing, targeting and kills. Everything goes through here so the
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000025"><Properties><string name="Name">CombatService</string><ProtectedString name="Source"><![CDATA[-- Damage, healing, targeting and kills. Everything goes through here so the
 -- server stays the single source of truth.
 
 local Players = game:GetService("Players")
@@ -4463,7 +4647,7 @@ function CombatService.environmentDamage(target: Model, amount: number)
 end
 
 return CombatService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000025"><Properties><string name="Name">HeroService</string><ProtectedString name="Source"><![CDATA[-- Teams, hero picking, spawning and respawning.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000026"><Properties><string name="Name">HeroService</string><ProtectedString name="Source"><![CDATA[-- Teams, hero picking, spawning and respawning.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -4473,6 +4657,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local HeroCosmetics = require(Shared.HeroCosmetics)
 local Heroes = require(Shared.Heroes)
+local KafuAssets = require(Shared.KafuAssets)
 local Remotes = require(Shared.Remotes)
 local WeaponModels = require(Shared.WeaponModels)
 
@@ -4567,6 +4752,9 @@ local function findLimb(character: Model, name: string): BasePart?
 end
 
 local function isAvatarClothing(child: Instance): boolean
+	if child:GetAttribute(HeroCosmetics.ModelAttribute) then
+		return false -- part of the hero's 3D model
+	end
 	return child:IsA("Accessory") or child:IsA("Shirt") or child:IsA("Pants") or child:IsA("ShirtGraphic")
 end
 
@@ -4586,13 +4774,20 @@ local function applyBodyColors(character: Model, hero)
 	end
 end
 
--- Replaces the avatar's clothes and accessories with the hero's outfit.
+-- Replaces the avatar's clothes and accessories with the hero's outfit:
+-- the hero's 3D model when there is one, otherwise the outfit built from parts.
 local function dressHero(character: Model, hero, player: Player)
 	for _, child in character:GetChildren() do
 		if isAvatarClothing(child) then
 			child:Destroy()
 		end
 	end
+
+	local usesModel = HeroCosmetics.applyModelBody(character, hero.id)
+	if KafuAssets.hasBody(hero.id) and not usesModel then
+		warn("[KAFU] 3D model for", hero.id, "could not be applied; using the built-from-parts outfit")
+	end
+
 	-- Avatar items can finish loading after spawn: remove those too
 	character.ChildAdded:Connect(function(child)
 		if isAvatarClothing(child) then
@@ -4600,15 +4795,23 @@ local function dressHero(character: Model, hero, player: Player)
 				child:Destroy()
 			end)
 		elseif child:IsA("BodyColors") then
-			task.defer(applyBodyColors, character, hero)
+			task.defer(function()
+				if usesModel then
+					child:Destroy()
+				else
+					applyBodyColors(character, hero)
+				end
+			end)
 		end
 	end)
-	applyBodyColors(character, hero)
-	player.CharacterAppearanceLoaded:Once(function(loaded)
-		if loaded == character then
-			applyBodyColors(character, hero)
-		end
-	end)
+	if not usesModel then
+		applyBodyColors(character, hero)
+		player.CharacterAppearanceLoaded:Once(function(loaded)
+			if loaded == character then
+				applyBodyColors(character, hero)
+			end
+		end)
+	end
 
 	local function attach(spec, color)
 		local limb = findLimb(character, spec.limb)
@@ -4625,8 +4828,10 @@ local function dressHero(character: Model, hero, player: Player)
 		part.Parent = character
 	end
 
-	for _, spec in HeroCosmetics.Pieces[hero.id] or {} do
-		attach(spec)
+	if not usesModel then
+		for _, spec in HeroCosmetics.Pieces[hero.id] or {} do
+			attach(spec)
+		end
 	end
 	local teamInfo = Config.getTeam(player.Team and player.Team.Name)
 	if teamInfo then
@@ -4635,7 +4840,7 @@ local function dressHero(character: Model, hero, player: Player)
 end
 
 local function equipWeapon(character: Model, humanoid: Humanoid, hero, player: Player)
-	local tool = WeaponModels.build(hero.weapon, hero.color)
+	local tool = WeaponModels.build(hero.weapon, hero.color, hero.id)
 	tool.Parent = player:FindFirstChildOfClass("Backpack") or character
 	humanoid:EquipTool(tool)
 	-- Weapons can never be put away
@@ -4711,6 +4916,16 @@ function HeroService.spawn(player: Player)
 		return
 	end
 	state.lifeId += 1 -- cancel pending respawns
+	if KafuAssets.hasBody(state.hero.id) then
+		-- Heroes with a 3D model start from a plain R15 body, so no avatar items load in later
+		local ok, err = pcall(function()
+			player:LoadCharacterWithHumanoidDescription(Instance.new("HumanoidDescription"))
+		end)
+		if ok then
+			return
+		end
+		warn("[KAFU] plain body spawn failed, using the avatar:", err)
+	end
 	player:LoadCharacter()
 end
 
@@ -4839,7 +5054,7 @@ function HeroService.start()
 end
 
 return HeroService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000026"><Properties><string name="Name">MapBuilder</string><ProtectedString name="Source"><![CDATA[-- Builds the map "الدرعية" from MapLayout, sets up sunset lighting, and returns
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000027"><Properties><string name="Name">MapBuilder</string><ProtectedString name="Source"><![CDATA[-- Builds the map "الدرعية" from MapLayout, sets up sunset lighting, and returns
 -- the info MatchService needs (point, spawn rooms, doors, health packs).
 
 local Lighting = game:GetService("Lighting")
@@ -5360,7 +5575,7 @@ function MapBuilder.build()
 end
 
 return MapBuilder
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000027"><Properties><string name="Name">MapLayout</string><ProtectedString name="Source"><![CDATA[-- Layout of the map "الدرعية" (Diriyah): a Najdi mud-brick village at sunset.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000028"><Properties><string name="Name">MapLayout</string><ProtectedString name="Source"><![CDATA[-- Layout of the map "الدرعية" (Diriyah): a Najdi mud-brick village at sunset.
 --
 -- The map runs along the X axis. Gold spawns on the west (x < 0) and Teal on
 -- the east (x > 0). `half` describes the Gold side only; MapBuilder mirrors it
@@ -5553,7 +5768,7 @@ MapLayout.AllyDummies = {
 }
 
 return MapLayout
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000028"><Properties><string name="Name">MatchService</string><ProtectedString name="Source"><![CDATA[-- Round flow for the "الديرة" control-point mode:
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000029"><Properties><string name="Name">MatchService</string><ProtectedString name="Source"><![CDATA[-- Round flow for the "الديرة" control-point mode:
 --   Setup (pick heroes, doors closed) -> Playing (point unlocks, capture to 100%) -> Ended ("KAFU!") -> Setup ...
 -- Also runs spawn-room protection, health packs and training dummies.
 
@@ -6007,7 +6222,7 @@ function MatchService.start(mapInfo)
 end
 
 return MatchService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000029"><Properties><string name="Name">PlayerState</string><ProtectedString name="Source"><![CDATA[-- Per-player server state. Shared by all server services.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000030"><Properties><string name="Name">PlayerState</string><ProtectedString name="Source"><![CDATA[-- Per-player server state. Shared by all server services.
 
 local PlayerState = {}
 
@@ -6069,7 +6284,7 @@ function PlayerState.resetStats(state)
 end
 
 return PlayerState
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000030"><Properties><string name="Name">Projectiles</string><ProtectedString name="Source"><![CDATA[-- Server-simulated projectiles (rockets, thrown spear/scythe, star bolts, waves).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000031"><Properties><string name="Name">Projectiles</string><ProtectedString name="Source"><![CDATA[-- Server-simulated projectiles (rockets, thrown spear/scythe, star bolts, waves).
 -- Each projectile is stepped with a spherecast every frame.
 
 local RunService = game:GetService("RunService")
@@ -6270,7 +6485,7 @@ function Projectiles.start()
 end
 
 return Projectiles
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000031"><Properties><string name="Name">StatusService</string><ProtectedString name="Source"><![CDATA[-- Status effects: stun, slow, knockback/pull, reveal, mark, damage reduction,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000032"><Properties><string name="Name">StatusService</string><ProtectedString name="Source"><![CDATA[-- Status effects: stun, slow, knockback/pull, reveal, mark, damage reduction,
 -- overshield, invulnerability, heal over time, and movement speed.
 --
 -- Timed statuses are stored as attributes on the character model using server
@@ -6516,7 +6731,7 @@ function StatusService.start()
 end
 
 return StatusService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000032"><Properties><string name="Name">TestService</string><ProtectedString name="Source"><![CDATA[-- Test mode helpers (press U for a full ultimate). Only active when
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000033"><Properties><string name="Name">TestService</string><ProtectedString name="Source"><![CDATA[-- Test mode helpers (press U for a full ultimate). Only active when
 -- Config.TestMode is on, and by default only inside Roblox Studio.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -6558,7 +6773,7 @@ function TestService.start()
 end
 
 return TestService
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX000052"><Properties><string name="Name">StarterPlayer</string><bool name="EnableMouseLockOption">false</bool><float name="CameraMinZoomDistance">6</float><float name="CameraMaxZoomDistance">14</float></Properties><Item class="StarterPlayerScripts" referent="RBX000049"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX000048"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- KAFU client entry point.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX000053"><Properties><string name="Name">StarterPlayer</string><bool name="EnableMouseLockOption">false</bool><float name="CameraMinZoomDistance">6</float><float name="CameraMaxZoomDistance">14</float></Properties><Item class="StarterPlayerScripts" referent="RBX000050"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX000049"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- KAFU client entry point.
 
 local AbilityInfoUI = require(script.AbilityInfoUI)
 local BarrierView = require(script.BarrierView)
@@ -6590,7 +6805,7 @@ InputController.start({
 		end
 	end,
 })
-]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX000035"><Properties><string name="Name">AbilityInfoUI</string><ProtectedString name="Source"><![CDATA[-- Press K: shows what every ability of your current hero does.
+]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX000036"><Properties><string name="Name">AbilityInfoUI</string><ProtectedString name="Source"><![CDATA[-- Press K: shows what every ability of your current hero does.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -6841,7 +7056,7 @@ function AbilityInfoUI.start()
 end
 
 return AbilityInfoUI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000036"><Properties><string name="Name">BarrierView</string><ProtectedString name="Source"><![CDATA[-- Makes your own team's shields see-through on your screen so they never block
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000037"><Properties><string name="Name">BarrierView</string><ProtectedString name="Source"><![CDATA[-- Makes your own team's shields see-through on your screen so they never block
 -- your view. Enemy shields stay solid so you can see what blocks your shots.
 -- Also fades the shield pieces your own hero carries (Tuwaiq's round shield,
 -- Sarim's sword-shield) on your screen only.
@@ -6917,7 +7132,7 @@ function BarrierView.start()
 end
 
 return BarrierView
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000037"><Properties><string name="Name">CameraShake</string><ProtectedString name="Source"><![CDATA[-- Small camera shake for explosions, ultimates and heavy hits.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000038"><Properties><string name="Name">CameraShake</string><ProtectedString name="Source"><![CDATA[-- Small camera shake for explosions, ultimates and heavy hits.
 
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -6952,7 +7167,7 @@ function CameraShake.start()
 end
 
 return CameraShake
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000038"><Properties><string name="Name">ClientState</string><ProtectedString name="Source"><![CDATA[-- Client-side view of the local player's hero and ability cooldowns.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000039"><Properties><string name="Name">ClientState</string><ProtectedString name="Source"><![CDATA[-- Client-side view of the local player's hero and ability cooldowns.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7053,7 +7268,7 @@ function ClientState.start()
 end
 
 return ClientState
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000039"><Properties><string name="Name">Effects</string><ProtectedString name="Source"><![CDATA[-- Client-side visual effects for abilities, plus enemy reveal outlines and
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000040"><Properties><string name="Name">Effects</string><ProtectedString name="Source"><![CDATA[-- Client-side visual effects for abilities, plus enemy reveal outlines and
 -- healing "+" popups. The server sends effect names + data through the
 -- "Effect" remote; everything here is purely visual (and audio).
 
@@ -8383,7 +8598,7 @@ function Effects.start()
 end
 
 return Effects
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000040"><Properties><string name="Name">HUD</string><ProtectedString name="Source"><![CDATA[-- In-game HUD: crosshair, health, abilities, ult, ammo, control point status,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000041"><Properties><string name="Name">HUD</string><ProtectedString name="Source"><![CDATA[-- In-game HUD: crosshair, health, abilities, ult, ammo, control point status,
 -- timers, hit markers, damage numbers and announcements.
 
 local Players = game:GetService("Players")
@@ -9144,7 +9359,7 @@ function HUD.teamDisplay(name)
 end
 
 return HUD
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000041"><Properties><string name="Name">HeroSelectUI</string><ProtectedString name="Source"><![CDATA[-- Hero select screen, grouped by role (Tank / Damage / Support).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000042"><Properties><string name="Name">HeroSelectUI</string><ProtectedString name="Source"><![CDATA[-- Hero select screen, grouped by role (Tank / Damage / Support).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9447,7 +9662,7 @@ function HeroSelectUI.start()
 end
 
 return HeroSelectUI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000042"><Properties><string name="Name">InputController</string><ProtectedString name="Source"><![CDATA[-- Keyboard/mouse input, the over-the-shoulder camera, and client-side movement
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000043"><Properties><string name="Name">InputController</string><ProtectedString name="Source"><![CDATA[-- Keyboard/mouse input, the over-the-shoulder camera, and client-side movement
 -- for dashes, leaps, hovering and gliding.
 --
 --   LMB  Primary      RMB  Secondary
@@ -9971,7 +10186,7 @@ function InputController.isScoped(): boolean
 end
 
 return InputController
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000043"><Properties><string name="Name">KillFeed</string><ProtectedString name="Source"><![CDATA[-- Kill feed (top right) and the end-of-round screen: "KAFU!" for the winners,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000044"><Properties><string name="Name">KillFeed</string><ProtectedString name="Source"><![CDATA[-- Kill feed (top right) and the end-of-round screen: "KAFU!" for the winners,
 -- plus the "الكفو" title for the best player of the round.
 
 local Players = game:GetService("Players")
@@ -10179,7 +10394,7 @@ function KillFeed.start()
 end
 
 return KillFeed
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000044"><Properties><string name="Name">LegendaryEffects</string><ProtectedString name="Source"><![CDATA[-- Effects for Dirgham, Sakhr, Ghaith and Reem (dome, rock wall, storm, revive...).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000045"><Properties><string name="Name">LegendaryEffects</string><ProtectedString name="Source"><![CDATA[-- Effects for Dirgham, Sakhr, Ghaith and Reem (dome, rock wall, storm, revive...).
 -- Effects.luau calls LegendaryEffects.register() and passes its helper functions in.
 
 local Debris = game:GetService("Debris")
@@ -10658,7 +10873,7 @@ function LegendaryEffects.register(handlers, areaStyles, buffKinds, h)
 end
 
 return LegendaryEffects
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000045"><Properties><string name="Name">Particles</string><ProtectedString name="Source"><![CDATA[-- Particle helpers: one-shot bursts at a position, and emitters attached to a part.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000046"><Properties><string name="Name">Particles</string><ProtectedString name="Source"><![CDATA[-- Particle helpers: one-shot bursts at a position, and emitters attached to a part.
 
 local Debris = game:GetService("Debris")
 local Workspace = game:GetService("Workspace")
@@ -10813,7 +11028,7 @@ function Particles.attach(part: BasePart, presetName: string, color: Color3?, du
 end
 
 return Particles
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000046"><Properties><string name="Name">ScopeUI</string><ProtectedString name="Source"><![CDATA[-- Theeb's scope: dark ring around the view, fine crosshair, and a charge bar.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000047"><Properties><string name="Name">ScopeUI</string><ProtectedString name="Source"><![CDATA[-- Theeb's scope: dark ring around the view, fine crosshair, and a charge bar.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -10971,7 +11186,7 @@ end
 
 
 return ScopeUI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000047"><Properties><string name="Name">WeaponAnimator</string><ProtectedString name="Source"><![CDATA[-- Procedural animations for weapons and abilities.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000048"><Properties><string name="Name">WeaponAnimator</string><ProtectedString name="Source"><![CDATA[-- Procedural animations for weapons and abilities.
 --
 -- A Motor6D places Part1 at Part0 * C0 * Transform. Roblox's own animations
 -- write Transform; we offset C0 (and the weapon grip's C1) for a moment and
@@ -11480,6 +11695,6 @@ WeaponAnimator.Poses = POSES
 
 
 return WeaponAnimator
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterCharacterScripts" referent="RBX000051"><Properties><string name="Name">StarterCharacterScripts</string></Properties><Item class="Script" referent="RBX000050"><Properties><string name="Name">Health</string><ProtectedString name="Source"><![CDATA[-- Replaces Roblox's default "Health" script so characters do NOT regenerate
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterCharacterScripts" referent="RBX000052"><Properties><string name="Name">StarterCharacterScripts</string></Properties><Item class="Script" referent="RBX000051"><Properties><string name="Name">Health</string><ProtectedString name="Source"><![CDATA[-- Replaces Roblox's default "Health" script so characters do NOT regenerate
 -- health on their own. In KAFU, healing comes only from supports and health packs.
-]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX000053"><Properties><string name="Name">Players</string><bool name="CharacterAutoLoads">false</bool></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX000054"><Properties><string name="Name">Players</string><bool name="CharacterAutoLoads">false</bool></Properties></Item></roblox>

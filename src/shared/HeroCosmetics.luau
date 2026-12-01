@@ -6,6 +6,11 @@
 --   shift : extra offset in studs
 --   rot   : rotation in degrees (x, y, z)
 -- To tweak a hero's look, change the numbers here.
+--
+-- Heroes with a real 3D model in ReplicatedStorage/KafuAssets/<HeroId>/Body use that
+-- instead (see applyModelBody); these pieces are the fallback.
+
+local KafuAssets = require(script.Parent.KafuAssets)
 
 local HeroCosmetics = {}
 
@@ -231,6 +236,81 @@ HeroCosmetics.Pieces = {
 
 -- Team armband (left arm) so allies and enemies are easy to tell apart
 HeroCosmetics.Armband = { limb = "LeftUpperArm", scale = v(1.1, 0.22, 1.1), at = v(0, -0.3, 0), material = "Neon" }
+
+---------------------------------------------------------------------------
+-- Real 3D models (ReplicatedStorage/KafuAssets/<HeroId>/Body)
+---------------------------------------------------------------------------
+
+local R15_PARTS = {}
+for _, item in Enum.BodyPartR15:GetEnumItems() do
+	R15_PARTS[item.Name] = item
+end
+
+-- Marks instances that belong to the hero's model so the outfit code keeps them.
+HeroCosmetics.ModelAttribute = "KafuModel"
+
+-- Swaps the character's R15 body parts for the hero's model and adds its accessories.
+-- Returns true when the model was applied; false means "use the built-from-parts outfit".
+function HeroCosmetics.applyModelBody(character: Model, heroId: string): boolean
+	local body = KafuAssets.get(heroId, "Body")
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not body or not humanoid or humanoid.RigType ~= Enum.HumanoidRigType.R15 then
+		return false
+	end
+
+	local replaced = 0
+	for _, source in body:GetChildren() do
+		local bodyPart = R15_PARTS[source.Name]
+		if bodyPart and source:IsA("BasePart") and bodyPart ~= Enum.BodyPartR15.RootPart and bodyPart ~= Enum.BodyPartR15.Unknown then
+			local clone = source:Clone()
+			-- The source rig's joints point at its own parts; the humanoid builds new ones
+			for _, child in clone:GetChildren() do
+				if child:IsA("JointInstance") or child:IsA("WeldConstraint") then
+					child:Destroy()
+				end
+			end
+			clone.Anchored = false
+			clone:SetAttribute(HeroCosmetics.ModelAttribute, true)
+			if humanoid:ReplaceBodyPartR15(bodyPart, clone) then
+				replaced += 1
+			else
+				clone:Destroy()
+				warn("[KAFU] could not swap body part", source.Name, "for", heroId)
+			end
+		end
+	end
+	if replaced == 0 then
+		return false
+	end
+
+	for _, source in body:GetChildren() do
+		if source:IsA("Accessory") then
+			local accessory = source:Clone()
+			accessory:SetAttribute(HeroCosmetics.ModelAttribute, true)
+			-- Cape, mane and helmet are looks only: shots go through them, so the hitbox is the body
+			for _, part in accessory:GetDescendants() do
+				if part:IsA("BasePart") then
+					part.CanQuery = false
+					part.CanCollide = false
+					part.CanTouch = false
+					part.Massless = true
+				end
+			end
+			humanoid:AddAccessory(accessory)
+		end
+	end
+
+	local sourceHumanoid = body:FindFirstChildOfClass("Humanoid")
+	if sourceHumanoid then
+		humanoid.HipHeight = sourceHumanoid.HipHeight
+	end
+	-- The model brings its own colors and textures
+	local bodyColors = character:FindFirstChildOfClass("BodyColors")
+	if bodyColors then
+		bodyColors:Destroy()
+	end
+	return true
+end
 
 -- Builds one piece for a limb. Returns the part and the weld offset.
 function HeroCosmetics.makePiece(spec, limb: BasePart, color: Color3?)

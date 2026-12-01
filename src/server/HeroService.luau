@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local HeroCosmetics = require(Shared.HeroCosmetics)
 local Heroes = require(Shared.Heroes)
+local KafuAssets = require(Shared.KafuAssets)
 local Remotes = require(Shared.Remotes)
 local WeaponModels = require(Shared.WeaponModels)
 
@@ -102,6 +103,9 @@ local function findLimb(character: Model, name: string): BasePart?
 end
 
 local function isAvatarClothing(child: Instance): boolean
+	if child:GetAttribute(HeroCosmetics.ModelAttribute) then
+		return false -- part of the hero's 3D model
+	end
 	return child:IsA("Accessory") or child:IsA("Shirt") or child:IsA("Pants") or child:IsA("ShirtGraphic")
 end
 
@@ -121,13 +125,20 @@ local function applyBodyColors(character: Model, hero)
 	end
 end
 
--- Replaces the avatar's clothes and accessories with the hero's outfit.
+-- Replaces the avatar's clothes and accessories with the hero's outfit:
+-- the hero's 3D model when there is one, otherwise the outfit built from parts.
 local function dressHero(character: Model, hero, player: Player)
 	for _, child in character:GetChildren() do
 		if isAvatarClothing(child) then
 			child:Destroy()
 		end
 	end
+
+	local usesModel = HeroCosmetics.applyModelBody(character, hero.id)
+	if KafuAssets.hasBody(hero.id) and not usesModel then
+		warn("[KAFU] 3D model for", hero.id, "could not be applied; using the built-from-parts outfit")
+	end
+
 	-- Avatar items can finish loading after spawn: remove those too
 	character.ChildAdded:Connect(function(child)
 		if isAvatarClothing(child) then
@@ -135,15 +146,23 @@ local function dressHero(character: Model, hero, player: Player)
 				child:Destroy()
 			end)
 		elseif child:IsA("BodyColors") then
-			task.defer(applyBodyColors, character, hero)
+			task.defer(function()
+				if usesModel then
+					child:Destroy()
+				else
+					applyBodyColors(character, hero)
+				end
+			end)
 		end
 	end)
-	applyBodyColors(character, hero)
-	player.CharacterAppearanceLoaded:Once(function(loaded)
-		if loaded == character then
-			applyBodyColors(character, hero)
-		end
-	end)
+	if not usesModel then
+		applyBodyColors(character, hero)
+		player.CharacterAppearanceLoaded:Once(function(loaded)
+			if loaded == character then
+				applyBodyColors(character, hero)
+			end
+		end)
+	end
 
 	local function attach(spec, color)
 		local limb = findLimb(character, spec.limb)
@@ -160,8 +179,10 @@ local function dressHero(character: Model, hero, player: Player)
 		part.Parent = character
 	end
 
-	for _, spec in HeroCosmetics.Pieces[hero.id] or {} do
-		attach(spec)
+	if not usesModel then
+		for _, spec in HeroCosmetics.Pieces[hero.id] or {} do
+			attach(spec)
+		end
 	end
 	local teamInfo = Config.getTeam(player.Team and player.Team.Name)
 	if teamInfo then
@@ -170,7 +191,7 @@ local function dressHero(character: Model, hero, player: Player)
 end
 
 local function equipWeapon(character: Model, humanoid: Humanoid, hero, player: Player)
-	local tool = WeaponModels.build(hero.weapon, hero.color)
+	local tool = WeaponModels.build(hero.weapon, hero.color, hero.id)
 	tool.Parent = player:FindFirstChildOfClass("Backpack") or character
 	humanoid:EquipTool(tool)
 	-- Weapons can never be put away
@@ -246,6 +267,16 @@ function HeroService.spawn(player: Player)
 		return
 	end
 	state.lifeId += 1 -- cancel pending respawns
+	if KafuAssets.hasBody(state.hero.id) then
+		-- Heroes with a 3D model start from a plain R15 body, so no avatar items load in later
+		local ok, err = pcall(function()
+			player:LoadCharacterWithHumanoidDescription(Instance.new("HumanoidDescription"))
+		end)
+		if ok then
+			return
+		end
+		warn("[KAFU] plain body spawn failed, using the avatar:", err)
+	end
 	player:LoadCharacter()
 end
 
