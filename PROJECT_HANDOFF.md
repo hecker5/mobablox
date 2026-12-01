@@ -16,7 +16,8 @@ Read it fully before touching anything. Last updated: 2026-12-01.
 | Git identity (repo-local) | `hecker5` / owner's email; push works (Git Credential Manager signed in as hecker5) |
 | Place file the owner opens | `C:\Users\xxtro\Documents\mobablox\KAFU.rbxlx` (built by `tools/build_place.py`) |
 | Old copy to ignore | `C:\Users\xxtro\Downloads\KAFU.rbxlx` (stale, from before this work) |
-| Last pushed commit | `8b82d1e` — "Support special weapon models and add the Studio setup helper" |
+| Last pushed commit | `f859fa5` — "Set up the remaining 11 hero models in KafuAssets" (Phase 1 done) |
+| Work plan | 8 phases, one session each, owner approves before the next: 1) 11 hero models ✅, 2) per-hero test, 3) melee fix, 4) ability redesign plan, 5) keyframe animation, 6) VFX, 7) sound, 8) full-match test |
 | Blender | Use **Blender 5.2** (`C:\Program Files\Blender Foundation\Blender 5.2\blender.exe`). The MCP add-on lives only in the 5.2 profile. Blender 5.0 is also installed but has no add-on. |
 | Roblox Studio | MCP server `Roblox_Studio` (config in `.mcp.json`). Studio instance ids change every time a place is reopened: always call `list_roblox_studios` first. |
 
@@ -66,8 +67,9 @@ KAFU is a Roblox **hero shooter** in the style of Overwatch / Paladins with a **
 
 ### 3D models
 - **All 12 heroes are modeled in Blender** (stylized low-poly, built by code, 3.4k–7.4k triangles each), one FBX + rig JSON per hero in `assets/export/`, preview renders in `assets/export/previews/`.
-- **Dirgham** is fully in the game: imported, rigged, saved in `assets/KafuAssets.rbxmx`, tested (spawn, hammer in hand, hitbox through cape/mane, swings, ult scaling).
-- **The other 11 were imported into Studio (File → Import 3D) in one batch**; meshes are uploaded to the owner's Roblox account. **Only Tuwaiq was then set up** into `KafuAssets`, and that Studio window had the file **read-only** (another Studio window had it open), so **nothing of the 11 is saved to disk or the repo yet**. See Issues.
+- **All 12 heroes are in the game (Phase 1, done 2026-12-01, commit `f859fa5`).** `assets/KafuAssets.rbxmx` holds Dirgham, Tuwaiq, Sarim, Sakhr, Hassad, Barq, Raad, Theeb, Siraj, Najma, Ghaith, Reem, each with `Body` (15 R15 MeshParts + Accessories + Humanoid) and `Weapon` (Grip + markers). The 11 were re-imported in one clean Studio window (File → Import 3D batch), set up with `ServerStorage.KafuSetup` (fitError ≤ 0.0011 studs for every hero), saved, extracted and rebuilt. The rebuilt `KAFU.rbxlx` was reopened and every hero was spawned in Play mode with `PickHero`: each loads its model, accessories and weapon Tool (screenshots in the session notes folder `phase1_screenshots/`, not in the repo). Each Import 3D batch uploads new mesh assets to the owner's account, so do not re-import unless a model changes.
+- `assets/export/<Hero>.fbm/` (importer side-folders with the palette PNG) are now tracked for all 12.
+- **Dirgham** was also tested earlier (hitbox through cape/mane, swings, ult scaling).
 
 ---
 
@@ -108,7 +110,7 @@ mobablox/
 │  │  ├─ HUD.luau, HeroSelectUI.luau, AbilityInfoUI.luau, KillFeed.luau, ScopeUI.luau, BarrierView.luau
 │  └─ character/Health.server.luau
 ├─ assets/
-│  ├─ KafuAssets.rbxmx        # Studio-made hero models (currently Dirgham only)
+│  ├─ KafuAssets.rbxmx        # Studio-made hero models (all 12 heroes)
 │  └─ export/                 # <Hero>.fbx, <Hero>_rig.json, <Hero>_palette.png, previews/
 ├─ tools/
 │  ├─ build_place.py          # src + assets/KafuAssets.rbxmx → KAFU.rbxlx
@@ -178,12 +180,9 @@ mobablox/
 
 ## 7. Current issues (open)
 
-1. **Messy copies / old skins (owner's report: "characters didn't change, same old skin").** Causes found:
-   - Only **Dirgham** is in `assets/KafuAssets.rbxmx`, so only he can look new in the built place. The other 11 were imported but **not saved** (Tuwaiq set up in a read-only window; the others not set up at all).
-   - Several Studio windows were opened during the work (some empty start pages, one older KAFU window with older code, one read-only KAFU window). The owner may also be opening the stale `Downloads\KAFU.rbxlx`.
-   - Owner asked to **remove the extra copies and keep only the updated one**: close the extra Studio windows and use only `Documents\mobablox\KAFU.rbxlx`. **Ask before deleting any file** (e.g. `Downloads\KAFU.rbxlx`).
-   - Also verify in a real play test that Dirgham's model appears for the owner (it did in our MCP tests).
-2. `git status` shows `KAFU.rbxlx` modified (probably written by a Studio window) and an untracked `assets/export/Barq.fbm/` (importer side-folder). Check before committing; rebuild with `build_place.py` to get a clean file.
+1. ~~Old skins~~ **Fixed in Phase 1**: all 12 heroes are in `KafuAssets` and load in the rebuilt place. Still open: the stale `C:\Users\xxtro\Downloads\KAFU.rbxlx` exists; the owner must open only `Documents\mobablox\KAFU.rbxlx`. **Ask before deleting** the Downloads copy. Opening the place with `Start-Process` also opens an empty Studio start-page window next to it (harmless; it is not a place instance).
+2. ~~Dirty `KAFU.rbxlx` / untracked `.fbm` folders~~ fixed in Phase 1 (rebuilt and committed).
+2b. Observations from the Phase 1 screenshots (for Phase 2): ranged heroes (Raad, Theeb) hold the gun at shoulder height and it hides the head from a front-right view; Hassad's scythe blade is hard to see at rest; the team armband (Neon, `HeroCosmetics.Armband`, scaled from the part size) looks bulky on the model arms. None are errors.
 3. **Melee feels wrong** (owner): each swing lunges one step forward (`lunge` field, e.g. Dirgham `lunge = 4`); hits are not where the weapon is (cone from HumanoidRootPart, see `enemiesInCone`); swing motions look odd.
 4. **Abilities feel random** (owner): no synergy, no combos; some don't work at all — e.g. Hassad's **mark** ability (علامة) and the **buffs**. Needs a review and redesign.
 5. Procedural animations are basic; owner wants them to look "legendary". VFX and sounds should be much better (sounds are rbxasset defaults).
@@ -195,9 +194,9 @@ mobablox/
 
 ## 8. Next steps (priority order)
 
-1. **Clean up Studio:** close all extra Studio windows; open only `C:\Users\xxtro\Documents\mobablox\KAFU.rbxlx` (writable). Confirm with `list_roblox_studios` that exactly one KAFU instance is open.
-2. **Finish the 11 models:** Import 3D the remaining FBX files again in the clean window (or reuse if still in Workspace), install `ServerStorage.KafuSetup`, run setup for every hero (data via `rig_to_lua.py`), `save_place`, `extract_assets.py`, `build_place.py`, commit, push. Then reopen the rebuilt file and confirm all 12 load from `KafuAssets`.
-3. **Per-hero test** (MCP play mode): pick each hero, check model + weapon in hand, fire every slot, check Output for errors, hitbox/head shots, Sarim forms, Reem's bow string, Najma's orb, Dirgham ult scaling. Screenshot each.
+1. ~~Clean up Studio~~ and 2. ~~Finish the 11 models~~ — **done in Phase 1** (commit `f859fa5`). Always confirm with `list_roblox_studios` that exactly one KAFU instance is open, on `Documents\mobablox\KAFU.rbxlx`.
+   - Screenshot recipe that works in Play mode: a client `RunService:BindToRenderStep` that sets a Scriptable camera every frame (the MCP resets `CameraType` after each `execute_luau`), move the character out of the cramped spawn room (e.g. to (-130, 3, 0) or (-110, 3, 0)) and hide `KafuHeroSelect`; move back to the spawn CFrame before the next `PickHero` (hero change only works in spawn). Then capture the Studio viewport with computer-use `zoom`.
+3. **Per-hero test (Phase 2, next)** (MCP play mode): pick each hero, check model + weapon in hand, fire every slot, check Output for errors, hitbox/head shots, Sarim forms, Reem's bow string, Najma's orb, Dirgham ult scaling. Screenshot each.
 4. **Fix melee:** remove/limit the forward lunge, make hit detection follow the weapon (e.g. trail attachments / weapon arc sweep with spatial queries at swing time), tune swing animations.
 5. **Ability redesign** (show the owner a plan first): give each hero a clear identity with combos and team synergy; fix broken ones (Hassad's mark, buffs); update `docs/GAME_DESIGN.md`, hero files and `AbilityInfoUI` text; keep names Islam-appropriate.
 6. **Animation upgrade:** move from procedural joint offsets to real keyframe animations (Roblox Animation Editor / `generate_animation` in Studio MCP; `KeyframeSequence` + `Animator:LoadAnimation`), with anticipation, follow-through and hit-stop.
@@ -233,4 +232,4 @@ The owner's open questions (answer them when relevant): how to make animations a
 - Blender modeling of **all 12 heroes** + FBX/rig exports + previews (approved by the owner).
 - Dirgham in-game setup and tests.
 - Special weapon support in `WeaponModels` (glow, forms, bow string) and the Studio setup helper.
-- Import 3D of all 11 FBX files was done once (assets exist on the owner's account), but their setup/saving is NOT finished (see step 2).
+- **Phase 1:** Import 3D + KafuSetup of the 11 remaining heroes, `assets/KafuAssets.rbxmx` with all 12, rebuilt `KAFU.rbxlx`, every hero spawned with model + weapon in Play mode. Do not re-import (each import uploads new mesh assets to the owner's account).
