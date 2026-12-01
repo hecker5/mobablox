@@ -439,12 +439,13 @@ def body(hero, p):
         else:
             HS("Head", p["beard"], "ball", (0, -0.2, 5.16), (0.46, 0.36, 0.3), seg=10, rings=6)
         HS("Head", p["beard"], "box", (0, -0.48, 5.37), (0.42, 0.08, 0.07), bevel=0.02)
-    HS("Head", "skin_shadow", "box", (0, -0.47, 5.31), (0.22, 0.05, 0.05), bevel=0.01)
+    HS("Head", p.get("mouth", "skin_shadow"), "box", (0, -0.47, 5.31), (0.22, 0.05, 0.05), bevel=0.01)
     HS("Head", "skin_shadow", "box", (0, -0.5, 5.5), (0.16, 0.14, 0.22), taper=(0.7, 0.6))
+    brow_size = p.get("brow_size", (0.26, 0.08, 0.07))
     for side, sx in SIDES:
         HS("Head", "eye_white", "ball", (0.2 * sx, -0.45, 5.66), (0.15, 0.06, 0.09), seg=8, rings=4)
         HS("Head", p.get("irises", "eye_dark"), "ball", (0.2 * sx, -0.48, 5.66), (0.07, 0.04, 0.07), seg=6, rings=4)
-        HS("Head", brows, "box", (0.21 * sx, -0.47, 5.77), (0.26, 0.08, 0.07), rot=(0, -10 * sx, 0))
+        HS("Head", brows, "box", (0.21 * sx, -0.47, 5.78), brow_size, rot=(0, -10 * sx, 0))
         HS("Head", skin, "ball", (0.5 * sx, 0, 5.55), (0.12, 0.2, 0.25), seg=8, rings=5)
     if p.get("hair"):
         HS("Head", p["hair"], "ball", (0, 0.08, 5.78), (1.04, 1.02, 0.78), seg=14, rings=8)
