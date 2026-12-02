@@ -242,7 +242,13 @@ mobablox/
    - **Kills:** stop showing the big centered "كفو!" multi-kill text (`HUD.luau` ~line 717). Instead, show a kill notice at the **side of the screen** with the **killer's hero portrait + name → victim's hero portrait + name** (extend `KillFeed.luau`). Portraits: prefer free `ViewportFrame` renders of `KafuAssets/<Hero>/Body`, or the Blender previews in `assets/export/previews/` (uploading images needs the owner). The end-of-round "KAFU!" screen and the "الكفو" title stay.
 4c. **Main menu + hero shop + training map (Phase 5, owner request 2026-12-02, after the HUD is done):**
    - The game opens on a **main menu** first (layout like Paladins/Overwatch main menus, as inspiration only, no copying of their branding): the selected hero standing in a Najdi scene on one side, menu on the other: **العب (Play)**, **الأبطال**, **المتجر (Shop)**, profile, settings; a player card at the top (name, level, currency).
-   - **Shop:** buy heroes. Open design questions for the owner (ask at the start of the phase): in-game currency earned by playing vs Robux (developer products/game passes); which heroes are free at start; prices. Needs persistence (DataStore) for owned heroes and currency.
+   - **Shop:** buy heroes. Owner's answers (2026-12-02):
+     - The currency can be bought **both ways**: earned in game AND bought with Robux (developer products for currency packs).
+     - Coins are earned by **playing matches and completing missions/quests** (daily/weekly missions).
+     - **Levels:** every hero has its own level, and the account has a level too (XP from matches and missions).
+     - **Prices:** two tiers, **medium** and **a bit expensive**.
+     - Still open (ask at the start of Phase 5): which heroes are free at the start (suggested: one per role, e.g. Tuwaiq, Raad, Siraj), exact prices, and level rewards.
+     - Needs persistence (DataStore/ProfileStore-style session locking) for coins, owned heroes, hero levels, account level and mission progress. Robux purchases via `MarketplaceService.ProcessReceipt` with idempotent receipts.
    - **Play → Training** for now: a dedicated training map (firing range with static and moving dummies, ally dummies for healers). The real match map (Diriyah, Al-Deera point) comes back once everything is tuned.
    - References first (Higgsfield mockups of the menu and shop, priced list, owner approval), then ForgeGUI assets, then build in Studio. PC only (see the UI direction in Phase 4).
 5. **Ability redesign** (show the owner a plan first): give each hero a clear identity with combos and team synergy; fix broken ones (Hassad's mark, buffs); update `docs/GAME_DESIGN.md`, hero files and `AbilityInfoUI` text; keep names Islam-appropriate.
