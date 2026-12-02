@@ -17,7 +17,7 @@ Read it fully before touching anything. Last updated: 2026-12-02 (after Phase 3)
 | Place file the owner opens | `C:\Users\xxtro\Documents\mobablox\KAFU.rbxlx` (built by `tools/build_place.py`) |
 | Old copy to ignore | `C:\Users\xxtro\Downloads\KAFU.rbxlx` (stale, from before this work) |
 | Last pushed commit | see `git log` — Phase 3 (melee) is `16098ac` + `82cafb3` + the handoff commit after them |
-| Work plan | 9 phases, one session each, owner approves before the next: 1) 11 hero models ✅, 2) per-hero test ✅, 3) melee fix ✅, 4) HUD/UI upgrade (added by the owner 2026-12-02), 5) ability redesign plan, 6) keyframe animation, 7) VFX, 8) sound, 9) full-match test |
+| Work plan | 10 phases, one session each, owner approves before the next: 1) 11 hero models ✅, 2) per-hero test ✅, 3) melee fix ✅, 4) HUD/UI upgrade (added by the owner 2026-12-02), 5) main menu + hero shop + training map (added by the owner 2026-12-02), 6) ability redesign plan, 7) keyframe animation, 8) VFX, 9) sound, 10) full-match test |
 | Blender | Use **Blender 5.2** (`C:\Program Files\Blender Foundation\Blender 5.2\blender.exe`). The MCP add-on lives only in the 5.2 profile. Blender 5.0 is also installed but has no add-on. |
 | Roblox Studio | MCP server `Roblox_Studio` (config in `.mcp.json`). Studio instance ids change every time a place is reopened: always call `list_roblox_studios` first. |
 
@@ -240,6 +240,11 @@ mobablox/
    - A clear player HUD: own health bar, the ability slots with cooldowns, and the ultimate charge, all readable at a glance.
    - **Enemy health bars in red above enemy heads** (BillboardGui), visible in combat; allies keep their team color.
    - **Kills:** stop showing the big centered "كفو!" multi-kill text (`HUD.luau` ~line 717). Instead, show a kill notice at the **side of the screen** with the **killer's hero portrait + name → victim's hero portrait + name** (extend `KillFeed.luau`). Portraits: prefer free `ViewportFrame` renders of `KafuAssets/<Hero>/Body`, or the Blender previews in `assets/export/previews/` (uploading images needs the owner). The end-of-round "KAFU!" screen and the "الكفو" title stay.
+4c. **Main menu + hero shop + training map (Phase 5, owner request 2026-12-02, after the HUD is done):**
+   - The game opens on a **main menu** first (layout like Paladins/Overwatch main menus, as inspiration only, no copying of their branding): the selected hero standing in a Najdi scene on one side, menu on the other: **العب (Play)**, **الأبطال**, **المتجر (Shop)**, profile, settings; a player card at the top (name, level, currency).
+   - **Shop:** buy heroes. Open design questions for the owner (ask at the start of the phase): in-game currency earned by playing vs Robux (developer products/game passes); which heroes are free at start; prices. Needs persistence (DataStore) for owned heroes and currency.
+   - **Play → Training** for now: a dedicated training map (firing range with static and moving dummies, ally dummies for healers). The real match map (Diriyah, Al-Deera point) comes back once everything is tuned.
+   - References first (Higgsfield mockups of the menu and shop, priced list, owner approval), then ForgeGUI assets, then build in Studio. PC only (see the UI direction in Phase 4).
 5. **Ability redesign** (show the owner a plan first): give each hero a clear identity with combos and team synergy; fix broken ones (Hassad's mark, buffs); update `docs/GAME_DESIGN.md`, hero files and `AbilityInfoUI` text; keep names Islam-appropriate.
 6. **Animation upgrade:** (keep `MeleeSweep` in sync: either sample the keyframe poses into SwingStyles-like data for the server, or keep the procedural melee styles as the hit source) move from procedural joint offsets to real keyframe animations (Roblox Animation Editor / `generate_animation` in Studio MCP; `KeyframeSequence` + `Animator:LoadAnimation`), with anticipation, follow-through and hit-stop.
 7. **VFX upgrade:** better ParticleEmitters/Beams/Trails per ability, flipbook textures from ForgeGUI, camera shake and hit-stop; keep LegendaryEffects for ultimates.
