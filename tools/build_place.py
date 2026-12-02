@@ -59,25 +59,40 @@ def build_dir(path, name):
     return item("Folder", name, "", children)
 
 
-def kafu_assets():
-    """The heroes' 3D models (assets/KafuAssets.rbxmx, made by extract_assets.py).
+def studio_folders():
+    """Folders made in Studio and kept by extract_assets.py: the heroes' 3D models
+    (assets/KafuAssets.rbxmx) and the map kits (assets/KafuMaps.rbxmx).
 
-    Returns (items xml, shared strings xml); both empty when there is no file.
+    Returns (items xml, shared strings xml); a missing file adds nothing.
     """
-    path = os.path.join(ROOT, "assets", "KafuAssets.rbxmx")
-    if not os.path.exists(path):
-        return "", ""
-    root = ET.parse(path).getroot()
-    items = "".join(ET.tostring(i, encoding="unicode") for i in root.findall("Item"))
-    shared = root.find("SharedStrings")
-    shared_xml = ET.tostring(shared, encoding="unicode") if shared is not None else ""
+    items, shared = "", {}
+    for name in ("KafuAssets", "KafuMaps"):
+        path = os.path.join(ROOT, "assets", f"{name}.rbxmx")
+        if not os.path.exists(path):
+            continue
+        root = ET.parse(path).getroot()
+        items += "".join(ET.tostring(i, encoding="unicode") for i in root.findall("Item"))
+        block = root.find("SharedStrings")
+        if block is not None:
+            for s in block.findall("SharedString"):
+                shared.setdefault(s.get("md5"), ET.tostring(s, encoding="unicode"))
+    shared_xml = f"<SharedStrings>{''.join(shared.values())}</SharedStrings>" if shared else ""
     return items, shared_xml
+
+
+# Lighting the scripts can't set: the Realistic style with quality first (the old
+# Technology = Future). The dusk look itself is set at run time by TrainingMap.applyLighting.
+LIGHTING_PROPS = (
+    '<token name="LightingStyle">0</token>'
+    '<bool name="PrioritizeLightingQuality">true</bool>'
+    '<token name="Technology">4</token>'
+)
 
 
 def main():
     src = os.path.join(ROOT, "src")
     health_cls, health_name = script_class("Health.server.luau")
-    asset_items, shared_strings = kafu_assets()
+    asset_items, shared_strings = studio_folders()
     place = "".join(
         [
             item(
@@ -87,6 +102,7 @@ def main():
                 build_dir(os.path.join(src, "shared"), "Shared") + asset_items,
             ),
             item("ServerScriptService", "ServerScriptService", "", build_dir(os.path.join(src, "server"), "Server")),
+            item("Lighting", "Lighting", LIGHTING_PROPS),
             item(
                 "StarterPlayer",
                 "StarterPlayer",

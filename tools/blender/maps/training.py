@@ -44,7 +44,7 @@ MATERIALS = {
     "Lime":        ((234, 222, 198), "Plaster", "plaster"),
     "Stone":       ((184, 158, 126), "Cobblestone", "stone"),
     "StoneDark":   ((160, 140, 116), "Slate", "stone"),
-    "Earth":       ((182, 140, 98), "Ground", "sand"),
+    "Earth":       ((182, 140, 98), "Sand", "sand"),
     "Sand":        ((216, 178, 128), "Sand", "sand"),
     "Rock":        ((176, 126, 94), "Rock", "rock"),
     "Mesa":        ((196, 150, 112), "Rock", "rock"),
@@ -1540,6 +1540,9 @@ def place_lights(M):
     M.put("brazier_low", (88.0, 72.0, 34.3), 0)
     M.put("brazier_low", (102.0, 52.0, 34.3), 0)
     M.put("lamp_post", (52.0, -66.0, 0.2), 90)
+    # the strip between the combat yard and the parkour quarter sits in the houses' dusk shadow
+    for y in (-34.0, -4.0, 26.0, 56.0):
+        M.put("lamp_post", (44.0, y, 0), 90)
     # outside the gate
     M.put("lantern_hang", (-24.0, -92.0, 7.3), 0)
 

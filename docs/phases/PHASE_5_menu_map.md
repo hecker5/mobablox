@@ -10,7 +10,7 @@ Session `kafu-phase5-menu-map`. Owner approves each step.
 "دمى ثابته ودمى تتحرك وتدريب على الايم وايضا دمى تطلق امام ودمى ناقص دمها لكي اجرب الهيل":
 1. static dummies (damage numbers), 2. moving dummies on paths at different speeds, 3. aim training (pop-up / head-size targets at distances, timed drill with score + accuracy), 4. dummies that shoot back (low fair damage, toggle), 5. ally dummies with missing health (start hurt / bleed, health bars).
 
-## Step B: Blender map (built, previews sent, WAITING for approval)
+## Step B: Blender map (APPROVED: "جمييييل مره مره")
 - Script: `tools/blender/maps/training.py`. In Blender (MCP): `exec(open(path, encoding="utf-8-sig").read(), ns)`, `ns["build"]()`, `ns["render"](camera, path)`, `ns["export"]()`.
 - How it is built (keeps Roblox light):
   - **parts** (177): walls, houses, floors, steps, ramps are plain boxes/cylinders/wedges, so in Roblox they become ordinary Parts with Roblox materials and exact collisions, with nothing to upload.
@@ -26,5 +26,19 @@ Session `kafu-phase5-menu-map`. Owner approves each step.
   - **Parkour quarter** (x 48..106): steps 3/6 → roof A 10 (also stairs + ramp) → ledge → B 16 → gap 6 → C 16 → bridge → D 16 → beam ledges → E 22 (also a long stair) → gap 10 → F 20 → wall-top run → ladder → goal tower 34 with a flag; vault blocks along the lane; a side house for a lower route. Heroes jump 8.5 studs (`Config.BaseJump`).
 - Previews: `assets/map/previews/{overview,range,parkour_capture,duel,spawn}.png`.
 
-## Step C plan (after approval)
-Import `TrainingKit.fbx` once (File → Import 3D), store the pieces in `KafuMaps/Training/Kit`; a Python tool turns `Training.json` into a Luau layout module; at run time (or in the build) clone pieces and build Parts from it. Collisions: Parts exact; mesh pieces `CollisionFidelity = Box`/`Hull`, palms' leaves and small props `CanCollide = false`; an invisible TrussPart on the ladder. Lighting: warm sun from the west, Atmosphere haze. Dummies: reuse `MatchService.spawnDummy` (add patrol paths, rail, shooter mode, pop-ups, scoring).
+## Owner's lighting change (2026-12-02)
+"الإضائة حيل فاقعه هديها شوي وخليها كانه مغرب او العشى وتصير اناره ديناميكيه": calmer, maghrib / isha, real dynamic lights.
+- Light props added to the kit before the import: `brazier` (منقل on a tripod), `brazier_low` (stone base, on towers), `lantern_wall` (فانوس on a bracket), `lantern_hang`, `lamp_post`. Each has light points in `Training.json` (`pieces.<name>.lights`: offset, kind lamp|fire, range, brightness, colour). 63 lights placed: gate, wall faces, spawn, majlis, range, duel, capture point, parkour doors and goal tower, and 4 lamp posts on the strip between the combat yard and the parkour quarter (it sits in the houses' dusk shadow).
+- `Earth` floor uses Roblox `Sand` (Ground was too dark at dusk).
+
+## Step C: Studio (map in, look WAITING for approval; dummies not wired yet)
+- **Kit import (done once, 2026-12-03):** File → Import 3D of `assets/export/maps/TrainingKit.fbx` (Scale Unit Stud; the importer still scaled every mesh ×70). `tools/studio/setup_map_kit.luau` then makes `ReplicatedStorage/KafuMaps/Training/Kit`, one Model per piece around the origin: each mesh resized to the stud size and placed at the centre `Training.json` records (Roblox = (-x, z, y)), Roblox material + colour, Sadu texture (free upload `rbxassetid://71771945293669`), collisions (cloth/foliage/flames/glow and decor pieces: no collide, no query; walls, crates, gate, pads: Box; towers, canopies, braziers, well: Default; jars, rocks, palm trunks: Hull), and lights (Attachment + light, attribute `Kind`; fire lights tagged `KafuFlame`; wall lanterns are SpotLights facing out of the wall so they don't leak through; only `brazier` lights cast shadows).
+- **Kept in the repo:** `tools/extract_assets.py` now copies both `KafuAssets` and `KafuMaps` out of a saved place (`assets/KafuMaps.rbxmx`, ~1 MB); `tools/build_place.py` puts both back and merges their SharedStrings. A Studio save drops the kit models' pivots, so the builder places every part from its own position instead of `PivotTo`.
+- **Layout:** `python tools/map_to_lua.py` turns `Training.json` into `src/shared/Maps/TrainingLayout.luau` (generated, don't edit). After changing `training.py`: build + export in Blender, run the tool, `python tools/build_place.py`. No re-import unless the meshes change.
+- **Builder:** `src/server/TrainingMap.luau`: `build(parent)` makes 177 Parts (wedges rise toward Roblox +Z, cylinders stood up) and clones 772 pieces (≈1700 parts, 63 lights) in chunks, and returns `markers` in Roblox space (`position`, `cframe` from `facing`, `path`). `applyLighting()` sets the dusk look. Not called by the server entry yet: training mode wiring comes after the look is approved (the Diriyah `MapBuilder` stays for matches).
+- **Dusk look (`TrainingMap.DUSK`):** ClockTime 17.85 (sun just above the horizon; Roblox sets it toward -X), latitude 24.7, Brightness 1.3, ExposureCompensation -0.25, warm ColorShift_Top, EnvironmentDiffuseScale 1 (lifts the long shadows), Atmosphere orange glow + violet decay, light grade, soft bloom, faint sun rays, a Sky with a smaller sun and moon and stars. Studio has no `Technology` setting any more: `LightingStyle = Realistic` + `PrioritizeLightingQuality` (the old Future) are written into the place by `build_place.py`.
+- **Client:** `src/client/MapFX.luau` flickers `KafuFlame` lights near the camera (calm noise, not a strobe).
+- Screenshots: `assets/map/previews/studio/` (1-5 dusk, 6 the spawn at isha, ClockTime 18.6, for comparison).
+
+## Step C plan (rest, after the look is approved)
+Server entry: training mode builds `TrainingMap` + `applyLighting()` instead of the Diriyah map. An invisible TrussPart on the ladder. Dummies from the markers: reuse `MatchService.spawnDummy` (static with damage numbers, patrol paths at their speeds, the rail cart, shooters with the lever toggle, pop-up aim drill with score + accuracy on the `aim_score` board, ally pads with start health / bleed). Spawn + hero select at the dais. Then Step D (menu).
