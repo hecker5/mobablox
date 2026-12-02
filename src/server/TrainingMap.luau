@@ -148,8 +148,8 @@ function TrainingMap.build(parent)
 	return { folder = folder, markers = markers }
 end
 
--- What MatchService needs (same shape as MapBuilder.build): spawns in the spawn courtyard for
--- both teams, the capture point, and training dummies from the markers. A first pass: the
+-- What MatchService needs (same shape as MapBuilder.build): the spawn in the courtyard,
+-- the capture point (decoration in training), and training dummies from the markers. A first pass: the
 -- dummies use the existing spawner (static, back-and-forth patrols, allies that bleed); the
 -- shooters, pop-up aim drill, rail cart and per-pad health come with the training wiring.
 function TrainingMap.matchInfo(info)
@@ -157,17 +157,18 @@ function TrainingMap.matchInfo(info)
 	local folder = info.folder
 	local mk = info.markers
 
-	-- Spawn courtyard (Blender x -22..22, y -74..-48): both teams spawn here in training
+	-- Spawn courtyard (Blender x -22..22, y -74..-48). Training is solo, so only the first
+	-- team gets a spawn (a second team's spawn here would count as an enemy spawn room).
 	local spawnPos = mk.spawn[1].position
 	local region = CFrame.new(M({ 0, -61, 5 }))
 	local regionSize = Vector3.new(44, 10, 26)
 	local spawns = {}
-	for i, teamInfo in Config.Teams do
+	for _, teamInfo in { Config.Teams[1] } do
 		local location = Instance.new("SpawnLocation")
 		location.Name = teamInfo.name .. "Spawn"
 		location.Anchored = true
 		location.Size = Vector3.new(6, 0.4, 6)
-		location.CFrame = CFrame.new(spawnPos + Vector3.new(i == 1 and 4 or -4, 0.2, 0))
+		location.CFrame = CFrame.new(spawnPos + Vector3.new(0, 0.2, 0))
 		location.Transparency = 1
 		location.CanCollide = false
 		location.TeamColor = teamInfo.brickColor
@@ -212,18 +213,18 @@ function TrainingMap.matchInfo(info)
 			table.insert(dummySpots, { position = (a + b) / 2, patrol = (b - a) / 2, team = "Dummy" })
 		end
 	end
-	for i, m in mk.ally_dummy or {} do
-		local teamInfo = Config.Teams[(i - 1) % #Config.Teams + 1]
-		table.insert(dummySpots, { position = m.position, team = teamInfo.name })
+	-- Training is solo: every player is on the first team, so the allies are too
+	for _, m in mk.ally_dummy or {} do
+		table.insert(dummySpots, { position = m.position, team = Config.Teams[1].name })
 	end
 
 	return {
+		mode = "Training", -- solo practice: no rounds, timer or capture
 		folder = folder,
 		point = point,
 		pointRing = ring or flag,
 		pointFlag = flag,
 		spawns = spawns,
-		sharedSpawn = true, -- both teams spawn in the same courtyard
 		doors = {},
 		healthPacks = {},
 		dummySpots = dummySpots,

@@ -182,6 +182,7 @@ local function buildTopBar()
 	refs.pointText = label({ Size = UDim2.fromScale(1, 1), Text = "الديرة", ZIndex = 2, Parent = point })
 	refs.pointStroke = create("UIStroke", { Thickness = 3, Color = WHITE, Parent = point })
 
+	refs.topBar = bar
 	refs.timer = label({
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 48),
@@ -759,6 +760,12 @@ end
 
 local function updateMatch(t: number)
 	local phase = matchObject:GetAttribute("Phase") or "Setup"
+	-- Training: no teams, scores or timer
+	refs.topBar.Visible = phase ~= "Training"
+	if phase == "Training" then
+		refs.banner.Text = ""
+		return
+	end
 	local owner = matchObject:GetAttribute("Owner") or ""
 	local capturing = matchObject:GetAttribute("CapturingTeam") or ""
 	local progress = matchObject:GetAttribute("Progress") or 0

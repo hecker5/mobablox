@@ -40,6 +40,12 @@ end
 ---------------------------------------------------------------------------
 
 local teamObjects = {}
+local soloTeam = nil -- training: every player on this team (no enemy team)
+
+-- Training is solo: put everyone on one team so there is no enemy team.
+function HeroService.setSoloTeam(teamName: string?)
+	soloTeam = teamName
+end
 
 local function createTeams()
 	for _, info in Config.Teams do
@@ -56,6 +62,10 @@ local function createTeams()
 end
 
 local function assignTeam(player: Player)
+	if soloTeam and teamObjects[soloTeam] then
+		player.Team = teamObjects[soloTeam]
+		return
+	end
 	local best, bestCount = nil, math.huge
 	for _, info in Config.Teams do
 		local team = teamObjects[info.name]

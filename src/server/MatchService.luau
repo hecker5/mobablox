@@ -1,6 +1,7 @@
 -- Round flow for the "الديرة" control-point mode:
 --   Setup (pick heroes, doors closed) -> Playing (point unlocks, capture to 100%) -> Ended ("KAFU!") -> Setup ...
 -- Also runs spawn-room protection, health packs and training dummies.
+-- Training mode (mapInfo.mode == "Training"): solo practice, no rounds, no timer, no capture.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -363,7 +364,7 @@ local function update(dt: number)
 					if inSpawnOf(teamInfo.name, root.Position) then
 						if teamInfo.name == team then
 							CombatService.heal(nil, character, Config.SpawnHealPerSecond * dt)
-						elseif not map.sharedSpawn then -- the training map's spawn is everyone's
+						else
 							CombatService.environmentDamage(character, Config.SpawnEnemyDamagePerSecond * dt)
 						end
 					end
@@ -372,7 +373,9 @@ local function update(dt: number)
 		end
 	end
 
-	if phase == "Setup" then
+	if phase == "Training" then
+		return -- no rounds, timer or capture in training
+	elseif phase == "Setup" then
 		if t >= phaseEndsAt then
 			beginPlaying()
 		end
@@ -426,6 +429,11 @@ function MatchService.start(mapInfo)
 	HeroService.setPickAllowed(function()
 		return phase ~= "Ended"
 	end)
+	if map.mode == "Training" then
+		HeroService.setSpawnCheck(function()
+			return true -- change hero anywhere in training
+		end)
+	end
 
 	setupHealthPacks()
 	if Config.TrainingDummies then
@@ -434,7 +442,12 @@ function MatchService.start(mapInfo)
 		end
 	end
 
-	beginSetup()
+	if map.mode == "Training" then
+		phase = "Training"
+		publish()
+	else
+		beginSetup()
+	end
 
 	local accumulator = 0
 	RunService.Heartbeat:Connect(function(dt)

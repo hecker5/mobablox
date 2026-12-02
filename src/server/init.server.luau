@@ -22,6 +22,8 @@ end
 local built = TrainingMap.build(workspace)
 TrainingMap.applyLighting()
 local mapInfo = TrainingMap.matchInfo(built)
+-- Training is private and solo: one team, no enemy team, no timer
+HeroService.setSoloTeam(require(ReplicatedStorage.Shared.Config).Teams[1].name)
 
 StatusService.start()
 AbilityService.start()
