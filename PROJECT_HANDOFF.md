@@ -29,7 +29,7 @@ Roblox hero shooter (Overwatch/Paladins style) with a **Najdi Saudi** identity. 
 | 2 | Per-hero test | ✅ `docs/phases/PHASE_2_hero_test.md` |
 | 3 | Melee fix | ✅ `docs/phases/PHASE_3_melee.md` |
 | 4 | HUD/UI (Clean Pro look, red enemy bars, side kill notices with portraits) | ✅ `docs/phases/PHASE_4_hud.md` |
-| **5** | **Main menu + hero shop + Najdi training map built in Blender** (owner moved it first on 2026-12-02) | **NEXT** (section 3) |
+| **5** | **Main menu + hero shop + Najdi training map built in Blender** (owner moved it first on 2026-12-02) | **IN PROGRESS**: references approved; Blender map built (`tools/blender/maps/training.py`), previews sent, waiting for the owner's OK before the Studio import. `docs/phases/PHASE_5_menu_map.md` |
 | 6 | Ability redesign: coherent, self-contained kits + the 13th hero | Plan PARKED at round 1 (tanks v3, waiting for the owner's verdict) in `docs/ABILITY_REDESIGN.md`. Implementation comes after the plan is approved. |
 | 7 | Keyframe animation (keep `MeleeSweep` in sync) | later |
 | 8 | VFX | later |
