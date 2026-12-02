@@ -73,9 +73,11 @@ KAFU is a Roblox **hero shooter** in the style of Overwatch / Paladins with a **
 
 ### Phase 2 progress (per-hero test, in progress)
 - Method: Play mode, real input (`user_mouse_input` LMB/RMB at viewport centre, `user_keyboard_input` Shift/E/U/Q) with a client RenderStep camera aimed at a training dummy; dummy/self health and status attributes logged on the client.
-- Tested so far: Tuwaiq, Sarim, Dirgham, Sakhr — every slot deals damage / applies its effect; Sarim's Sword⇄Shield form switch shows the right model parts; Dirgham's ult scales to 1.35 with the hammer still in hand. Output: no script errors.
+- Tested so far: Tuwaiq, Sarim, Dirgham, Sakhr, Hassad, Barq, Raad, Theeb — every slot deals damage / applies its effect; Sarim's Sword⇄Shield form switch shows the right model parts; Dirgham's ult scales to 1.35 with the hammer still in hand; Theeb's round scope UI shows and a charged scoped head shot does 300; Raad's head shots do 1.5×. Output: no script errors.
 - Fixed: `isGrounded` in AbilityService cast only 4 studs down, but model heroes stand with the root ~4.1 studs up (HipHeight ~3.1), so leap slams (Sarim, Reem…) always waited the 2.5 s timeout before landing.
-- Next step: test Hassad, Barq, Raad, Theeb, then Siraj, Najma, Ghaith, Reem.
+- Fixed: crosshair targeting (`findInCrosshair` for Hassad's mark, ally buffs, Siraj's beam, Najma's orb) measured the angle from the head, but the aim ray comes from the over-the-shoulder camera; at close range the parallax (~23° at 6 studs) was far over the 8° limit, so Hassad's mark only landed beyond ~18 studs. Now measured from `ctx.shotStart` (the point on the camera ray nearest the head). The mark itself works: +20% damage for 6 s.
+- Test pitfalls: the training dummies sit next to the capture point — stand on their far side (z < −22) or the round ends after ~2 min. MCP `execute_luau` has its own `require` cache, so editing `Config` from it does not affect the game. Moving dummies + no lag compensation make some hitscan shots miss (anchor the dummy's root for clean numbers).
+- Next step: test Siraj, Najma, Ghaith, Reem; then restart Play with both fixes and re-check Hassad's mark at 6 studs and Sarim's leap.
 
 ---
 

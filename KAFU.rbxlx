@@ -60802,7 +60802,7 @@ local function stopBeam(state)
 end
 
 local function startBeam(ctx, def): boolean
-	local target = CombatService.findInCrosshair(ctx.team, ctx.head.Position, ctx.dir, def.range, true, 15, ctx.char)
+	local target = CombatService.findInCrosshair(ctx.team, ctx.shotStart, ctx.dir, def.range, true, 15, ctx.char)
 	if not target then
 		return false
 	end
@@ -61604,7 +61604,7 @@ handlers.Buff = function(ctx, def)
 	if def.target == "self" then
 		targets = { ctx.char }
 	elseif def.target == "enemyCrosshair" then
-		local target = CombatService.findInCrosshair(ctx.team, ctx.head.Position, ctx.dir, def.range or 40, false, 8, ctx.char)
+		local target = CombatService.findInCrosshair(ctx.team, ctx.shotStart, ctx.dir, def.range or 40, false, 8, ctx.char)
 		if not target then
 			return false
 		end
@@ -61615,7 +61615,7 @@ handlers.Buff = function(ctx, def)
 		targets = CombatService.alliesOf(ctx.team)
 	elseif def.target == "allyCrosshair" then
 		-- The ally you aim at, or yourself if nobody is there
-		local ally = CombatService.findInCrosshair(ctx.team, ctx.head.Position, ctx.dir, def.range or 40, true, 12, ctx.char)
+		local ally = CombatService.findInCrosshair(ctx.team, ctx.shotStart, ctx.dir, def.range or 40, true, 12, ctx.char)
 		targets = { ally or ctx.char }
 	end
 
@@ -61703,7 +61703,7 @@ handlers.Revive = function(ctx, def)
 end
 
 handlers.Attach = function(ctx, def)
-	local target = CombatService.findInCrosshair(ctx.team, ctx.head.Position, ctx.dir, def.range, true, 12, ctx.char)
+	local target = CombatService.findInCrosshair(ctx.team, ctx.shotStart, ctx.dir, def.range, true, 12, ctx.char)
 	ctx.state.orbTarget = target or ctx.char
 	ctx.player:SetAttribute("OrbTarget", if target then target.Name else ctx.char.Name)
 	return true
