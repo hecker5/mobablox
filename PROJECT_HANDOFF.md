@@ -17,7 +17,7 @@ Read it fully before touching anything. Last updated: 2026-12-01.
 | Place file the owner opens | `C:\Users\xxtro\Documents\mobablox\KAFU.rbxlx` (built by `tools/build_place.py`) |
 | Old copy to ignore | `C:\Users\xxtro\Downloads\KAFU.rbxlx` (stale, from before this work) |
 | Last pushed commit | see `git log` — Phase 2 fixes are `a88d97a` (leap landing) and `3d419c4` (crosshair aim) |
-| Work plan | 8 phases, one session each, owner approves before the next: 1) 11 hero models ✅, 2) per-hero test ✅, 3) melee fix, 4) ability redesign plan, 5) keyframe animation, 6) VFX, 7) sound, 8) full-match test |
+| Work plan | 9 phases, one session each, owner approves before the next: 1) 11 hero models ✅, 2) per-hero test ✅, 3) melee fix, 4) HUD/UI upgrade (added by the owner 2026-12-02), 5) ability redesign plan, 6) keyframe animation, 7) VFX, 8) sound, 9) full-match test |
 | Blender | Use **Blender 5.2** (`C:\Program Files\Blender Foundation\Blender 5.2\blender.exe`). The MCP add-on lives only in the 5.2 profile. Blender 5.0 is also installed but has no add-on. |
 | Roblox Studio | MCP server `Roblox_Studio` (config in `.mcp.json`). Studio instance ids change every time a place is reopened: always call `list_roblox_studios` first. |
 
@@ -214,6 +214,10 @@ mobablox/
    - Screenshot recipe that works in Play mode: a client `RunService:BindToRenderStep` that sets a Scriptable camera every frame (the MCP resets `CameraType` after each `execute_luau`), move the character out of the cramped spawn room (e.g. to (-130, 3, 0) or (-110, 3, 0)) and hide `KafuHeroSelect`; move back to the spawn CFrame before the next `PickHero` (hero change only works in spawn). Then capture the Studio viewport with computer-use `zoom`.
 3. ~~Per-hero test~~ **done in Phase 2** (see section 2).
 4. **Fix melee (Phase 3, next):** also look at issue 3b; remove/limit the forward lunge, make hit detection follow the weapon (e.g. trail attachments / weapon arc sweep with spatial queries at swing time), tune swing animations.
+4b. **HUD/UI upgrade (Phase 4, owner request 2026-12-02):**
+   - A clear player HUD: own health bar, the ability slots with cooldowns, and the ultimate charge, all readable at a glance.
+   - **Enemy health bars in red above enemy heads** (BillboardGui), visible in combat; allies keep their team color.
+   - **Kills:** stop showing the big centered "كفو!" multi-kill text (`HUD.luau` ~line 717). Instead, show a kill notice at the **side of the screen** with the **killer's hero portrait + name → victim's hero portrait + name** (extend `KillFeed.luau`). Portraits: prefer free `ViewportFrame` renders of `KafuAssets/<Hero>/Body`, or the Blender previews in `assets/export/previews/` (uploading images needs the owner). The end-of-round "KAFU!" screen and the "الكفو" title stay.
 5. **Ability redesign** (show the owner a plan first): give each hero a clear identity with combos and team synergy; fix broken ones (Hassad's mark, buffs); update `docs/GAME_DESIGN.md`, hero files and `AbilityInfoUI` text; keep names Islam-appropriate.
 6. **Animation upgrade:** move from procedural joint offsets to real keyframe animations (Roblox Animation Editor / `generate_animation` in Studio MCP; `KeyframeSequence` + `Animator:LoadAnimation`), with anticipation, follow-through and hit-stop.
 7. **VFX upgrade:** better ParticleEmitters/Beams/Trails per ability, flipbook textures from ForgeGUI, camera shake and hit-stop; keep LegendaryEffects for ultimates.
