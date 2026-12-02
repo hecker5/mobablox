@@ -148,6 +148,88 @@ function TrainingMap.build(parent)
 	return { folder = folder, markers = markers }
 end
 
+-- What MatchService needs (same shape as MapBuilder.build): spawns in the spawn courtyard for
+-- both teams, the capture point, and training dummies from the markers. A first pass: the
+-- dummies use the existing spawner (static, back-and-forth patrols, allies that bleed); the
+-- shooters, pop-up aim drill, rail cart and per-pad health come with the training wiring.
+function TrainingMap.matchInfo(info)
+	local Config = require(ReplicatedStorage.Shared.Config)
+	local folder = info.folder
+	local mk = info.markers
+
+	-- Spawn courtyard (Blender x -22..22, y -74..-48): both teams spawn here in training
+	local spawnPos = mk.spawn[1].position
+	local region = CFrame.new(M({ 0, -61, 5 }))
+	local regionSize = Vector3.new(44, 10, 26)
+	local spawns = {}
+	for i, teamInfo in Config.Teams do
+		local location = Instance.new("SpawnLocation")
+		location.Name = teamInfo.name .. "Spawn"
+		location.Anchored = true
+		location.Size = Vector3.new(6, 0.4, 6)
+		location.CFrame = CFrame.new(spawnPos + Vector3.new(i == 1 and 4 or -4, 0.2, 0))
+		location.Transparency = 1
+		location.CanCollide = false
+		location.TeamColor = teamInfo.brickColor
+		location.Neutral = false
+		location.AllowTeamChangeOnTouch = false
+		location.Duration = 0
+		location.Parent = folder
+		spawns[teamInfo.name] = { region = region, regionSize = regionSize, location = location }
+	end
+
+	-- Capture point: the ring's glowing band shows the owner's colour
+	local point = mk.capture_point[1].position
+	local ring
+	for _, d in folder:GetDescendants() do
+		if d:IsA("Model") and d.Name == "capture_ring" then
+			ring = d:FindFirstChild("Turquoise")
+			break
+		end
+	end
+	local flag = Instance.new("Part")
+	flag.Name = "PointFlag"
+	flag.Anchored = true
+	flag.CanCollide = false
+	flag.CanQuery = false
+	flag.Transparency = 1
+	flag.Size = Vector3.new(1, 1, 1)
+	flag.CFrame = CFrame.new(point + Vector3.new(0, 12, 0))
+	flag.Parent = folder
+
+	local dummySpots = {}
+	for _, kind in { "static_dummy", "shooter_dummy" } do
+		for _, m in mk[kind] or {} do
+			table.insert(dummySpots, { position = m.position, team = "Dummy" })
+		end
+	end
+	for _, kind in { "moving_dummy", "rail_dummy" } do
+		for _, m in mk[kind] or {} do
+			local a, b = m.path[1], m.path[#m.path]
+			if m.loop then
+				b = m.path[math.floor(#m.path / 2) + 1] -- across the loop
+			end
+			table.insert(dummySpots, { position = (a + b) / 2, patrol = (b - a) / 2, team = "Dummy" })
+		end
+	end
+	for i, m in mk.ally_dummy or {} do
+		local teamInfo = Config.Teams[(i - 1) % #Config.Teams + 1]
+		table.insert(dummySpots, { position = m.position, team = teamInfo.name })
+	end
+
+	return {
+		folder = folder,
+		point = point,
+		pointRing = ring or flag,
+		pointFlag = flag,
+		spawns = spawns,
+		sharedSpawn = true, -- both teams spawn in the same courtyard
+		doors = {},
+		healthPacks = {},
+		dummySpots = dummySpots,
+	}
+end
+
 -- Dusk just after maghrib: a low warm sun with long shadows, orange-to-violet sky, warm lanterns.
 -- Lighting.LightingStyle = Realistic + PrioritizeLightingQuality (the old Technology = Future)
 -- are set in the place file by tools/build_place.py; scripts can't change them.

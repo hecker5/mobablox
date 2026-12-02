@@ -363,7 +363,7 @@ local function update(dt: number)
 					if inSpawnOf(teamInfo.name, root.Position) then
 						if teamInfo.name == team then
 							CombatService.heal(nil, character, Config.SpawnHealPerSecond * dt)
-						else
+						elseif not map.sharedSpawn then -- the training map's spawn is everyone's
 							CombatService.environmentDamage(character, Config.SpawnEnemyDamagePerSecond * dt)
 						end
 					end
