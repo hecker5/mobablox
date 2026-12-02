@@ -329,12 +329,34 @@ local function heroLabel(model: Model?)
 	return if hero then hero.arabic else ""
 end
 
+-- Which slot an ability name (as passed in damage info) belongs to, for the kill feed icon.
+local function abilitySlot(model: Model?, abilityName: string?): string
+	local hero = model and Heroes.get(model:GetAttribute("Hero"))
+	if not hero or not abilityName or abilityName == "" then
+		return ""
+	end
+	for _, slot in Heroes.Slots do
+		local def = Heroes.getAbility(hero, slot)
+		if def and (def.arabic == abilityName or def.name == abilityName) then
+			return slot
+		end
+	end
+	for _, abilities in hero.modeAbilities or {} do
+		for slot, def in abilities do
+			if def.arabic == abilityName or def.name == abilityName then
+				return if slot == "Primary" and hero.id == "Sarim" then "ShieldPrimary" else slot
+			end
+		end
+	end
+	return ""
+end
+
 local function handleKill(attacker: Player?, victim: Model, info)
 	local victimPlayer = Players:GetPlayerFromCharacter(victim)
 	local attackerState = PlayerState.get(attacker)
 	if attackerState and attacker.Character ~= victim then
 		attackerState.stats.kills += 1
-		-- Multi-kills and streaks for the "كفو!" popup
+		-- Multi-kills and streaks for the kill notice
 		local t = CombatService.now()
 		if t - (attackerState.lastKill or 0) <= Config.MultiKillWindow then
 			attackerState.multiKill = (attackerState.multiKill or 1) + 1
@@ -374,6 +396,11 @@ local function handleKill(attacker: Player?, victim: Model, info)
 		victimHero = heroLabel(victim),
 		victimTeam = CombatService.getTeam(victim),
 		ability = info and info.ability or "",
+		-- For portraits and icons in the kill notice
+		killerHeroId = attacker and attacker.Character and attacker.Character:GetAttribute("Hero") or "",
+		victimHeroId = victim:GetAttribute("Hero") or "",
+		abilitySlot = abilitySlot(attacker and attacker.Character, info and info.ability),
+		multi = if attackerState and attacker.Character ~= victim then attackerState.multiKill or 1 else 1,
 	})
 
 	for _, callback in killCallbacks do

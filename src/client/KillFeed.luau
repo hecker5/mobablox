@@ -1,4 +1,4 @@
--- Kill feed (top right) and the end-of-round screen: "KAFU!" for the winners,
+-- Kill notices (top right, with hero portraits and the ability icon) and the end-of-round screen: "KAFU!" for the winners,
 -- plus the "الكفو" title for the best player of the round.
 
 local Players = game:GetService("Players")
@@ -9,6 +9,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 local Sounds = require(Shared.Sounds)
+
+local UIKit = require(script.Parent.UIKit)
 
 local KillFeed = {}
 
@@ -37,49 +39,108 @@ local function escape(value: string): string
 	return (value:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
 end
 
+-- One kill notice, read right to left like the rest of the UI:
+-- [killer name][killer portrait] « ability icon « [victim portrait][victim name]
 local function addEntry(data)
-	local killer = escape(data.killer or "")
-	if data.killerHero and data.killerHero ~= "" then
-		killer ..= " (" .. data.killerHero .. ")"
-	end
-	local victim = escape(data.victim or "")
-	if data.victimHero and data.victimHero ~= "" then
-		victim ..= " (" .. data.victimHero .. ")"
-	end
-	local ability = if data.ability and data.ability ~= "" then "  [" .. escape(data.ability) .. "]  " else "  ✕  "
-	local textValue = string.format(
-		'<font color="%s">%s</font>%s<font color="%s">%s</font>',
-		colorToHex(teamColor(data.killerTeam)),
-		killer,
-		ability,
-		colorToHex(teamColor(data.victimTeam)),
-		victim
-	)
+	local myName = player.DisplayName
+	local involved = data.killer == myName or data.victim == myName
 
-	local entry = Instance.new("TextLabel")
+	local entry = Instance.new("CanvasGroup")
 	entryCount += 1
+	entry.Name = "Entry"
 	entry.LayoutOrder = -entryCount -- newest on top
-	entry.Size = UDim2.new(1, 0, 0, 28)
-	entry.BackgroundColor3 = PANEL
-	entry.BackgroundTransparency = 0.35
-	entry.Font = FONT
-	entry.RichText = true
-	entry.Text = textValue
-	entry.TextScaled = true
-	entry.TextColor3 = Color3.new(1, 1, 1)
-	entry.TextXAlignment = Enum.TextXAlignment.Right
+	entry.AutomaticSize = Enum.AutomaticSize.X
+	entry.Size = UDim2.fromOffset(0, 40)
+	entry.BackgroundColor3 = UIKit.SLATE
+	entry.BackgroundTransparency = 0.18
+	entry.GroupTransparency = 1
+	UIKit.corner(8).Parent = entry
+	if involved then
+		UIKit.stroke(UIKit.GOLD_HOT, 2, 0.1).Parent = entry
+	end
 	local padding = Instance.new("UIPadding")
-	padding.PaddingRight = UDim.new(0, 8)
-	padding.PaddingLeft = UDim.new(0, 8)
+	padding.PaddingLeft = UDim.new(0, 10)
+	padding.PaddingRight = UDim.new(0, 10)
 	padding.Parent = entry
-	local cornerRadius = Instance.new("UICorner")
-	cornerRadius.CornerRadius = UDim.new(0, 6)
-	cornerRadius.Parent = entry
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, 8)
+	layout.Parent = entry
+
+	local function name(text: string, team: string?, order: number)
+		UIKit.label({
+			LayoutOrder = order,
+			AutomaticSize = Enum.AutomaticSize.X,
+			Size = UDim2.fromScale(0, 1),
+			Text = text,
+			TextScaled = false,
+			TextSize = 17,
+			TextColor3 = UIKit.teamColor(team),
+			TextStrokeTransparency = 0.6,
+			Parent = entry,
+		})
+	end
+	local function portrait(heroId: string?, order: number, dead: boolean)
+		if not heroId or heroId == "" then
+			return
+		end
+		local holder = UIKit.portrait(entry, UDim2.fromOffset(32, 32), nil, nil, 6)
+		holder.LayoutOrder = order
+		UIKit.setPortrait(holder, heroId)
+		if dead then
+			holder.Image.ImageColor3 = Color3.fromRGB(150, 140, 140)
+		end
+	end
+
+	name(data.victim or "", data.victimTeam, 1)
+	portrait(data.victimHeroId, 2, true)
+	local middle = Instance.new("Frame")
+	middle.LayoutOrder = 3
+	middle.BackgroundTransparency = 1
+	middle.Size = UDim2.fromOffset(if data.abilitySlot and data.abilitySlot ~= "" then 64 else 22, 32)
+	middle.Parent = entry
+	UIKit.label({
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0, 0.5),
+		Size = UDim2.fromOffset(16, 22),
+		Text = "«",
+		TextColor3 = UIKit.ENEMY,
+		Parent = middle,
+	})
+	if data.abilitySlot and data.abilitySlot ~= "" then
+		local icon = UIKit.icon(middle, UDim2.fromOffset(32, 32), UDim2.new(1, -24, 0.5, 0))
+		UIKit.setIcon(icon, data.killerHeroId, data.abilitySlot)
+	end
+	portrait(data.killerHeroId, 4, false)
+	name(data.killer or "", data.killerTeam, 5)
+	if (data.multi or 1) >= 2 then
+		local chip = UIKit.label({
+			LayoutOrder = 6,
+			Size = UDim2.fromOffset(34, 22),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = Color3.fromRGB(60, 44, 18),
+			Text = "×" .. data.multi,
+			TextScaled = false,
+			TextSize = 15,
+			TextColor3 = UIKit.GOLD_HOT,
+			TextStrokeTransparency = 1,
+			Parent = entry,
+		})
+		UIKit.corner(5).Parent = chip
+	end
+
+	local scale = Instance.new("UIScale")
+	scale.Scale = 0.85
+	scale.Parent = entry
 	entry.Parent = feed
+	TweenService:Create(entry, TweenInfo.new(0.18), { GroupTransparency = 0 }):Play()
+	TweenService:Create(scale, TweenInfo.new(0.22, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 
 	local entries = {}
 	for _, child in feed:GetChildren() do
-		if child:IsA("TextLabel") then
+		if child.Name == "Entry" then
 			table.insert(entries, child)
 		end
 	end
@@ -90,9 +151,9 @@ local function addEntry(data)
 		entries[1]:Destroy()
 	end
 
-	task.delay(6, function()
+	task.delay(if involved then 8 else 6, function()
 		if entry.Parent then
-			TweenService:Create(entry, TweenInfo.new(0.6), { TextTransparency = 1, BackgroundTransparency = 1 }):Play()
+			TweenService:Create(entry, TweenInfo.new(0.6), { GroupTransparency = 1 }):Play()
 			task.wait(0.65)
 			entry:Destroy()
 		end
@@ -184,12 +245,13 @@ function KillFeed.start()
 	feed = Instance.new("Frame")
 	feed.Name = "Feed"
 	feed.AnchorPoint = Vector2.new(1, 0)
-	feed.Position = UDim2.new(1, -16, 0, 60)
-	feed.Size = UDim2.fromOffset(420, 220)
+	feed.Position = UDim2.new(1, -20, 0, 64)
+	feed.Size = UDim2.fromOffset(560, 300)
 	feed.BackgroundTransparency = 1
 	feed.Parent = gui
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 4)
+	layout.Padding = UDim.new(0, 6)
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = feed
 
