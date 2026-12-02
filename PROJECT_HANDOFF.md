@@ -1,7 +1,7 @@
 # KAFU (كفو) — Project Handoff
 
 This file lets a new Claude conversation continue the project without the owner explaining it again.
-Read it fully before touching anything. Last updated: 2026-12-01.
+Read it fully before touching anything. Last updated: 2026-12-02 (after Phase 3).
 
 **Talk to the owner in Saudi dialect (اللهجة السعودية).** Show a plan before any big piece of work.
 
@@ -16,8 +16,8 @@ Read it fully before touching anything. Last updated: 2026-12-01.
 | Git identity (repo-local) | `hecker5` / owner's email; push works (Git Credential Manager signed in as hecker5) |
 | Place file the owner opens | `C:\Users\xxtro\Documents\mobablox\KAFU.rbxlx` (built by `tools/build_place.py`) |
 | Old copy to ignore | `C:\Users\xxtro\Downloads\KAFU.rbxlx` (stale, from before this work) |
-| Last pushed commit | see `git log` — Phase 2 fixes are `a88d97a` (leap landing) and `3d419c4` (crosshair aim) |
-| Work plan | 9 phases, one session each, owner approves before the next: 1) 11 hero models ✅, 2) per-hero test ✅, 3) melee fix, 4) HUD/UI upgrade (added by the owner 2026-12-02), 5) ability redesign plan, 6) keyframe animation, 7) VFX, 8) sound, 9) full-match test |
+| Last pushed commit | see `git log` — Phase 3 (melee) is `16098ac` + `82cafb3` + the handoff commit after them |
+| Work plan | 9 phases, one session each, owner approves before the next: 1) 11 hero models ✅, 2) per-hero test ✅, 3) melee fix ✅, 4) HUD/UI upgrade (added by the owner 2026-12-02), 5) ability redesign plan, 6) keyframe animation, 7) VFX, 8) sound, 9) full-match test |
 | Blender | Use **Blender 5.2** (`C:\Program Files\Blender Foundation\Blender 5.2\blender.exe`). The MCP add-on lives only in the 5.2 profile. Blender 5.0 is also installed but has no add-on. |
 | Roblox Studio | MCP server `Roblox_Studio` (config in `.mcp.json`). Studio instance ids change every time a place is reopened: always call `list_roblox_studios` first. |
 
@@ -81,6 +81,19 @@ KAFU is a Roblox **hero shooter** in the style of Overwatch / Paladins with a **
 - Both fixes were re-checked in a fresh Play run: the mark lands at 7 studs with an in-game-like shoulder camera, and Sarim's leap slam lands ~1 s after the press (was ~3 s).
 - Found but left for later phases (not script errors): see section 7, items 3b–3f.
 
+### Phase 3: melee fix (done 2026-12-02)
+- **No lunge:** the `lunge` field and the client push in `InputController` are gone. Melee heroes stay where they stand (measured: < 0.1 stud per swing). Dashes and leaps are unchanged.
+- **Weapon-true hits:** new `src/shared/SwingStyles.luau` holds all procedural animation data (moved out of `WeaponAnimator`) and is used by both sides. New `src/server/MeleeSweep.luau` rebuilds the weapon on the server from the attacker's root part with the same joint math (forward kinematics), then each frame of the swing's `active` window tests the blade segment (TrailB→TrailA on the handle; hand→tip for `hitFromGrip` weapons; the left fist for `limb = "Left"`) with `GetPartBoundsInBox` against enemy bodies (accessories are CanQuery=false; HumanoidRootPart is skipped). Sub-steps stop fast blades skipping targets; one hit per target per swing; line of sight from the chest to the contact point; enemy barriers are hit by the blade too. Checked: the server blade matches the on-screen blade within 0.1–0.2 stud.
+  - Melee swings force the R15 "tool held" pose (`SwingStyles.HOLD`, the toolnone transforms) on the arms they use while they play (in `PreSimulation`), so the swing looks the same while running and the server knows the exact pose.
+  - Latency: the client sends the click time (`extra.t`, server clock) and its combo step with `UseAbility`; the server starts its copy of the swing at that time (at most `Config.MeleeMaxRewind` = 0.25 s back). `hitRadius` per hero (0.9–1.5, default `Config.MeleeHitRadius`) is the tolerance.
+  - Siraj's flame (`visual = "Flame"`) has no blade and keeps the old cone (`enemiesInCone`).
+- **Hit feel:** the attacker's own swing starts on the click (`src/client/MeleeFeel.luau`, `Effects.playSwing`); the client predicts the impact from the drawn weapon and freezes the swing for `Config.MeleeHitStop` (60 ms, measured 4 frames) with a small camera kick; a server-confirmed hit the prediction missed triggers it late. Every hit sends a `MeleeHit` effect: sparks at the contact point, an impact sound, a white flash on the victim and a flinch (the victim's chest and head lean away ~16°, 1.6× for heavy/crit hits, back in 0.32 s; `WeaponAnimator.flinch`, its own "react" layer). The victim also gets a short shove (`StatusService.shove`, `Config.MeleeShove` 9 studs/s; heroes with `knockback` keep theirs).
+- **Issue 3b fixed:** a melee click up to `Config.MeleeBuffer` (0.5 s) before the swing is ready is kept and fires when ready (`InputController` `buffered`). The client predicts the combo step; the server accepts it if it is the next step or a restart (window + `Config.MeleeComboGrace`). Tested with real clicks: Barq clicked every 0.2 s → all 3 hits incl. the 85 finisher; Sakhr double-click 0.15 s → right + left punch; Hassad hook then LMB 0.15 s later → dummy pulled 12.5→8.2 studs and the swing hit with the follow-up bonus (112, crit).
+- **Swings:** each melee hero has its own wind-up → strike → follow-through → recover style with per-key easing, and new swings blend from the previous pose (smooth combos): Tuwaiq `SpearThrust` (spear drawn back beside the shield, driven along the crosshair line; the whole spear hits), Sarim `GreatCleave` (raised high right, diagonal cleave to low left), Dirgham `HammerSlam` (two-handed lift behind the head, slam down in front), Sakhr `StoneJabRight`/`StoneJabLeft` (straights with chest rotation), Hassad `ScytheReap` (hooked far back right, wide flat reap; the shaft hits up close, the blade tip gives the edge bonus), Barq `KatanaRight`/`KatanaLeft`/`KatanaThrust`. Hero files use `swing` / `swings` (combo order), `hitRadius`, `hitFromGrip`.
+- **Reach measured** (root to root, dummy straight ahead): Tuwaiq hits at 9 and 14, misses at 15.5; Barq 5; Sarim 9; Dirgham 8; Sakhr 5; Hassad 3 (75) and 7.5 (edge 105). Coverage grids per style were checked with an FK evaluator before writing the data.
+- **Fixed on the way:** training dummies ignored server velocity changes (their humanoid controller cancelled them), so Dirgham's knockback moved a dummy 0.5 stud and Hassad's pull did nothing. `StatusService.impulse` now drives the same arc with a short `LinearVelocity` for non-player units (knockback 40 → 6.5 studs, pull → 5.4 studs, the dummy stays upright).
+- Output had no script errors in the final run. Screenshots (Barq arc, Sarim wind-up, Hassad strike) are in the session notes folder `phase3_screenshots/`, not in the repo.
+
 ---
 
 ## 3. Project structure
@@ -100,6 +113,7 @@ mobablox/
 │  │  ├─ Config.luau          # teams, respawn, base values
 │  │  ├─ Heroes/*.luau        # one hero per file (stats, abilities)
 │  │  ├─ Combat.luau          # damage math
+│  │  ├─ SwingStyles.luau     # procedural animation data (clients play it, the server rebuilds melee weapons from it)
 │  │  ├─ HeroCosmetics.luau   # built-from-parts outfits + applyModelBody (3D models)
 │  │  ├─ WeaponModels.luau    # procedural weapons + buildFromModel (3D weapons)
 │  │  ├─ KafuAssets.luau      # finds ReplicatedStorage/KafuAssets/<HeroId>/<Body|Weapon>
@@ -110,12 +124,14 @@ mobablox/
 │  │  ├─ HeroService.luau     # teams, spawning, dressing, weapon, revive
 │  │  ├─ AbilityService.luau  # every ability (largest file)
 │  │  ├─ CombatService.luau   # raycasts, cones, radius queries, damage, effects
+│  │  ├─ MeleeSweep.luau      # weapon-true melee hits (forward kinematics + blade sweep)
 │  │  ├─ StatusService.luau   # slows, stuns, shields, buffs, marks
 │  │  ├─ Projectiles.luau, Barriers.luau, MatchService.luau, MapBuilder.luau, MapLayout.luau
 │  │  ├─ PlayerState.luau, TestService.luau
 │  ├─ client/                 # StarterPlayerScripts.Client
 │  │  ├─ InputController.luau # input → UseAbility remote, camera, scope
-│  │  ├─ WeaponAnimator.luau  # procedural swings (joint offsets)
+│  │  ├─ WeaponAnimator.luau  # procedural swings (joint offsets), hit-stop, flinch
+│  │  ├─ MeleeFeel.luau       # own melee swing on click, combo step, predicted hit-stop
 │  │  ├─ Effects.luau, LegendaryEffects.luau, Particles.luau, CameraShake.luau
 │  │  ├─ HUD.luau, HeroSelectUI.luau, AbilityInfoUI.luau, KillFeed.luau, ScopeUI.luau, BarrierView.luau
 │  └─ character/Health.server.luau
@@ -169,8 +185,10 @@ mobablox/
 ## 5. Important scripts (details)
 
 - `src/server/AbilityService.luau` — every ability by `type` (Melee, Deployable, Leap, Roar, Buff, …). Hero data drives it (`src/shared/Heroes/*.luau`: `type`, `input` press/hold/repeat, `cooldown`, `damage`, `range`, `arc`, `lunge`, …). Dirgham's ult: `ScaleTo(def.scale)` around line 1071.
-- `src/server/CombatService.luau` — `raycast/classify` (head shot = part named `Head`), `enemiesInCone` (melee uses distance from **HumanoidRootPart** + cone + line of sight, NOT the weapon's position), `unitsInRadius`.
-- `src/client/WeaponAnimator.luau` — procedural one-shots (`STYLES`) and holds (`POSES`) offsetting R/L/W/N joints and the grip (G). Supports Motor6D and AnimationConstraint.
+- `src/server/CombatService.luau` — `raycast/classify` (head shot = part named `Head`), `enemiesInCone` (now only Siraj's flame and some abilities), `unitsInRadius`.
+- `src/server/MeleeSweep.luau` — `segment(character, style, t, fromGrip)` rebuilds the blade; `start(opts)` runs a sweep on Heartbeat. Melee primaries go through `weaponSwing` in AbilityService.
+- `src/shared/SwingStyles.luau` — one-shots (`Styles`) and holds (`Poses`) offsetting R/L/W/N joints and the grip (G); helpers `P` (arm: pitch, yaw, roll in degrees), `B` (waist/neck), `LA` (free left arm), `G` (blade tilt). Melee styles have `hold`, `active`, optional `limb`. Changing a melee style changes where it hits: re-check the reach in Play mode.
+- `src/client/WeaponAnimator.luau` — plays SwingStyles; `hitStop`, `flinch`, `swingTime`. Supports Motor6D and AnimationConstraint.
 - `src/client/InputController.luau` — keys → `UseAbility:FireServer(slot, phase, origin, direction)`; slots `Primary, Secondary, Mobility, Ability, Ultimate, Reload`.
 - `src/server/TestService.luau` — `TestCommand "ult"` fills the ultimate (Studio only).
 - Remotes for testing via MCP: `PickHero:FireServer(heroId)`, `UseAbility:FireServer(...)`, `TestCommand:FireServer("ult")`.
@@ -193,8 +211,12 @@ mobablox/
 1. ~~Old skins~~ **Fixed in Phase 1**: all 12 heroes are in `KafuAssets` and load in the rebuilt place. Still open: the stale `C:\Users\xxtro\Downloads\KAFU.rbxlx` exists; the owner must open only `Documents\mobablox\KAFU.rbxlx`. **Ask before deleting** the Downloads copy. Opening the place with `Start-Process` also opens an empty Studio start-page window next to it (harmless; it is not a place instance).
 2. ~~Dirty `KAFU.rbxlx` / untracked `.fbm` folders~~ fixed in Phase 1 (rebuilt and committed).
 2b. Observations from the Phase 1 screenshots (for Phase 2): ranged heroes (Raad, Theeb) hold the gun at shoulder height and it hides the head from a front-right view; Hassad's scythe blade is hard to see at rest; the team armband (Neon, `HeroCosmetics.Armband`, scaled from the part size) looks bulky on the model arms. None are errors.
-3. **Melee feels wrong** (owner): each swing lunges one step forward (`lunge` field, e.g. Dirgham `lunge = 4`); hits are not where the weapon is (cone from HumanoidRootPart, see `enemiesInCone`); swing motions look odd.
-3b. (Phase 2, melee) Hassad's first swing right after the scythe pull often misses (the enemy is still flying in); Sakhr's second punch and Barq's third combo hit are dropped when clicked faster than the cooldown.
+3. ~~Melee feels wrong~~ **Fixed in Phase 3** (no lunge, weapon-true hits, hit-stop, flinch, new swings).
+3b. ~~Dropped melee clicks / Hassad's swing after the pull~~ **Fixed in Phase 3** (click buffer, combo step, dummy impulse fix).
+3h. (Phase 3, ability design) Hassad's pull (`pullTo`) uses speed `min(power, dist*2.2)` but the target is only in the air ~0.18 s, so it travels ~5 studs (12.5 → 8.2), not to "in front of the puller". Players fly the same arc. Revisit in the ability redesign.
+3i. (Phase 3, numbers) Melee reach is now what the weapon really reaches; the `range`/`arc` fields of melee primaries only drive the arc VFX. Sakhr's fists reach ~6 studs (data says range 8); Tuwaiq's spear reaches ~13 to the body surface (data 11). Sync the numbers and the AbilityInfo text in the redesign.
+3j. (Phase 3, looks) Model heroes are ~2 studs taller than the default R15 training dummies, so horizontal swings meet the dummies at head/shoulder height (against heroes they meet the chest). Swings are VFX-light (old crescent arcs, Roblox default sounds) until the VFX/sound phases. The "hold" pose makes melee arms ignore the run animation during a swing (intended).
+3k. (Phase 3, testing) `PickHero` through the remote leaves HeroSelectUI's internal `open` flag set on the first pick, so clicks are ignored: press H once (check `KafuHeroSelect.Enabled` stays false). Unanchoring a dummy hands its physics to the nearby client: call `SetNetworkOwner(nil)` again. `screen_capture` ignores its camera arguments in Play mode (set a Scriptable camera in a RenderStep instead). To load a rebuilt place: stop Play, close Studio with **Don't Save** (saving would overwrite the rebuilt file with the old scripts), reopen `KAFU.rbxlx`; if two Studio windows are open, the second is read-only.
 3c. (Phase 2, network) Hitscan and projectiles have no lag compensation: against the moving dummies the first bullets of a Raad burst and some Najma stars miss although the crosshair is on the target (anchoring the dummy gives 100% hits).
 3d. (Phase 2, ability design) Theeb's trap fails silently when aimed at an enemy's body (it needs a ground point); Ghaith's rain cloud goes where the crosshair hits the world, so aiming at an ally puts it behind them; Najma's stars start from the orb wherever it is (on a far ally they fly from there); Reem's ult revive could not be tested solo (its 300 heal works).
 3e. (Phase 2, numbers) Some numbers differ from `docs/GAME_DESIGN.md`: Hassad LMB 75 (doc 55), Barq HP 200 (doc 225), Theeb unscoped 60 (doc 56), Najma orb burst heal 160 (doc 120), Siraj ult ~140/s (doc 100), Najma ult ~88/s (doc 60). Sync in Phase 4.
@@ -213,13 +235,13 @@ mobablox/
 1. ~~Clean up Studio~~ and 2. ~~Finish the 11 models~~ — **done in Phase 1** (commit `f859fa5`). Always confirm with `list_roblox_studios` that exactly one KAFU instance is open, on `Documents\mobablox\KAFU.rbxlx`.
    - Screenshot recipe that works in Play mode: a client `RunService:BindToRenderStep` that sets a Scriptable camera every frame (the MCP resets `CameraType` after each `execute_luau`), move the character out of the cramped spawn room (e.g. to (-130, 3, 0) or (-110, 3, 0)) and hide `KafuHeroSelect`; move back to the spawn CFrame before the next `PickHero` (hero change only works in spawn). Then capture the Studio viewport with computer-use `zoom`.
 3. ~~Per-hero test~~ **done in Phase 2** (see section 2).
-4. **Fix melee (Phase 3, next):** also look at issue 3b; remove/limit the forward lunge, make hit detection follow the weapon (e.g. trail attachments / weapon arc sweep with spatial queries at swing time), tune swing animations.
-4b. **HUD/UI upgrade (Phase 4, owner request 2026-12-02):**
+4. ~~Fix melee~~ **done in Phase 3** (see section 2).
+4b. **HUD/UI upgrade (Phase 4, next; owner request 2026-12-02):**
    - A clear player HUD: own health bar, the ability slots with cooldowns, and the ultimate charge, all readable at a glance.
    - **Enemy health bars in red above enemy heads** (BillboardGui), visible in combat; allies keep their team color.
    - **Kills:** stop showing the big centered "كفو!" multi-kill text (`HUD.luau` ~line 717). Instead, show a kill notice at the **side of the screen** with the **killer's hero portrait + name → victim's hero portrait + name** (extend `KillFeed.luau`). Portraits: prefer free `ViewportFrame` renders of `KafuAssets/<Hero>/Body`, or the Blender previews in `assets/export/previews/` (uploading images needs the owner). The end-of-round "KAFU!" screen and the "الكفو" title stay.
 5. **Ability redesign** (show the owner a plan first): give each hero a clear identity with combos and team synergy; fix broken ones (Hassad's mark, buffs); update `docs/GAME_DESIGN.md`, hero files and `AbilityInfoUI` text; keep names Islam-appropriate.
-6. **Animation upgrade:** move from procedural joint offsets to real keyframe animations (Roblox Animation Editor / `generate_animation` in Studio MCP; `KeyframeSequence` + `Animator:LoadAnimation`), with anticipation, follow-through and hit-stop.
+6. **Animation upgrade:** (keep `MeleeSweep` in sync: either sample the keyframe poses into SwingStyles-like data for the server, or keep the procedural melee styles as the hit source) move from procedural joint offsets to real keyframe animations (Roblox Animation Editor / `generate_animation` in Studio MCP; `KeyframeSequence` + `Animator:LoadAnimation`), with anticipation, follow-through and hit-stop.
 7. **VFX upgrade:** better ParticleEmitters/Beams/Trails per ability, flipbook textures from ForgeGUI, camera shake and hit-stop; keep LegendaryEffects for ultimates.
 8. **Sound upgrade:** ForgeGUI sound effects / Roblox audio library per ability, hit, footstep and UI.
 9. **Final full-match test:** a whole round with dummies — capture, deaths/respawns, healing, round end, KAFU screen — and fix everything found.
@@ -254,3 +276,4 @@ The owner's open questions (answer them when relevant): how to make animations a
 - Special weapon support in `WeaponModels` (glow, forms, bow string) and the Studio setup helper.
 - **Phase 1:** Import 3D + KafuSetup of the 11 remaining heroes, `assets/KafuAssets.rbxmx` with all 12, rebuilt `KAFU.rbxlx`, every hero spawned with model + weapon in Play mode. Do not re-import (each import uploads new mesh assets to the owner's account).
 - **Phase 2:** every slot of all 12 heroes tested in Play mode, hitbox checked on all model bodies, two fixes (leap landing `a88d97a`, crosshair aim `3d419c4`).
+- **Phase 3:** melee fix (no lunge, weapon-true sweep, hit-stop + flinch + shove, click buffer / combo step, per-hero swings, dummy impulse fix), all six melee heroes tested with real clicks (`16098ac`, `82cafb3`).
