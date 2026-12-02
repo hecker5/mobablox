@@ -1,0 +1,12 @@
+# Phase 2: per-hero test (done 2026-12-02)
+
+Moved out of PROJECT_HANDOFF.md on 2026-12-02 to keep the handoff short. Read only when the current task needs it.
+
+- Method: Play mode, real input (`user_mouse_input` LMB/RMB at viewport centre, `user_keyboard_input` Shift/E/R/U/Q) with a client RenderStep camera aimed at a training dummy; dummy/self health and status attributes logged on the client. Screenshots (one per hero) are in the session notes folder `phase2_screenshots/`, not in the repo.
+- Result: **all 12 heroes, every slot works** (damage, healing or effect confirmed in the logs); Output had no script errors (only the known MeshPartHeadsAndAccessories warning in some runs).
+- Specific checks: Sarim's Sword⇄Shield form switch shows the right model parts; Dirgham's ult scales to 1.35 with the hammer in hand and shrinks back; Theeb's round scope UI shows and a charged scoped head shot does 300; Raad's head shots do 1.5×; Reem's bow string Beam is on; Najma's orb floats by her head, follows an ally and heals 45/s; Hassad's mark gives +20% damage for 6 s; buffs apply (overshield, fire rate, parry, immortal, cleanse, reveal). Hitbox: on all 12 model heroes, rays from 7 directions hit the `Head` mesh and the torso; accessories and weapons never block.
+- Fixed: `isGrounded` in AbilityService cast only 4 studs down, but model heroes stand with the root ~4.1 studs up (HipHeight ~3.1), so leap slams (Sarim, Reem…) always waited the 2.5 s timeout before landing.
+- Fixed: crosshair targeting (`findInCrosshair` for Hassad's mark, ally buffs, Siraj's beam, Najma's orb) measured the angle from the head, but the aim ray comes from the over-the-shoulder camera; at close range the parallax (~23° at 6 studs) was far over the 8° limit, so Hassad's mark only landed beyond ~18 studs. Now measured from `ctx.shotStart` (the point on the camera ray nearest the head). The mark itself works: +20% damage for 6 s.
+- Test pitfalls: the training dummies sit next to the capture point — stand on their far side (z < −22) or the round ends after ~2 min. MCP `execute_luau` has its own `require` cache, so editing `Config` from it does not affect the game. Moving dummies + no lag compensation make some hitscan shots miss (anchor the dummy's root for clean numbers).
+- Both fixes were re-checked in a fresh Play run: the mark lands at 7 studs with an in-game-like shoulder camera, and Sarim's leap slam lands ~1 s after the press (was ~3 s).
+- Found but left for later phases (not script errors): see section 7, items 3b–3f.
