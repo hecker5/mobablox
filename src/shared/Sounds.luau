@@ -21,6 +21,7 @@ Sounds.List = {
 	Whoosh = { id = "rbxasset://sounds/swoosh.wav", volume = 0.5, pitch = 1.3 },
 	Magic = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.35, pitch = 1.4 },
 	Hit = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.25, pitch = 2 },
+	Impact = { id = "rbxasset://sounds/collide.wav", volume = 0.55, pitch = 1.25 },
 	UltReady = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.6, pitch = 0.9 },
 	Ultimate = { id = "rbxasset://sounds/Rocket whoosh 01.wav", volume = 0.8, pitch = 0.8 },
 	Victory = { id = "rbxasset://sounds/victory.wav", volume = 0.7, pitch = 1 },

@@ -11,10 +11,12 @@ local Combat = require(Shared.Combat)
 local Config = require(Shared.Config)
 local Heroes = require(Shared.Heroes)
 local Remotes = require(Shared.Remotes)
+local SwingStyles = require(Shared.SwingStyles)
 local WeaponModels = require(Shared.WeaponModels)
 
 local Barriers = require(script.Parent.Barriers)
 local CombatService = require(script.Parent.CombatService)
+local MeleeSweep = require(script.Parent.MeleeSweep)
 local PlayerState = require(script.Parent.PlayerState)
 local Projectiles = require(script.Parent.Projectiles)
 local StatusService = require(script.Parent.StatusService)
@@ -575,107 +577,196 @@ function AbilityService.setReviveHandler(callback)
 	reviveHandler = callback
 end
 
-local COMBO_STYLES = { "SlashRight", "SlashLeft", "Stab" }
 -- These types send their animation inside their own effect (Swing / Tracer / Launch)
 local ANIM_SENT_ELSEWHERE = { Melee = true, Hitscan = true, Projectile = true }
 
-handlers.Melee = function(ctx, def)
+-- Combo step for this swing. The client predicts the step so its own swing
+-- starts at once; the hint is used only if it is the next step or a restart.
+local function nextComboStep(state, def, hint): number
+	if not def.combo then
+		state.combo = 1
+		return 1
+	end
+	local count = def.combo.count
+	local expired = now() - (state.lastMelee or 0) > def.combo.window + Config.MeleeComboGrace
+	local expected = if expired then 1 else (state.combo or 0) % count + 1
+	local step = expected
+	if typeof(hint) == "number" and hint == math.floor(hint) and hint >= 1 and hint <= count then
+		if hint == expected or hint == 1 then
+			step = hint
+		end
+	end
+	state.combo = step
+	return step
+end
+
+-- Damage multiplier and crit flag for one melee hit
+local function meleeBonus(ctx, def, target: Model, along: number, flags)
 	local state = ctx.state
+	local mult, crit = 1, false
+	local targetRoot = CombatService.getRoot(target)
+	if targetRoot then
+		local offset = Vector3.new(ctx.root.Position.X - targetRoot.Position.X, 0, ctx.root.Position.Z - targetRoot.Position.Z)
+		-- Backstab: the attacker is behind the target
+		if def.backstab and offset.Magnitude > 0.1 and flatLook(targetRoot):Dot(offset.Unit) < -0.3 then
+			mult += def.backstab
+			crit = true
+		end
+		-- Scythe edge: hit with the outer part of the blade
+		if def.edgeBonus and along >= def.edgeBonus.from then
+			mult *= def.edgeBonus.mult
+			crit = true
+		end
+	end
+	if flags.followUp then
+		mult *= def.followUp.mult
+		crit = true
+	end
+	if flags.empowered then
+		mult *= state.empoweredMult or 2
+		crit = true
+	end
+	if flags.rage then
+		mult *= state.rageMult or 1.3
+	end
+	return mult, crit
+end
+
+-- A weapon swing: the hit test follows the weapon through the swing (MeleeSweep).
+local function weaponSwing(ctx, def, extra)
+	local state = ctx.state
+	local step = nextComboStep(state, def, extra and extra.step)
 	local damage = def.damage
-	if def.combo then
-		if now() - state.lastMelee > def.combo.window then
-			state.combo = 0
-		end
-		state.combo = state.combo % def.combo.count + 1
-		if state.combo == def.combo.count then
-			damage = def.combo.finisher
-		end
+	if def.combo and step == def.combo.count then
+		damage = def.combo.finisher
 	end
 	state.lastMelee = now()
 
-	local origin = ctx.head.Position
-	local total = 0
-	local hits = {}
-	local t = now()
-	local empowered = t < (state.empoweredUntil or 0)
-	local followUp = def.followUp ~= nil and t < (state.followUpUntil or 0)
-	local anyCrit = false
-	for _, target in CombatService.enemiesInCone(ctx.team, origin, ctx.dir, def.range, def.arc, { ctx.char }) do
-		local targetRoot = CombatService.getRoot(target)
-		local mult, crit = 1, false
-		if targetRoot then
-			local offset = Vector3.new(ctx.root.Position.X - targetRoot.Position.X, 0, ctx.root.Position.Z - targetRoot.Position.Z)
-			-- Backstab: the attacker is behind the target
-			if def.backstab and offset.Magnitude > 0.1 and flatLook(targetRoot):Dot(offset.Unit) < -0.3 then
-				mult += def.backstab
-				crit = true
-			end
-			-- Scythe edge: target near the end of the reach
-			if def.edgeBonus and offset.Magnitude >= def.range * def.edgeBonus.from then
-				mult *= def.edgeBonus.mult
-				crit = true
-			end
-		end
-		if followUp then
-			mult *= def.followUp.mult
-			crit = true
-		end
-		if empowered then
-			mult *= state.empoweredMult or 2
-			crit = true
-		end
-		if t < (state.rageUntil or 0) then
-			mult *= state.rageMult or 1.3
-		end
-		total += CombatService.damage(ctx.player, target, damage * mult, { ability = def.arabic, crit = crit })
-		if targetRoot then
-			table.insert(hits, targetRoot.Position)
-			if crit then
-				anyCrit = true
-				CombatService.effect("Crit", { position = targetRoot.Position, color = ctx.hero.color })
-			end
-		end
-		if def.knockback then
-			StatusService.knockbackFrom(target, ctx.root.Position, def.knockback, 12)
-		end
-	end
-	-- Melee also hits an enemy barrier in front
-	local hit = CombatService.raycast(origin, ctx.dir * def.range, ctx.team, { ctx.char })
-	if hit and hit.kind == "barrier" then
-		Barriers.damage(hit.part, damage, hit.position)
-	end
-	if def.lifesteal and total > 0 then
-		CombatService.heal(ctx.player, ctx.char, total * def.lifesteal, { noCredit = true })
-	end
-	if t < (state.rageUntil or 0) then
-		-- Raging hammer blows send a shockwave forward
-		local impact = ctx.root.Position + Vector3.new(ctx.dir.X, 0, ctx.dir.Z).Unit * 5
-		for _, enemy in CombatService.enemiesInRadius(ctx.team, impact, 9) do
-			CombatService.damage(ctx.player, enemy, 30, { ability = def.arabic })
-			StatusService.knockbackFrom(enemy, impact, 35, 18)
-		end
-		CombatService.effect("Shockwave", { position = impact - Vector3.new(0, 2.6, 0), radius = 9, color = ctx.hero.color })
-	end
-	if #hits > 0 then
-		-- Bonuses are spent once they land
-		if empowered then
-			state.empoweredUntil = 0
-		end
-		if followUp then
-			state.followUpUntil = 0
-		end
+	local styleName = SwingStyles.forAbility(def, step)
+	local style = SwingStyles.get(styleName)
+	local duration = style.duration
+	-- The client started its swing when it clicked; start the server's copy at
+	-- the same moment (up to a limit) so the blade is in the same place.
+	local started = now()
+	local predicted = extra and typeof(extra.t) == "number"
+	if predicted then
+		started = math.clamp(extra.t, now() - Config.MeleeMaxRewind, now())
 	end
 
-	-- Which swing animation to play (Barq's combo cycles through three)
-	local style = def.swing or "SlashRight"
-	if style == "Combo" then
-		style = COMBO_STYLES[state.combo] or "SlashRight"
-	elseif style == "Punches" then
-		style = if state.combo % 2 == 1 then "PunchRight" else "PunchLeft"
+	local heavy = damage > def.damage
+	CombatService.effect("Swing", {
+		model = ctx.char,
+		style = styleName,
+		origin = ctx.head.Position,
+		direction = ctx.dir,
+		range = def.range,
+		arc = def.arc,
+		color = ctx.hero.color,
+		heavy = heavy,
+		predicted = predicted,
+	})
+
+	local player, char, team, hero = ctx.player, ctx.char, ctx.team, ctx.hero
+	local landed = false
+	-- Bonuses active when the swing starts apply to every target it hits.
+	-- Hassad's pull-then-strike also counts for a swing that starts a little
+	-- after the window (the buffered click right after the pull).
+	local t0 = now()
+	local flags = {
+		empowered = t0 < (state.empoweredUntil or 0),
+		followUp = def.followUp ~= nil and t0 < (state.followUpUntil or 0) + Config.MeleeBuffer,
+		rage = t0 < (state.rageUntil or 0),
+	}
+	MeleeSweep.start({
+		character = char,
+		team = team,
+		style = style,
+		duration = duration,
+		started = started,
+		radius = def.hitRadius or Config.MeleeHitRadius,
+		fromGrip = def.hitFromGrip == true,
+		hitStop = Config.MeleeHitStop,
+		onOpen = function()
+			if now() < (state.rageUntil or 0) then
+				-- Raging hammer blows send a shockwave forward
+				local root = CombatService.getRoot(char)
+				if root then
+					local impact = root.Position + flatLook(root) * 5
+					for _, enemy in CombatService.enemiesInRadius(team, impact, 9) do
+						CombatService.damage(player, enemy, 30, { ability = def.arabic })
+						StatusService.knockbackFrom(enemy, impact, 35, 18)
+					end
+					CombatService.effect("Shockwave", { position = impact - Vector3.new(0, 2.6, 0), radius = 9, color = hero.color })
+				end
+			end
+		end,
+		onBarrier = function(part, contact)
+			Barriers.damage(part, damage, contact)
+		end,
+		onHit = function(target, contact, along)
+			local mult, crit = meleeBonus(ctx, def, target, along, flags)
+			local dealt = CombatService.damage(player, target, damage * mult, { ability = def.arabic, crit = crit })
+			if def.lifesteal and dealt > 0 then
+				CombatService.heal(player, char, dealt * def.lifesteal, { noCredit = true })
+			end
+			local root = CombatService.getRoot(char)
+			local from = if root then root.Position else contact
+			if def.knockback then
+				StatusService.knockbackFrom(target, from, def.knockback, 12)
+			else
+				StatusService.shove(target, from, def.shove or Config.MeleeShove)
+			end
+			if crit then
+				CombatService.effect("Crit", { position = contact, color = hero.color })
+			end
+			CombatService.effect("MeleeHit", {
+				attacker = char,
+				target = target,
+				position = contact,
+				from = from,
+				color = hero.color,
+				crit = crit,
+				heavy = heavy,
+				style = styleName,
+			})
+			if not landed then
+				-- Bonuses are spent once they land
+				landed = true
+				if flags.empowered then
+					state.empoweredUntil = 0
+				end
+				if flags.followUp then
+					state.followUpUntil = 0
+				end
+			end
+		end,
+	})
+	return true
+end
+
+handlers.Melee = function(ctx, def, _, extra)
+	if def.visual ~= "Flame" then
+		return weaponSwing(ctx, def, extra)
+	end
+	-- Siraj's flame: a short cone in front (no blade to follow)
+	ctx.state.lastMelee = now()
+	local origin = ctx.head.Position
+	local hits = {}
+	for _, target in CombatService.enemiesInCone(ctx.team, origin, ctx.dir, def.range, def.arc, { ctx.char }) do
+		CombatService.damage(ctx.player, target, def.damage, { ability = def.arabic })
+		local targetRoot = CombatService.getRoot(target)
+		if targetRoot then
+			table.insert(hits, targetRoot.Position)
+		end
+	end
+	-- The flame also hits an enemy barrier in front
+	local hit = CombatService.raycast(origin, ctx.dir * def.range, ctx.team, { ctx.char })
+	if hit and hit.kind == "barrier" then
+		Barriers.damage(hit.part, def.damage, hit.position)
 	end
 	CombatService.effect("Swing", {
 		model = ctx.char,
-		style = style,
+		style = def.swing or "Thrust",
 		visual = def.visual,
 		origin = origin,
 		direction = ctx.dir,
@@ -683,8 +774,6 @@ handlers.Melee = function(ctx, def)
 		arc = def.arc,
 		color = ctx.hero.color,
 		hits = hits,
-		crit = anyCrit,
-		heavy = damage > def.damage,
 	})
 	return true
 end
@@ -1336,7 +1425,10 @@ local function endHold(state, slot: string)
 	end
 end
 
-local function onUseAbility(player: Player, slot, phase, origin, direction)
+local function onUseAbility(player: Player, slot, phase, origin, direction, extra)
+	if typeof(extra) ~= "table" then
+		extra = nil
+	end
 	if typeof(slot) ~= "string" or not VALID_SLOTS[slot] then
 		return
 	end
@@ -1423,7 +1515,7 @@ local function onUseAbility(player: Player, slot, phase, origin, direction)
 	end
 
 	local ctx = makeContext(state, origin, direction)
-	local ok, result = pcall(handler, ctx, def, slot)
+	local ok, result = pcall(handler, ctx, def, slot, extra)
 	if not ok then
 		warn("[KAFU] ability error:", def.name, result)
 		return
@@ -1460,6 +1552,9 @@ end
 
 -- Removes everything an ability left in the world (shield, beam, orb, traps).
 function AbilityService.cleanup(state)
+	if state.player.Character then
+		MeleeSweep.cancelFor(state.player.Character)
+	end
 	for slot in state.holding do
 		endHold(state, slot)
 	end

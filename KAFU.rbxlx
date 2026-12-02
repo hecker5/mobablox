@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX000022"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX000021"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX000001"><Properties><string name="Name">Combat</string><ProtectedString name="Source"><![CDATA[-- Pure combat math. No Roblox APIs here, so it can be unit-tested with Lune.
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX000023"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX000022"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX000001"><Properties><string name="Name">Combat</string><ProtectedString name="Source"><![CDATA[-- Pure combat math. No Roblox APIs here, so it can be unit-tested with Lune.
 
 local Combat = {}
 
@@ -215,6 +215,14 @@ local Config = {
 	-- Anti-cheat tolerances
 	AimOriginTolerance = 25, -- max distance between client camera and head
 	FireTolerance = 0.08, -- allowed early fire (network jitter)
+
+	-- Melee feel (hero files can set their own hitRadius / shove)
+	MeleeHitRadius = 1.1, -- studs around the blade that count as a hit (blade size + latency)
+	MeleeMaxRewind = 0.25, -- the server starts a swing up to this many seconds "in the past" to match the client
+	MeleeHitStop = 0.06, -- the attacker's swing freezes this long on impact
+	MeleeShove = 9, -- small push on the victim of every melee hit (studs/s)
+	MeleeBuffer = 0.5, -- a click this long before the swing is ready still swings when it is ready
+	MeleeComboGrace = 0.25, -- extra combo window on the server (network delay)
 }
 
 function Config.getTeam(name)
@@ -658,7 +666,7 @@ return {
 			name = "Katana Combo",
 			arabic = "سلسلة الكتانا",
 			description = "3 ضربات: يمين، يسار، وطعنة (50، 50، 85). من ورا ظهر العدو الضربة كريتكال +50%. لازم تلف وراهم!",
-			swing = "Combo",
+			swings = { "KatanaRight", "KatanaLeft", "KatanaThrust" },
 			type = "Melee",
 			input = "repeat",
 			cooldown = 0.4,
@@ -667,7 +675,7 @@ return {
 			arc = 80,
 			combo = { count = 3, finisher = 85, window = 1.2 },
 			backstab = 0.5,
-			lunge = 6,
+			hitRadius = 1.0, -- studs around the blade that count as a hit
 		},
 		Secondary = {
 			name = "Parry",
@@ -742,7 +750,7 @@ return {
 			name = "Hammer Slam",
 			arabic = "ضربة المطرقة",
 			description = "ضربة مطرقة من فوق: 90 ضرر، والأعداء يندفعون لورا.",
-			swing = "Overhead",
+			swing = "HammerSlam",
 			type = "Melee",
 			input = "repeat",
 			cooldown = 1.1,
@@ -750,7 +758,7 @@ return {
 			range = 10,
 			arc = 100,
 			knockback = 40,
-			lunge = 4,
+			hitRadius = 1.5, -- studs around the blade that count as a hit
 		},
 		Secondary = {
 			name = "Den Dome",
@@ -925,7 +933,7 @@ return {
 			name = "Scythe Swing",
 			arabic = "ضربة المنجل",
 			description = "ضربة واسعة 75 وترجع لك 30% صحة. كريتكال إذا: العدو في طرف المنجل (+40%)، أو من ورا ظهره (+50%)، أو بعد ما سحبته بالمنجل (+50%).",
-			swing = "Sweep",
+			swing = "ScytheReap",
 			type = "Melee",
 			input = "repeat",
 			cooldown = 0.75,
@@ -936,7 +944,8 @@ return {
 			backstab = 0.5,
 			edgeBonus = { from = 0.65, mult = 1.4 },
 			followUp = { mult = 1.5 },
-			lunge = 7,
+			hitRadius = 1.1, -- studs around the blade that count as a hit
+			hitFromGrip = true, -- the shaft hits up close, the blade tip at the edge
 		},
 		Secondary = {
 			name = "Reaping Hook",
@@ -1274,7 +1283,7 @@ return {
 			name = "Rock Fists",
 			arabic = "لكمات الصخر",
 			description = "لكمات يمين ويسار: 60 ضرر ودفع خفيف.",
-			swing = "Punches",
+			swings = { "StoneJabRight", "StoneJabLeft" },
 			type = "Melee",
 			input = "repeat",
 			cooldown = 0.6,
@@ -1283,7 +1292,7 @@ return {
 			arc = 70,
 			knockback = 20,
 			combo = { count = 2, finisher = 60, window = 1.2 },
-			lunge = 3,
+			hitRadius = 1.2, -- studs around the blade that count as a hit
 		},
 		Secondary = {
 			name = "Rock Wall",
@@ -1363,14 +1372,14 @@ return {
 			name = "Great Slash",
 			arabic = "الضربة الثقيلة",
 			description = "ضربة سيف ثقيلة من فوق، 85 ضرر بقوس واسع.",
-			swing = "Overhead",
+			swing = "GreatCleave",
 			type = "Melee",
 			input = "repeat",
 			cooldown = 1,
 			damage = 85,
 			range = 10,
 			arc = 110,
-			lunge = 5,
+			hitRadius = 1.3, -- studs around the blade that count as a hit
 		},
 		Secondary = {
 			name = "Sword / Shield",
@@ -1640,14 +1649,15 @@ return {
 			name = "Spear Thrust",
 			arabic = "طعنة الرمح",
 			description = "يطعن برمحه قدامه، ويضر 70 لمدى 11 خطوة.",
-			swing = "Thrust",
+			swing = "SpearThrust",
 			type = "Melee",
 			input = "repeat",
 			cooldown = 0.9,
 			damage = 70,
 			range = 11,
 			arc = 40,
-			lunge = 4,
+			hitRadius = 0.9, -- studs around the blade that count as a hit
+			hitFromGrip = true, -- the whole spear hits, not only the tip
 		},
 		Secondary = {
 			name = "Mountain Shield",
@@ -1817,6 +1827,7 @@ Sounds.List = {
 	Whoosh = { id = "rbxasset://sounds/swoosh.wav", volume = 0.5, pitch = 1.3 },
 	Magic = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.35, pitch = 1.4 },
 	Hit = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.25, pitch = 2 },
+	Impact = { id = "rbxasset://sounds/collide.wav", volume = 0.55, pitch = 1.25 },
 	UltReady = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.6, pitch = 0.9 },
 	Ultimate = { id = "rbxasset://sounds/Rocket whoosh 01.wav", volume = 0.8, pitch = 0.8 },
 	Victory = { id = "rbxasset://sounds/victory.wav", volume = 0.7, pitch = 1 },
@@ -1860,7 +1871,510 @@ function Sounds.play(name: string, position: Vector3?, pitchMult: number?)
 end
 
 return Sounds
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000020"><Properties><string name="Name">WeaponModels</string><ProtectedString name="Source"><![CDATA[-- Builds each hero's weapon out of basic parts, as a Tool.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000020"><Properties><string name="Name">SwingStyles</string><ProtectedString name="Source"><![CDATA[-- Procedural animation data shared by the client (WeaponAnimator plays it)
+-- and the server (MeleeSweep rebuilds where the weapon is during a swing).
+--
+-- Joints:  R = right shoulder, L = left shoulder, W = waist, N = neck,
+--          G = weapon in the hand (rotation of the grip)
+-- A style is a list of keys: t (0..1 of the duration), an optional ease for the
+-- segment that ends at this key ("out" default, "in", "inout", "linear"), and
+-- offsets for any of R/L/W/N/G.
+--
+-- Melee styles also have:
+--   active = { from, to }  the part of the swing that can hit (0..1)
+--   limb = "Left"          the strike is the left fist (default: the weapon)
+--   hold = true            while playing, the arms use the fixed HOLD pose below
+--                          instead of the default animations, so the swing looks
+--                          the same while running and the server knows exactly
+--                          where the weapon is.
+
+local SwingStyles = {}
+
+local rad = math.rad
+local ID = CFrame.identity
+local A = CFrame.Angles
+local function T(x, y, z)
+	return CFrame.new(x, y, z)
+end
+-- Arm offset in degrees: roll around the arm, then raise (pitch), then turn (yaw).
+-- At rest the hand holds the weapon in front (the "tool" pose), so:
+--   pitch > 0 raises the arm, pitch < 0 lowers it,
+--   yaw > 0 swings it to the left, yaw < 0 to the right.
+local function P(pitch: number, yaw: number, roll: number?)
+	return A(0, rad(yaw), 0) * A(rad(pitch), 0, 0) * A(0, 0, rad(roll or 0))
+end
+-- Waist / neck in degrees: pitch > 0 leans back, yaw > 0 turns the chest to the left.
+local function B(pitch: number, yaw: number, roll: number?)
+	return A(0, rad(yaw), 0) * A(rad(pitch), 0, rad(roll or 0))
+end
+-- Left arm without a held weapon (it hangs at rest): raise forward, then turn.
+local function LA(pitch: number, yaw: number)
+	return A(0, rad(yaw), 0) * A(rad(pitch), 0, 0)
+end
+-- Weapon in the hand: pitch < 0 tips the blade from "up" toward the line of the arm.
+local function G(pitch: number)
+	return A(rad(pitch), 0, 0)
+end
+
+SwingStyles.FIELDS = { "R", "L", "W", "N", "G" }
+
+-- The default R15 "tool held" pose (Animate's toolnone) as joint transforms.
+-- Melee swings force these while they play (see hold above).
+SwingStyles.HOLD = {
+	RightShoulder = A(rad(79), 0, 0),
+	RightElbow = A(rad(13), 0, 0),
+	RightWrist = ID,
+	LeftShoulder = ID,
+	LeftElbow = ID,
+	LeftWrist = ID,
+	Waist = ID,
+	Neck = ID,
+}
+-- Which joints each field moves (and which joints the hold pose covers)
+SwingStyles.CHAIN = {
+	R = { "RightShoulder", "RightElbow", "RightWrist" },
+	L = { "LeftShoulder", "LeftElbow", "LeftWrist" },
+	W = { "Waist" },
+	N = { "Neck" },
+}
+
+---------------------------------------------------------------------------
+-- Styles
+---------------------------------------------------------------------------
+
+local STYLES = {
+	-------------------------------------------------------------------------
+	-- Melee primaries: wind-up -> strike -> follow-through -> recover
+	-------------------------------------------------------------------------
+
+	-- Tuwaiq: spear pulled back beside the shield, then driven straight forward
+	-- along the crosshair line (the whole spear hits: hitFromGrip)
+	SpearThrust = {
+		duration = 0.46,
+		hold = true,
+		active = { 0.3, 0.6 },
+		keys = {
+			{ t = 0 },
+			{ t = 0.3, ease = "inout", R = T(0, 0.1, 1.4) * P(-6, 2), L = P(55, -30), W = B(2, -22), N = B(0, 14) },
+			{ t = 0.44, ease = "linear", R = T(0, 0, -2.4) * P(-5, -2), L = P(45, -15), W = B(-6, 6), N = B(0, -6) },
+			{ t = 0.6, R = T(0, 0, -2.6) * P(-5, -2), L = P(40, -10), W = B(-8, 8), N = B(0, -8) },
+			{ t = 1, ease = "inout" },
+		},
+	},
+
+	-- Sarim: the great sword raised high on the right, cleaved diagonally down to the low left
+	GreatCleave = {
+		duration = 0.62,
+		hold = true,
+		active = { 0.32, 0.56 },
+		keys = {
+			{ t = 0 },
+			{ t = 0.3, ease = "inout", R = P(60, -85, -30), L = P(80, -30), W = B(6, -26), N = B(0, 12), G = G(-45) },
+			{ t = 0.48, ease = "linear", R = P(-35, 38, -30), L = P(10, 25), W = B(-12, 24), N = B(-6, -10), G = G(-45) },
+			{ t = 0.62, R = P(-48, 50, -30), L = P(0, 30), W = B(-16, 30), N = B(-8, -12), G = G(-45) },
+			{ t = 1, ease = "inout" },
+		},
+	},
+
+	-- Dirgham: hammer lifted high behind the head with both hands, then slammed down in front
+	HammerSlam = {
+		duration = 0.66,
+		hold = true,
+		active = { 0.36, 0.58 },
+		keys = {
+			{ t = 0 },
+			{ t = 0.34, ease = "inout", R = P(150, -10), L = P(150, 8), W = B(16, -8), N = B(-10, 0), G = G(-70) },
+			{ t = 0.5, ease = "in", R = P(-30, 4), L = P(-15, 14), W = B(-24, 6), N = B(10, 0), G = G(-70) },
+			{ t = 0.66, R = P(-38, 4), L = P(-22, 14), W = B(-28, 6), N = B(12, 0), G = G(-70) },
+			{ t = 1, ease = "inout" },
+		},
+	},
+
+	-- Sakhr: right straight with the stone fist (the tool); the chest turns into it
+	StoneJabRight = {
+		duration = 0.36,
+		hold = true,
+		active = { 0.28, 0.58 },
+		keys = {
+			{ t = 0 },
+			{ t = 0.26, ease = "inout", R = T(0, -0.1, 1.2) * P(-6, -6), L = P(60, -40), W = B(0, -22), N = B(0, 10) },
+			{ t = 0.42, ease = "linear", R = T(0, 0, -2.4) * P(-6, -2), L = P(40, -30), W = B(-8, 12), N = B(0, -6) },
+			{ t = 0.58, R = T(0, 0, -2.6) * P(-6, -2), L = P(40, -30), W = B(-10, 16), N = B(0, -8) },
+			{ t = 1, ease = "inout" },
+		},
+	},
+
+	-- Sakhr: left straight with the stone fist (the model's left hand)
+	StoneJabLeft = {
+		duration = 0.36,
+		hold = true,
+		limb = "Left",
+		active = { 0.28, 0.58 },
+		keys = {
+			{ t = 0 },
+			{ t = 0.26, ease = "inout", L = T(0, 0.2, 1) * LA(75, 10), R = P(-10, -10), W = B(0, 22), N = B(0, -10) },
+			{ t = 0.42, ease = "linear", L = T(0, 0, -2.2) * LA(92, -14), R = P(-15, -20), W = B(-8, -20), N = B(0, 8) },
+			{ t = 0.58, L = T(0, 0, -2.4) * LA(92, -16), R = P(-15, -20), W = B(-10, -24), N = B(0, 10) },
+			{ t = 1, ease = "inout" },
+		},
+	},
+
+	-- Hassad: the scythe hooked far back on the right, then reaped in a wide flat arc
+	-- to the left (shaft and blade both hit: hitFromGrip; the tip gives the edge bonus)
+	ScytheReap = {
+		duration = 0.54,
+		hold = true,
+		active = { 0.3, 0.6 },
+		keys = {
+			{ t = 0 },
+			{ t = 0.28, ease = "inout", R = P(10, -85), L = P(50, -40), W = B(4, -32), N = B(0, 16), G = G(-60) },
+			{ t = 0.5, ease = "linear", R = P(-10, 70), L = P(40, 30), W = B(-8, 34), N = B(0, -14), G = G(-60) },
+			{ t = 0.64, R = P(-14, 85), L = P(35, 40), W = B(-10, 40), N = B(0, -18), G = G(-60) },
+			{ t = 1, ease = "inout" },
+		},
+	},
+
+	-- Barq: three katana cuts (right-to-left, left-to-right, a finishing thrust)
+	KatanaRight = {
+		duration = 0.34,
+		hold = true,
+		active = { 0.2, 0.55 },
+		keys = {
+			{ t = 0 },
+			{ t = 0.2, ease = "inout", R = P(-5, -75), W = B(2, -28), G = G(-70) },
+			{ t = 0.45, ease = "linear", R = P(-14, 60), W = B(-6, 26), N = B(0, 10), G = G(-70) },
+			{ t = 0.6, R = P(-18, 70), W = B(-8, 30), N = B(0, 12), G = G(-70) },
+			{ t = 1, ease = "inout" },
+		},
+	},
+	KatanaLeft = {
+		duration = 0.34,
+		hold = true,
+		active = { 0.2, 0.55 },
+		keys = {
+			{ t = 0 },
+			{ t = 0.2, ease = "inout", R = P(10, 65), W = B(2, 28), G = G(-70) },
+			{ t = 0.45, ease = "linear", R = P(-14, -75), W = B(-6, -26), N = B(0, -10), G = G(-70) },
+			{ t = 0.6, R = P(-18, -85), W = B(-8, -30), N = B(0, -12), G = G(-70) },
+			{ t = 1, ease = "inout" },
+		},
+	},
+	KatanaThrust = {
+		duration = 0.4,
+		hold = true,
+		active = { 0.3, 0.6 },
+		keys = {
+			{ t = 0 },
+			{ t = 0.28, ease = "inout", R = T(0, 0.1, 1.2) * P(-4, -4), W = B(4, -24), N = B(0, 12), G = G(-90) },
+			{ t = 0.44, ease = "linear", R = T(0, 0, -2) * P(-6, 0), W = B(-10, 8), N = B(0, -6), G = G(-90) },
+			{ t = 0.62, R = T(0, 0, -2.2) * P(-6, 0), W = B(-12, 10), N = B(0, -6), G = G(-90) },
+			{ t = 1, ease = "inout" },
+		},
+	},
+
+	-------------------------------------------------------------------------
+	-- Other one-shots (abilities, guns)
+	-------------------------------------------------------------------------
+	SlashRight = {
+		duration = 0.3,
+		keys = {
+			{ t = 0, R = A(rad(15), rad(-80), 0), W = A(0, rad(-25), 0) },
+			{ t = 0.45, R = A(rad(-10), rad(90), 0), W = A(0, rad(30), 0) },
+			{ t = 1 },
+		},
+	},
+	SlashLeft = {
+		duration = 0.3,
+		keys = {
+			{ t = 0, R = A(rad(15), rad(90), 0), W = A(0, rad(30), 0) },
+			{ t = 0.45, R = A(rad(-10), rad(-80), 0), W = A(0, rad(-25), 0) },
+			{ t = 1 },
+		},
+	},
+	Overhead = {
+		duration = 0.5,
+		keys = {
+			{ t = 0, R = A(rad(110), 0, 0), L = A(rad(60), 0, 0), W = A(rad(10), 0, 0) },
+			{ t = 0.25, R = A(rad(125), 0, 0), L = A(rad(70), 0, 0), W = A(rad(12), 0, 0) },
+			{ t = 0.55, R = A(rad(-55), 0, 0), L = A(rad(20), 0, 0), W = A(rad(-18), 0, 0) },
+			{ t = 1 },
+		},
+	},
+	Thrust = {
+		duration = 0.32,
+		keys = {
+			{ t = 0, R = T(0, 0, 0.9), W = A(0, rad(10), 0) },
+			{ t = 0.35, R = T(0, 0, -1.8), W = A(rad(-8), rad(-14), 0) },
+			{ t = 1 },
+		},
+	},
+	Stab = {
+		duration = 0.34,
+		keys = {
+			{ t = 0, R = T(0, 0, 0.9), G = A(rad(-90), 0, 0) },
+			{ t = 0.35, R = T(0, 0, -1.9), W = A(rad(-10), rad(-14), 0), G = A(rad(-90), 0, 0) },
+			{ t = 0.8, G = A(rad(-90), 0, 0) },
+			{ t = 1 },
+		},
+	},
+	Sweep = {
+		duration = 0.42,
+		keys = {
+			{ t = 0, R = A(rad(25), rad(-105), 0), W = A(0, rad(-40), 0) },
+			{ t = 0.5, R = A(rad(-5), rad(110), 0), W = A(0, rad(45), 0) },
+			{ t = 1 },
+		},
+	},
+	Bash = {
+		duration = 0.45,
+		keys = {
+			{ t = 0, R = T(0, 0, -0.8), L = A(rad(90), rad(-30), 0), W = A(rad(-12), 0, 0) },
+			{ t = 0.7, R = T(0, 0, -0.8), L = A(rad(90), rad(-30), 0), W = A(rad(-12), 0, 0) },
+			{ t = 1 },
+		},
+	},
+	Throw = {
+		duration = 0.45,
+		keys = {
+			{ t = 0, R = A(rad(130), 0, 0), L = A(rad(60), 0, 0), W = A(rad(8), rad(-25), 0) },
+			{ t = 0.35, R = A(rad(-40), 0, 0), L = A(rad(-20), 0, 0), W = A(rad(-14), rad(25), 0) },
+			{ t = 1 },
+		},
+	},
+	Block = {
+		duration = 0.8,
+		keys = {
+			{ t = 0, R = A(rad(35), rad(70), 0), W = A(rad(5), 0, 0), G = A(0, 0, rad(90)) },
+			{ t = 0.8, R = A(rad(35), rad(70), 0), W = A(rad(5), 0, 0), G = A(0, 0, rad(90)) },
+			{ t = 1 },
+		},
+	},
+	Point = {
+		duration = 0.6,
+		keys = {
+			{ t = 0, L = A(rad(40), 0, 0) },
+			{ t = 0.25, L = A(rad(100), rad(-10), 0) },
+			{ t = 0.75, L = A(rad(100), rad(-10), 0) },
+			{ t = 1 },
+		},
+	},
+	Raise = {
+		duration = 0.65,
+		keys = {
+			{ t = 0, L = A(rad(60), 0, 0), R = A(rad(20), 0, 0) },
+			{ t = 0.3, L = A(rad(170), 0, rad(-10)), R = A(rad(75), 0, 0), W = A(rad(10), 0, 0) },
+			{ t = 0.75, L = A(rad(170), 0, rad(-10)), R = A(rad(75), 0, 0), W = A(rad(10), 0, 0) },
+			{ t = 1 },
+		},
+	},
+	Slam = {
+		duration = 0.55,
+		keys = {
+			{ t = 0, R = A(rad(115), 0, 0), L = A(rad(170), 0, 0), W = A(rad(12), 0, 0) },
+			{ t = 0.4, R = A(rad(-60), 0, 0), L = A(rad(40), 0, 0), W = A(rad(-28), 0, 0) },
+			{ t = 0.7, R = A(rad(-60), 0, 0), L = A(rad(40), 0, 0), W = A(rad(-28), 0, 0) },
+			{ t = 1 },
+		},
+	},
+	Recoil = {
+		duration = 0.1,
+		keys = {
+			{ t = 0, R = T(0, 0, 0.35) * A(rad(10), 0, 0) },
+			{ t = 1 },
+		},
+	},
+	BigRecoil = {
+		duration = 0.35,
+		keys = {
+			{ t = 0, R = T(0, 0, 0.7) * A(rad(32), 0, 0), W = A(rad(10), 0, 0), N = A(rad(8), 0, 0) },
+			{ t = 1 },
+		},
+	},
+	Place = {
+		duration = 0.6,
+		keys = {
+			{ t = 0 },
+			{ t = 0.35, W = A(rad(-35), 0, 0), L = A(rad(55), 0, 0) },
+			{ t = 0.7, W = A(rad(-35), 0, 0), L = A(rad(55), 0, 0) },
+			{ t = 1 },
+		},
+	},
+	Cast = {
+		duration = 0.4,
+		keys = {
+			{ t = 0, L = A(rad(40), 0, 0), R = A(rad(10), 0, 0) },
+			{ t = 0.3, L = T(0, 0, -0.6) * A(rad(95), rad(-20), 0), R = A(rad(25), 0, 0), W = A(rad(-6), 0, 0) },
+			{ t = 1 },
+		},
+	},
+	Lean = {
+		duration = 0.35,
+		keys = {
+			{ t = 0, W = A(rad(-28), 0, 0), L = A(rad(-35), 0, 0), R = A(rad(-20), 0, 0) },
+			{ t = 0.7, W = A(rad(-28), 0, 0), L = A(rad(-35), 0, 0), R = A(rad(-20), 0, 0) },
+			{ t = 1 },
+		},
+	},
+	Slide = {
+		duration = 0.45,
+		keys = {
+			{ t = 0, W = A(rad(22), 0, 0), L = A(rad(30), 0, rad(-30)) },
+			{ t = 0.75, W = A(rad(22), 0, 0), L = A(rad(30), 0, rad(-30)) },
+			{ t = 1 },
+		},
+	},
+	PunchRight = {
+		duration = 0.26,
+		keys = {
+			{ t = 0, R = T(0, 0, 0.8) * A(rad(10), rad(-15), 0), W = A(0, rad(18), 0) },
+			{ t = 0.35, R = T(0, 0, -1.6) * A(rad(-5), rad(10), 0), W = A(rad(-6), rad(-22), 0) },
+			{ t = 1 },
+		},
+	},
+	PunchLeft = {
+		duration = 0.26,
+		keys = {
+			{ t = 0, L = A(rad(80), 0, 0) * T(0, 0, 0.8), W = A(0, rad(-18), 0) },
+			{ t = 0.35, L = A(rad(95), rad(-15), 0) * T(0, -1.4, 0), W = A(rad(-6), rad(22), 0) },
+			{ t = 1 },
+		},
+	},
+	Roar = {
+		duration = 0.9,
+		keys = {
+			{ t = 0, W = A(rad(10), 0, 0) },
+			{ t = 0.2, W = A(rad(-18), 0, 0), N = A(rad(18), 0, 0), L = A(rad(70), 0, rad(-60)), R = A(rad(30), 0, rad(50)) },
+			{ t = 0.8, W = A(rad(-18), 0, 0), N = A(rad(18), 0, 0), L = A(rad(70), 0, rad(-60)), R = A(rad(30), 0, rad(50)) },
+			{ t = 1 },
+		},
+	},
+	Release = {
+		duration = 0.35,
+		keys = {
+			{ t = 0, L = A(rad(90), rad(-35), 0) * T(0, 0.8, 0), R = A(rad(10), 0, 0) },
+			{ t = 0.25, L = A(rad(90), rad(-40), rad(20)) * T(0, 1.2, 0), R = A(rad(14), 0, 0) },
+			{ t = 1 },
+		},
+	},
+	StaffRaise = {
+		duration = 0.7,
+		keys = {
+			{ t = 0, R = A(rad(20), 0, 0) },
+			{ t = 0.3, R = A(rad(150), 0, 0), L = A(rad(150), 0, rad(-15)), W = A(rad(12), 0, 0), N = A(rad(15), 0, 0) },
+			{ t = 0.75, R = A(rad(150), 0, 0), L = A(rad(150), 0, rad(-15)), W = A(rad(12), 0, 0), N = A(rad(15), 0, 0) },
+			{ t = 1 },
+		},
+	},
+	Rage = {
+		duration = 1,
+		keys = {
+			{ t = 0, R = A(rad(60), rad(60), 0), L = A(rad(60), rad(-60), 0), W = A(rad(-10), 0, 0) },
+			{ t = 0.25, R = A(rad(40), rad(80), 0), L = A(rad(40), rad(-80), 0), W = A(rad(15), 0, 0), N = A(rad(25), 0, 0) },
+			{ t = 0.5, R = A(rad(130), 0, rad(30)), L = A(rad(150), 0, rad(-30)), W = A(rad(20), 0, 0), N = A(rad(30), 0, 0) },
+			{ t = 0.85, R = A(rad(130), 0, rad(30)), L = A(rad(150), 0, rad(-30)), W = A(rad(20), 0, 0), N = A(rad(30), 0, 0) },
+			{ t = 1 },
+		},
+	},
+	-- Spinning upper body (Hassad's ultimate); duration comes from the caller
+	Spin = {
+		duration = 3,
+		custom = function(elapsed)
+			return { W = A(0, elapsed * 18, 0), R = A(0, rad(-45), 0) }
+		end,
+	},
+}
+
+-- Poses held while a key is held
+local POSES = {
+	Brace = { L = A(rad(90), rad(-35), 0), R = A(0, rad(20), 0), W = A(rad(-6), 0, 0) },
+	Aim = { R = A(rad(8), 0, 0), L = A(rad(90), rad(-40), 0), N = A(rad(-4), 0, 0) },
+	Channel = { R = A(rad(25), 0, 0), L = A(rad(70), rad(-25), 0) },
+	DrawBow = { L = A(rad(90), rad(-40), 0) * T(0, 1.2, 0), R = A(rad(12), 0, 0), N = A(0, rad(-10), 0) },
+}
+
+-- Which fields each style moves (used for the hold pose)
+for _, style in STYLES do
+	if style.keys then
+		local used = {}
+		for _, key in style.keys do
+			for _, field in SwingStyles.FIELDS do
+				if key[field] then
+					used[field] = true
+				end
+			end
+		end
+		style.fields = used
+	end
+end
+
+SwingStyles.Styles = STYLES
+SwingStyles.Poses = POSES
+
+---------------------------------------------------------------------------
+-- Sampling
+---------------------------------------------------------------------------
+
+local EASE = {
+	out = function(x)
+		return 1 - (1 - x) * (1 - x)
+	end,
+	["in"] = function(x)
+		return x * x
+	end,
+	inout = function(x)
+		return if x < 0.5 then 2 * x * x else 1 - 2 * (1 - x) * (1 - x)
+	end,
+	linear = function(x)
+		return x
+	end,
+}
+
+-- Offset of one field at time t (0..1). from = offsets the swing started from
+-- (blends the first segment from the previous pose instead of from rest).
+function SwingStyles.sampleField(keys, t: number, field: string, from): CFrame
+	local previous = keys[1]
+	for i = 2, #keys do
+		local key = keys[i]
+		if t <= key.t then
+			local a = previous[field] or ID
+			if i == 2 and from and from[field] then
+				a = from[field]
+			end
+			local b = key[field] or ID
+			local span = key.t - previous.t
+			local ease = EASE[key.ease or "out"] or EASE.out
+			local alpha = if span > 0 then ease(math.clamp((t - previous.t) / span, 0, 1)) else 1
+			return a:Lerp(b, alpha)
+		end
+		previous = key
+	end
+	return keys[#keys][field] or ID
+end
+
+-- All offsets of a style at time t (0..1): { R = CFrame, L = ..., W, N, G }
+function SwingStyles.sample(style, t: number, from)
+	local offsets = {}
+	for _, field in SwingStyles.FIELDS do
+		offsets[field] = SwingStyles.sampleField(style.keys, t, field, from)
+	end
+	return offsets
+end
+
+function SwingStyles.get(name: string?)
+	return name and STYLES[name]
+end
+
+-- The swing a melee ability plays for a combo step (1, 2, 3...)
+function SwingStyles.forAbility(def, step: number?): string
+	if def.swings then
+		local count = #def.swings
+		return def.swings[((step or 1) - 1) % count + 1]
+	end
+	return def.swing or "SlashRight"
+end
+
+return SwingStyles
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000021"><Properties><string name="Name">WeaponModels</string><ProtectedString name="Source"><![CDATA[-- Builds each hero's weapon out of basic parts, as a Tool.
 --
 -- Convention (matches the default Tool grip): the Handle sits in the hand,
 -- -Z points forward (where the arm points) and +Y points up out of the fist.
@@ -60478,7 +60992,7 @@ return WeaponModels
 				</Item>
 			</Item>
 		</Item>
-	</Item><Item class="ServerScriptService" referent="RBX000035"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX000034"><Properties><string name="Name">Server</string><ProtectedString name="Source"><![CDATA[-- KAFU server entry point.
+	</Item><Item class="ServerScriptService" referent="RBX000037"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX000036"><Properties><string name="Name">Server</string><ProtectedString name="Source"><![CDATA[-- KAFU server entry point.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -60501,7 +61015,7 @@ MatchService.start(mapInfo)
 TestService.start()
 
 print("[KAFU] كفو! السيرفر جاهز")
-]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX000023"><Properties><string name="Name">AbilityService</string><ProtectedString name="Source"><![CDATA[-- Runs every hero ability on the server. Abilities are data-driven: each hero
+]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX000024"><Properties><string name="Name">AbilityService</string><ProtectedString name="Source"><![CDATA[-- Runs every hero ability on the server. Abilities are data-driven: each hero
 -- definition says which generic ability "type" a slot uses, plus its numbers.
 -- Movement (dash, leap, hover, glide) is applied by the client for
 -- responsiveness; the server validates cooldowns and handles the damage.
@@ -60514,10 +61028,12 @@ local Combat = require(Shared.Combat)
 local Config = require(Shared.Config)
 local Heroes = require(Shared.Heroes)
 local Remotes = require(Shared.Remotes)
+local SwingStyles = require(Shared.SwingStyles)
 local WeaponModels = require(Shared.WeaponModels)
 
 local Barriers = require(script.Parent.Barriers)
 local CombatService = require(script.Parent.CombatService)
+local MeleeSweep = require(script.Parent.MeleeSweep)
 local PlayerState = require(script.Parent.PlayerState)
 local Projectiles = require(script.Parent.Projectiles)
 local StatusService = require(script.Parent.StatusService)
@@ -61078,107 +61594,196 @@ function AbilityService.setReviveHandler(callback)
 	reviveHandler = callback
 end
 
-local COMBO_STYLES = { "SlashRight", "SlashLeft", "Stab" }
 -- These types send their animation inside their own effect (Swing / Tracer / Launch)
 local ANIM_SENT_ELSEWHERE = { Melee = true, Hitscan = true, Projectile = true }
 
-handlers.Melee = function(ctx, def)
+-- Combo step for this swing. The client predicts the step so its own swing
+-- starts at once; the hint is used only if it is the next step or a restart.
+local function nextComboStep(state, def, hint): number
+	if not def.combo then
+		state.combo = 1
+		return 1
+	end
+	local count = def.combo.count
+	local expired = now() - (state.lastMelee or 0) > def.combo.window + Config.MeleeComboGrace
+	local expected = if expired then 1 else (state.combo or 0) % count + 1
+	local step = expected
+	if typeof(hint) == "number" and hint == math.floor(hint) and hint >= 1 and hint <= count then
+		if hint == expected or hint == 1 then
+			step = hint
+		end
+	end
+	state.combo = step
+	return step
+end
+
+-- Damage multiplier and crit flag for one melee hit
+local function meleeBonus(ctx, def, target: Model, along: number, flags)
 	local state = ctx.state
+	local mult, crit = 1, false
+	local targetRoot = CombatService.getRoot(target)
+	if targetRoot then
+		local offset = Vector3.new(ctx.root.Position.X - targetRoot.Position.X, 0, ctx.root.Position.Z - targetRoot.Position.Z)
+		-- Backstab: the attacker is behind the target
+		if def.backstab and offset.Magnitude > 0.1 and flatLook(targetRoot):Dot(offset.Unit) < -0.3 then
+			mult += def.backstab
+			crit = true
+		end
+		-- Scythe edge: hit with the outer part of the blade
+		if def.edgeBonus and along >= def.edgeBonus.from then
+			mult *= def.edgeBonus.mult
+			crit = true
+		end
+	end
+	if flags.followUp then
+		mult *= def.followUp.mult
+		crit = true
+	end
+	if flags.empowered then
+		mult *= state.empoweredMult or 2
+		crit = true
+	end
+	if flags.rage then
+		mult *= state.rageMult or 1.3
+	end
+	return mult, crit
+end
+
+-- A weapon swing: the hit test follows the weapon through the swing (MeleeSweep).
+local function weaponSwing(ctx, def, extra)
+	local state = ctx.state
+	local step = nextComboStep(state, def, extra and extra.step)
 	local damage = def.damage
-	if def.combo then
-		if now() - state.lastMelee > def.combo.window then
-			state.combo = 0
-		end
-		state.combo = state.combo % def.combo.count + 1
-		if state.combo == def.combo.count then
-			damage = def.combo.finisher
-		end
+	if def.combo and step == def.combo.count then
+		damage = def.combo.finisher
 	end
 	state.lastMelee = now()
 
-	local origin = ctx.head.Position
-	local total = 0
-	local hits = {}
-	local t = now()
-	local empowered = t < (state.empoweredUntil or 0)
-	local followUp = def.followUp ~= nil and t < (state.followUpUntil or 0)
-	local anyCrit = false
-	for _, target in CombatService.enemiesInCone(ctx.team, origin, ctx.dir, def.range, def.arc, { ctx.char }) do
-		local targetRoot = CombatService.getRoot(target)
-		local mult, crit = 1, false
-		if targetRoot then
-			local offset = Vector3.new(ctx.root.Position.X - targetRoot.Position.X, 0, ctx.root.Position.Z - targetRoot.Position.Z)
-			-- Backstab: the attacker is behind the target
-			if def.backstab and offset.Magnitude > 0.1 and flatLook(targetRoot):Dot(offset.Unit) < -0.3 then
-				mult += def.backstab
-				crit = true
-			end
-			-- Scythe edge: target near the end of the reach
-			if def.edgeBonus and offset.Magnitude >= def.range * def.edgeBonus.from then
-				mult *= def.edgeBonus.mult
-				crit = true
-			end
-		end
-		if followUp then
-			mult *= def.followUp.mult
-			crit = true
-		end
-		if empowered then
-			mult *= state.empoweredMult or 2
-			crit = true
-		end
-		if t < (state.rageUntil or 0) then
-			mult *= state.rageMult or 1.3
-		end
-		total += CombatService.damage(ctx.player, target, damage * mult, { ability = def.arabic, crit = crit })
-		if targetRoot then
-			table.insert(hits, targetRoot.Position)
-			if crit then
-				anyCrit = true
-				CombatService.effect("Crit", { position = targetRoot.Position, color = ctx.hero.color })
-			end
-		end
-		if def.knockback then
-			StatusService.knockbackFrom(target, ctx.root.Position, def.knockback, 12)
-		end
-	end
-	-- Melee also hits an enemy barrier in front
-	local hit = CombatService.raycast(origin, ctx.dir * def.range, ctx.team, { ctx.char })
-	if hit and hit.kind == "barrier" then
-		Barriers.damage(hit.part, damage, hit.position)
-	end
-	if def.lifesteal and total > 0 then
-		CombatService.heal(ctx.player, ctx.char, total * def.lifesteal, { noCredit = true })
-	end
-	if t < (state.rageUntil or 0) then
-		-- Raging hammer blows send a shockwave forward
-		local impact = ctx.root.Position + Vector3.new(ctx.dir.X, 0, ctx.dir.Z).Unit * 5
-		for _, enemy in CombatService.enemiesInRadius(ctx.team, impact, 9) do
-			CombatService.damage(ctx.player, enemy, 30, { ability = def.arabic })
-			StatusService.knockbackFrom(enemy, impact, 35, 18)
-		end
-		CombatService.effect("Shockwave", { position = impact - Vector3.new(0, 2.6, 0), radius = 9, color = ctx.hero.color })
-	end
-	if #hits > 0 then
-		-- Bonuses are spent once they land
-		if empowered then
-			state.empoweredUntil = 0
-		end
-		if followUp then
-			state.followUpUntil = 0
-		end
+	local styleName = SwingStyles.forAbility(def, step)
+	local style = SwingStyles.get(styleName)
+	local duration = style.duration
+	-- The client started its swing when it clicked; start the server's copy at
+	-- the same moment (up to a limit) so the blade is in the same place.
+	local started = now()
+	local predicted = extra and typeof(extra.t) == "number"
+	if predicted then
+		started = math.clamp(extra.t, now() - Config.MeleeMaxRewind, now())
 	end
 
-	-- Which swing animation to play (Barq's combo cycles through three)
-	local style = def.swing or "SlashRight"
-	if style == "Combo" then
-		style = COMBO_STYLES[state.combo] or "SlashRight"
-	elseif style == "Punches" then
-		style = if state.combo % 2 == 1 then "PunchRight" else "PunchLeft"
+	local heavy = damage > def.damage
+	CombatService.effect("Swing", {
+		model = ctx.char,
+		style = styleName,
+		origin = ctx.head.Position,
+		direction = ctx.dir,
+		range = def.range,
+		arc = def.arc,
+		color = ctx.hero.color,
+		heavy = heavy,
+		predicted = predicted,
+	})
+
+	local player, char, team, hero = ctx.player, ctx.char, ctx.team, ctx.hero
+	local landed = false
+	-- Bonuses active when the swing starts apply to every target it hits.
+	-- Hassad's pull-then-strike also counts for a swing that starts a little
+	-- after the window (the buffered click right after the pull).
+	local t0 = now()
+	local flags = {
+		empowered = t0 < (state.empoweredUntil or 0),
+		followUp = def.followUp ~= nil and t0 < (state.followUpUntil or 0) + Config.MeleeBuffer,
+		rage = t0 < (state.rageUntil or 0),
+	}
+	MeleeSweep.start({
+		character = char,
+		team = team,
+		style = style,
+		duration = duration,
+		started = started,
+		radius = def.hitRadius or Config.MeleeHitRadius,
+		fromGrip = def.hitFromGrip == true,
+		hitStop = Config.MeleeHitStop,
+		onOpen = function()
+			if now() < (state.rageUntil or 0) then
+				-- Raging hammer blows send a shockwave forward
+				local root = CombatService.getRoot(char)
+				if root then
+					local impact = root.Position + flatLook(root) * 5
+					for _, enemy in CombatService.enemiesInRadius(team, impact, 9) do
+						CombatService.damage(player, enemy, 30, { ability = def.arabic })
+						StatusService.knockbackFrom(enemy, impact, 35, 18)
+					end
+					CombatService.effect("Shockwave", { position = impact - Vector3.new(0, 2.6, 0), radius = 9, color = hero.color })
+				end
+			end
+		end,
+		onBarrier = function(part, contact)
+			Barriers.damage(part, damage, contact)
+		end,
+		onHit = function(target, contact, along)
+			local mult, crit = meleeBonus(ctx, def, target, along, flags)
+			local dealt = CombatService.damage(player, target, damage * mult, { ability = def.arabic, crit = crit })
+			if def.lifesteal and dealt > 0 then
+				CombatService.heal(player, char, dealt * def.lifesteal, { noCredit = true })
+			end
+			local root = CombatService.getRoot(char)
+			local from = if root then root.Position else contact
+			if def.knockback then
+				StatusService.knockbackFrom(target, from, def.knockback, 12)
+			else
+				StatusService.shove(target, from, def.shove or Config.MeleeShove)
+			end
+			if crit then
+				CombatService.effect("Crit", { position = contact, color = hero.color })
+			end
+			CombatService.effect("MeleeHit", {
+				attacker = char,
+				target = target,
+				position = contact,
+				from = from,
+				color = hero.color,
+				crit = crit,
+				heavy = heavy,
+				style = styleName,
+			})
+			if not landed then
+				-- Bonuses are spent once they land
+				landed = true
+				if flags.empowered then
+					state.empoweredUntil = 0
+				end
+				if flags.followUp then
+					state.followUpUntil = 0
+				end
+			end
+		end,
+	})
+	return true
+end
+
+handlers.Melee = function(ctx, def, _, extra)
+	if def.visual ~= "Flame" then
+		return weaponSwing(ctx, def, extra)
+	end
+	-- Siraj's flame: a short cone in front (no blade to follow)
+	ctx.state.lastMelee = now()
+	local origin = ctx.head.Position
+	local hits = {}
+	for _, target in CombatService.enemiesInCone(ctx.team, origin, ctx.dir, def.range, def.arc, { ctx.char }) do
+		CombatService.damage(ctx.player, target, def.damage, { ability = def.arabic })
+		local targetRoot = CombatService.getRoot(target)
+		if targetRoot then
+			table.insert(hits, targetRoot.Position)
+		end
+	end
+	-- The flame also hits an enemy barrier in front
+	local hit = CombatService.raycast(origin, ctx.dir * def.range, ctx.team, { ctx.char })
+	if hit and hit.kind == "barrier" then
+		Barriers.damage(hit.part, def.damage, hit.position)
 	end
 	CombatService.effect("Swing", {
 		model = ctx.char,
-		style = style,
+		style = def.swing or "Thrust",
 		visual = def.visual,
 		origin = origin,
 		direction = ctx.dir,
@@ -61186,8 +61791,6 @@ handlers.Melee = function(ctx, def)
 		arc = def.arc,
 		color = ctx.hero.color,
 		hits = hits,
-		crit = anyCrit,
-		heavy = damage > def.damage,
 	})
 	return true
 end
@@ -61839,7 +62442,10 @@ local function endHold(state, slot: string)
 	end
 end
 
-local function onUseAbility(player: Player, slot, phase, origin, direction)
+local function onUseAbility(player: Player, slot, phase, origin, direction, extra)
+	if typeof(extra) ~= "table" then
+		extra = nil
+	end
 	if typeof(slot) ~= "string" or not VALID_SLOTS[slot] then
 		return
 	end
@@ -61926,7 +62532,7 @@ local function onUseAbility(player: Player, slot, phase, origin, direction)
 	end
 
 	local ctx = makeContext(state, origin, direction)
-	local ok, result = pcall(handler, ctx, def, slot)
+	local ok, result = pcall(handler, ctx, def, slot, extra)
 	if not ok then
 		warn("[KAFU] ability error:", def.name, result)
 		return
@@ -61963,6 +62569,9 @@ end
 
 -- Removes everything an ability left in the world (shield, beam, orb, traps).
 function AbilityService.cleanup(state)
+	if state.player.Character then
+		MeleeSweep.cancelFor(state.player.Character)
+	end
 	for slot in state.holding do
 		endHold(state, slot)
 	end
@@ -62131,7 +62740,7 @@ function AbilityService.start()
 end
 
 return AbilityService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000024"><Properties><string name="Name">Barriers</string><ProtectedString name="Source"><![CDATA[-- Barrier shields (Tuwaiq's shield, Sarim's shield mode).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000025"><Properties><string name="Name">Barriers</string><ProtectedString name="Source"><![CDATA[-- Barrier shields (Tuwaiq's shield, Sarim's shield mode).
 -- A barrier is a part welded in front of its owner. It blocks enemy shots
 -- and has its own health. Each team's barriers live in their own folder so
 -- that a team's own shots can pass through them.
@@ -62296,7 +62905,7 @@ function Barriers.damage(part: Instance, amount: number, position: Vector3?): nu
 end
 
 return Barriers
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000025"><Properties><string name="Name">CombatService</string><ProtectedString name="Source"><![CDATA[-- Damage, healing, targeting and kills. Everything goes through here so the
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000026"><Properties><string name="Name">CombatService</string><ProtectedString name="Source"><![CDATA[-- Damage, healing, targeting and kills. Everything goes through here so the
 -- server stays the single source of truth.
 
 local Players = game:GetService("Players")
@@ -62795,7 +63404,7 @@ function CombatService.environmentDamage(target: Model, amount: number)
 end
 
 return CombatService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000026"><Properties><string name="Name">HeroService</string><ProtectedString name="Source"><![CDATA[-- Teams, hero picking, spawning and respawning.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000027"><Properties><string name="Name">HeroService</string><ProtectedString name="Source"><![CDATA[-- Teams, hero picking, spawning and respawning.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -63205,7 +63814,7 @@ function HeroService.start()
 end
 
 return HeroService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000027"><Properties><string name="Name">MapBuilder</string><ProtectedString name="Source"><![CDATA[-- Builds the map "الدرعية" from MapLayout, sets up sunset lighting, and returns
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000028"><Properties><string name="Name">MapBuilder</string><ProtectedString name="Source"><![CDATA[-- Builds the map "الدرعية" from MapLayout, sets up sunset lighting, and returns
 -- the info MatchService needs (point, spawn rooms, doors, health packs).
 
 local Lighting = game:GetService("Lighting")
@@ -63726,7 +64335,7 @@ function MapBuilder.build()
 end
 
 return MapBuilder
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000028"><Properties><string name="Name">MapLayout</string><ProtectedString name="Source"><![CDATA[-- Layout of the map "الدرعية" (Diriyah): a Najdi mud-brick village at sunset.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000029"><Properties><string name="Name">MapLayout</string><ProtectedString name="Source"><![CDATA[-- Layout of the map "الدرعية" (Diriyah): a Najdi mud-brick village at sunset.
 --
 -- The map runs along the X axis. Gold spawns on the west (x < 0) and Teal on
 -- the east (x > 0). `half` describes the Gold side only; MapBuilder mirrors it
@@ -63919,7 +64528,7 @@ MapLayout.AllyDummies = {
 }
 
 return MapLayout
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000029"><Properties><string name="Name">MatchService</string><ProtectedString name="Source"><![CDATA[-- Round flow for the "الديرة" control-point mode:
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000030"><Properties><string name="Name">MatchService</string><ProtectedString name="Source"><![CDATA[-- Round flow for the "الديرة" control-point mode:
 --   Setup (pick heroes, doors closed) -> Playing (point unlocks, capture to 100%) -> Ended ("KAFU!") -> Setup ...
 -- Also runs spawn-room protection, health packs and training dummies.
 
@@ -64373,7 +64982,341 @@ function MatchService.start(mapInfo)
 end
 
 return MatchService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000030"><Properties><string name="Name">PlayerState</string><ProtectedString name="Source"><![CDATA[-- Per-player server state. Shared by all server services.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000031"><Properties><string name="Name">MeleeSweep</string><ProtectedString name="Source"><![CDATA[-- Weapon-true melee hits. The server rebuilds where the weapon is during a
+-- swing from the same animation data the clients play (SwingStyles), starting
+-- from the attacker's root part, and checks the blade (TrailA -> TrailB on the
+-- weapon handle, or the left fist) against enemy bodies every frame of the
+-- swing's active window.
+--
+-- Joint math (same as WeaponAnimator):
+--   Part1 = Part0 * C0 * offset * Transform * C1^-1          (Motor6D)
+--   Part1 = Part0 * A0 * offset * Transform * A1^-1          (AnimationConstraint)
+--   Handle = Hand * Grip.C0 * Grip.C1^-1 * G
+-- Melee swings force the HOLD transforms on the client, so the server can use
+-- them here too.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local SwingStyles = require(Shared.SwingStyles)
+
+local Barriers = require(script.Parent.Barriers)
+local CombatService = require(script.Parent.CombatService)
+
+local MeleeSweep = {}
+
+local ID = CFrame.identity
+local HOLD = SwingStyles.HOLD
+
+-- Which offset field moves which joint
+local JOINT_FIELD = {
+	RightShoulder = "R",
+	LeftShoulder = "L",
+	Waist = "W",
+	Neck = "N",
+}
+
+---------------------------------------------------------------------------
+-- Forward kinematics
+---------------------------------------------------------------------------
+
+-- The joint that attaches `part` to its parent part, or nil.
+local function jointOf(part: BasePart)
+	for _, child in part:GetChildren() do
+		if child:IsA("Motor6D") and child.Part1 == part and child.Part0 then
+			return child, child.Part0
+		elseif child:IsA("AnimationConstraint") then
+			local a0, a1 = child.Attachment0, child.Attachment1
+			if a0 and a1 and a1.Parent == part and a0.Parent and a0.Parent:IsA("BasePart") then
+				return child, a0.Parent
+			end
+		end
+	end
+	return nil
+end
+
+local function jointFrames(joint)
+	if joint:IsA("Motor6D") then
+		return joint.C0, joint.C1
+	end
+	return joint.Attachment0.CFrame, joint.Attachment1.CFrame
+end
+
+-- World CFrame of `part` with the swing offsets applied, solved up to the root.
+local function solve(part: BasePart, root: BasePart, offsets, useHold: boolean, cache)
+	if part == root then
+		return root.CFrame
+	end
+	local cached = cache[part]
+	if cached then
+		return cached
+	end
+	local joint, parent = jointOf(part)
+	if not joint then
+		return part.CFrame
+	end
+	local c0, c1 = jointFrames(joint)
+	local field = JOINT_FIELD[joint.Name]
+	local offset = if field then offsets[field] else ID
+	local transform = if useHold then (HOLD[joint.Name] or ID) else ID
+	local result = solve(parent, root, offsets, useHold, cache) * c0 * offset * transform * c1:Inverse()
+	cache[part] = result
+	return result
+end
+
+-- The striking segment (base -> tip) in world space, for a character, style and t.
+-- fromGrip: the segment starts at the hand (the whole weapon hits, e.g. a spear shaft).
+-- Returns nil if the character has no weapon / hand to strike with.
+function MeleeSweep.segment(character: Model, style, t: number, fromGrip: boolean?): (Vector3?, Vector3?)
+	local root = CombatService.getRoot(character)
+	if not root then
+		return nil
+	end
+	local offsets = SwingStyles.sample(style, t)
+	local cache = {}
+	if style.limb == "Left" then
+		local hand = character:FindFirstChild("LeftHand")
+		if not hand then
+			return nil
+		end
+		local cf = solve(hand, root, offsets, style.hold == true, cache)
+		-- From the wrist to just past the knuckles
+		local down = -cf.UpVector
+		local reach = hand.Size.Y * 0.5 + 0.35
+		return cf.Position - down * 0.3, cf.Position + down * reach
+	end
+	local hand = character:FindFirstChild("RightHand")
+	local tool = character:FindFirstChildOfClass("Tool")
+	local handle = tool and tool:FindFirstChild("Handle")
+	local grip = hand and hand:FindFirstChild("RightGrip")
+	if not hand or not handle or not grip then
+		return nil
+	end
+	local handCF = solve(hand, root, offsets, style.hold == true, cache)
+	local handleCF = handCF * grip.C0 * grip.C1:Inverse() * offsets.G
+	local a, b = handle:FindFirstChild("TrailA"), handle:FindFirstChild("TrailB")
+	if a and b then
+		return if fromGrip then handleCF.Position else handleCF * b.Position, handleCF * a.Position
+	end
+	-- No markers: the handle itself
+	return handleCF.Position, handleCF.Position + handleCF.UpVector * 2
+end
+
+---------------------------------------------------------------------------
+-- Overlap tests
+---------------------------------------------------------------------------
+
+local overlapParams = OverlapParams.new()
+overlapParams.FilterType = Enum.RaycastFilterType.Include
+
+-- Parts overlapping a capsule-ish box around the segment a -> b.
+local function partsAlong(a: Vector3, b: Vector3, radius: number, include)
+	local offset = b - a
+	local length = offset.Magnitude
+	local center = (a + b) / 2
+	local cf = if length > 0.01 then CFrame.lookAt(center, b) else CFrame.new(center)
+	overlapParams.FilterDescendantsInstances = include
+	return Workspace:GetPartBoundsInBox(cf, Vector3.new(radius * 2, radius * 2, length + radius * 2), overlapParams)
+end
+
+local function closestOnSegment(a: Vector3, b: Vector3, point: Vector3): (Vector3, number)
+	local ab = b - a
+	local lengthSq = ab:Dot(ab)
+	if lengthSq < 1e-6 then
+		return a, 0
+	end
+	local t = math.clamp((point - a):Dot(ab) / lengthSq, 0, 1)
+	return a + ab * t, t
+end
+
+---------------------------------------------------------------------------
+-- Running a sweep
+---------------------------------------------------------------------------
+
+local active = {}
+
+-- opts = {
+--   character, team, style (table), duration, started (server time the swing began),
+--   radius, hitStop (seconds the swing pauses on the first hit), fromGrip,
+--   onHit(target, contact: Vector3, alongBlade: 0..1),
+--   onBarrier(part, contact), onOpen() (when the active window opens),
+-- }
+function MeleeSweep.start(opts)
+	local sweep = {
+		opts = opts,
+		hit = {},
+		hitBarrier = false,
+		lastT = nil,
+		opened = false,
+		paused = 0,
+	}
+	table.insert(active, sweep)
+	return sweep
+end
+
+function MeleeSweep.cancelFor(character: Model)
+	for i = #active, 1, -1 do
+		if active[i].opts.character == character then
+			table.remove(active, i)
+		end
+	end
+end
+
+local function targets(sweep)
+	local opts = sweep.opts
+	local list = {}
+	for _, unit in CombatService.enemiesOf(opts.team) do
+		if not sweep.hit[unit] then
+			table.insert(list, unit)
+		end
+	end
+	if not sweep.hitBarrier then
+		for _, team in Config.Teams or {} do
+			local name = if type(team) == "table" then team.name else team
+			if name ~= opts.team then
+				local folder = Barriers.folderFor(name)
+				if folder then
+					table.insert(list, folder)
+				end
+			end
+		end
+	end
+	return list
+end
+
+-- Nothing solid between the attacker's chest and the contact point
+local function clearPath(sweep, contact: Vector3, target: Instance?): boolean
+	local opts = sweep.opts
+	local root = CombatService.getRoot(opts.character)
+	if not root then
+		return false
+	end
+	local from = root.Position + Vector3.new(0, 1.2, 0)
+	local offset = contact - from
+	if offset.Magnitude < 1 then
+		return true
+	end
+	local ignore = { opts.character }
+	for _, unit in CombatService.units() do
+		table.insert(ignore, unit)
+	end
+	local hit = CombatService.raycast(from, offset, opts.team, ignore)
+	if not hit then
+		return true
+	end
+	if target and hit.part:IsDescendantOf(target) then
+		return true
+	end
+	return (hit.position - contact).Magnitude < 0.6
+end
+
+local function test(sweep, a: Vector3, b: Vector3)
+	local opts = sweep.opts
+	local include = targets(sweep)
+	if #include == 0 then
+		return false
+	end
+	local anyHit = false
+	for _, part in partsAlong(a, b, opts.radius, include) do
+		if part.Name ~= "HumanoidRootPart" then
+			if Barriers.isBarrier(part) then
+				if not sweep.hitBarrier then
+					local contact = closestOnSegment(a, b, part.Position)
+					if clearPath(sweep, contact, part) then
+						sweep.hitBarrier = true
+						if opts.onBarrier then
+							opts.onBarrier(part, contact)
+						end
+					end
+				end
+			else
+				local model = CombatService.modelFromPart(part)
+				if model and not sweep.hit[model] and CombatService.isEnemy(opts.team, model) then
+					local contact, along = closestOnSegment(a, b, part.Position)
+					if clearPath(sweep, contact, model) then
+						sweep.hit[model] = true
+						anyHit = true
+						opts.onHit(model, contact, along)
+					end
+				end
+			end
+		end
+	end
+	return anyHit
+end
+
+local function step(sweep, now: number): boolean
+	local opts = sweep.opts
+	local character = opts.character
+	if not CombatService.isAlive(character) then
+		return false
+	end
+	local style = opts.style
+	local window = style.active or { 0, 1 }
+	local t = math.clamp((now - opts.started - sweep.paused) / opts.duration, 0, 1)
+	if t < window[1] then
+		return true
+	end
+	if not sweep.opened then
+		sweep.opened = true
+		if opts.onOpen then
+			opts.onOpen()
+		end
+	end
+	local from = math.max(sweep.lastT or window[1], window[1])
+	local to = math.min(t, window[2])
+	if to >= from then
+		-- Sub-steps so a fast blade never skips over a target
+		local a0, b0 = MeleeSweep.segment(character, style, from, opts.fromGrip)
+		if not a0 then
+			return false
+		end
+		local a1, b1 = MeleeSweep.segment(character, style, to, opts.fromGrip)
+		local travel = math.max((b1 - b0).Magnitude, (a1 - a0).Magnitude)
+		local count = math.clamp(math.ceil(travel / math.max(opts.radius, 0.5)), 1, 12)
+		for i = 0, count do
+			local s = from + (to - from) * i / count
+			local a, b
+			if i == 0 then
+				a, b = a0, b0
+			elseif i == count then
+				a, b = a1, b1
+			else
+				a, b = MeleeSweep.segment(character, style, s, opts.fromGrip)
+			end
+			if test(sweep, a, b) and opts.hitStop and sweep.paused == 0 then
+				-- The attacker's swing freezes for a moment on the first hit
+				sweep.paused = opts.hitStop
+			end
+		end
+	end
+	sweep.lastT = to
+	return t < window[2]
+end
+
+RunService.Heartbeat:Connect(function()
+	if #active == 0 then
+		return
+	end
+	local now = CombatService.now()
+	for i = #active, 1, -1 do
+		local sweep = active[i]
+		local ok, keep = pcall(step, sweep, now)
+		if not ok then
+			warn("[KAFU] melee sweep error:", keep)
+			keep = false
+		end
+		if not keep then
+			table.remove(active, i)
+		end
+	end
+end)
+
+return MeleeSweep
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000032"><Properties><string name="Name">PlayerState</string><ProtectedString name="Source"><![CDATA[-- Per-player server state. Shared by all server services.
 
 local PlayerState = {}
 
@@ -64435,7 +65378,7 @@ function PlayerState.resetStats(state)
 end
 
 return PlayerState
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000031"><Properties><string name="Name">Projectiles</string><ProtectedString name="Source"><![CDATA[-- Server-simulated projectiles (rockets, thrown spear/scythe, star bolts, waves).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000033"><Properties><string name="Name">Projectiles</string><ProtectedString name="Source"><![CDATA[-- Server-simulated projectiles (rockets, thrown spear/scythe, star bolts, waves).
 -- Each projectile is stepped with a spherecast every frame.
 
 local RunService = game:GetService("RunService")
@@ -64636,7 +65579,7 @@ function Projectiles.start()
 end
 
 return Projectiles
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000032"><Properties><string name="Name">StatusService</string><ProtectedString name="Source"><![CDATA[-- Status effects: stun, slow, knockback/pull, reveal, mark, damage reduction,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000034"><Properties><string name="Name">StatusService</string><ProtectedString name="Source"><![CDATA[-- Status effects: stun, slow, knockback/pull, reveal, mark, damage reduction,
 -- overshield, invulnerability, heal over time, and movement speed.
 --
 -- Timed statuses are stored as attributes on the character model using server
@@ -64836,6 +65779,43 @@ function StatusService.knockbackFrom(model: Model, fromPos: Vector3, power: numb
 	StatusService.impulse(model, direction * power + Vector3.new(0, up or 15, 0))
 end
 
+-- A small push away from a melee hit (no jump, no stun): a short horizontal
+-- slide so the victim visibly reacts. Players get it through their client.
+function StatusService.shove(model: Model, fromPos: Vector3, speed: number)
+	local root = CombatService.getRoot(model)
+	if not root or speed <= 0 or immuneToCC(model) then
+		return
+	end
+	local flat = Vector3.new(root.Position.X - fromPos.X, 0, root.Position.Z - fromPos.Z)
+	local direction = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
+	local player = Players:GetPlayerFromCharacter(model)
+	if player then
+		ImpulseRemote:FireClient(player, direction * speed, "shove")
+		return
+	end
+	if root.Anchored then
+		return
+	end
+	local attachment = root:FindFirstChild("RootAttachment") or Instance.new("Attachment")
+	if not attachment.Parent then
+		attachment.Name = "RootAttachment"
+		attachment.Parent = root
+	end
+	local force = Instance.new("LinearVelocity")
+	force.Name = "KafuShove"
+	force.Attachment0 = attachment
+	force.RelativeTo = Enum.ActuatorRelativeTo.World
+	force.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+	force.PrimaryTangentAxis = Vector3.xAxis
+	force.SecondaryTangentAxis = Vector3.zAxis
+	force.PlaneVelocity = Vector2.new(direction.X, direction.Z) * speed
+	force.MaxForce = 2e5
+	force.Parent = root
+	task.delay(0.12, function()
+		force:Destroy()
+	end)
+end
+
 function StatusService.pullTo(model: Model, toPos: Vector3, power: number)
 	local root = CombatService.getRoot(model)
 	if not root then
@@ -64882,7 +65862,7 @@ function StatusService.start()
 end
 
 return StatusService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000033"><Properties><string name="Name">TestService</string><ProtectedString name="Source"><![CDATA[-- Test mode helpers (press U for a full ultimate). Only active when
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000035"><Properties><string name="Name">TestService</string><ProtectedString name="Source"><![CDATA[-- Test mode helpers (press U for a full ultimate). Only active when
 -- Config.TestMode is on, and by default only inside Roblox Studio.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -64924,7 +65904,7 @@ function TestService.start()
 end
 
 return TestService
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX000053"><Properties><string name="Name">StarterPlayer</string><bool name="EnableMouseLockOption">false</bool><float name="CameraMinZoomDistance">6</float><float name="CameraMaxZoomDistance">14</float></Properties><Item class="StarterPlayerScripts" referent="RBX000050"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX000049"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- KAFU client entry point.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX000056"><Properties><string name="Name">StarterPlayer</string><bool name="EnableMouseLockOption">false</bool><float name="CameraMinZoomDistance">6</float><float name="CameraMaxZoomDistance">14</float></Properties><Item class="StarterPlayerScripts" referent="RBX000053"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX000052"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- KAFU client entry point.
 
 local AbilityInfoUI = require(script.AbilityInfoUI)
 local BarrierView = require(script.BarrierView)
@@ -64934,10 +65914,12 @@ local HeroSelectUI = require(script.HeroSelectUI)
 local HUD = require(script.HUD)
 local InputController = require(script.InputController)
 local KillFeed = require(script.KillFeed)
+local MeleeFeel = require(script.MeleeFeel)
 local ScopeUI = require(script.ScopeUI)
 
 ClientState.start()
 Effects.start()
+MeleeFeel.start()
 HUD.start()
 KillFeed.start()
 HeroSelectUI.start()
@@ -64956,7 +65938,7 @@ InputController.start({
 		end
 	end,
 })
-]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX000036"><Properties><string name="Name">AbilityInfoUI</string><ProtectedString name="Source"><![CDATA[-- Press K: shows what every ability of your current hero does.
+]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX000038"><Properties><string name="Name">AbilityInfoUI</string><ProtectedString name="Source"><![CDATA[-- Press K: shows what every ability of your current hero does.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -65207,7 +66189,7 @@ function AbilityInfoUI.start()
 end
 
 return AbilityInfoUI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000037"><Properties><string name="Name">BarrierView</string><ProtectedString name="Source"><![CDATA[-- Makes your own team's shields see-through on your screen so they never block
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000039"><Properties><string name="Name">BarrierView</string><ProtectedString name="Source"><![CDATA[-- Makes your own team's shields see-through on your screen so they never block
 -- your view. Enemy shields stay solid so you can see what blocks your shots.
 -- Also fades the shield pieces your own hero carries (Tuwaiq's round shield,
 -- Sarim's sword-shield) on your screen only.
@@ -65283,7 +66265,7 @@ function BarrierView.start()
 end
 
 return BarrierView
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000038"><Properties><string name="Name">CameraShake</string><ProtectedString name="Source"><![CDATA[-- Small camera shake for explosions, ultimates and heavy hits.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000040"><Properties><string name="Name">CameraShake</string><ProtectedString name="Source"><![CDATA[-- Small camera shake for explosions, ultimates and heavy hits.
 
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -65318,7 +66300,7 @@ function CameraShake.start()
 end
 
 return CameraShake
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000039"><Properties><string name="Name">ClientState</string><ProtectedString name="Source"><![CDATA[-- Client-side view of the local player's hero and ability cooldowns.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000041"><Properties><string name="Name">ClientState</string><ProtectedString name="Source"><![CDATA[-- Client-side view of the local player's hero and ability cooldowns.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -65419,7 +66401,7 @@ function ClientState.start()
 end
 
 return ClientState
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000040"><Properties><string name="Name">Effects</string><ProtectedString name="Source"><![CDATA[-- Client-side visual effects for abilities, plus enemy reveal outlines and
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000042"><Properties><string name="Name">Effects</string><ProtectedString name="Source"><![CDATA[-- Client-side visual effects for abilities, plus enemy reveal outlines and
 -- healing "+" popups. The server sends effect names + data through the
 -- "Effect" remote; everything here is purely visual (and audio).
 
@@ -65556,7 +66538,14 @@ local ARC_TILT = {
 	SlashLeft = -18,
 	Overhead = 90,
 	Sweep = 6,
+	KatanaRight = 12,
+	KatanaLeft = -12,
+	ScytheReap = 4,
+	GreatCleave = 55,
+	HammerSlam = 90,
 }
+-- Arcs that run left-to-right (the others run right-to-left)
+local REVERSE_ARC = { SlashLeft = true, KatanaLeft = true }
 
 -- A glowing crescent: a white-hot core inside a wider band of the hero's color,
 -- revealed in the direction of the swing.
@@ -65564,7 +66553,7 @@ local function crescent(data, scale: number)
 	local arcDeg = math.min(data.arc or 90, 170)
 	local arc = math.rad(arcDeg)
 	local tilt = math.rad(ARC_TILT[data.style or ""] or 15)
-	local reverse = data.style == "SlashLeft"
+	local reverse = REVERSE_ARC[data.style or ""] == true
 	local base = CFrame.lookAt(data.origin, data.origin + data.direction) * CFrame.Angles(0, 0, tilt)
 	local radius = (data.range or 8) * 0.7 * scale
 	local segments = 14
@@ -65647,7 +66636,17 @@ local SWING_SOUNDS = {
 	Thrust = "Thrust",
 	Stab = "Thrust",
 	Bash = "Heavy",
+	SpearThrust = "Thrust",
+	KatanaThrust = "Thrust",
+	GreatCleave = "Heavy",
+	HammerSlam = "Heavy",
+	StoneJabRight = "Whoosh",
+	StoneJabLeft = "Whoosh",
 }
+-- Swings drawn as a straight line instead of an arc
+local THRUST_STYLES = { Thrust = true, Stab = true, SpearThrust = true, KatanaThrust = true }
+-- Punches: no arc at all
+local FIST_STYLES = { PunchRight = true, PunchLeft = true, StoneJabRight = true, StoneJabLeft = true }
 
 local handlers = {}
 
@@ -65658,24 +66657,33 @@ local function safe(label: string, fn, ...)
 	end
 end
 
-handlers.Swing = function(data)
+-- Plays a whole swing: animation, sound and the glowing arc at the moment the
+-- blade strikes. Used for the server's Swing effect and for the local player's
+-- own melee swings (which start right away, before the server answers).
+function Effects.playSwing(data)
 	local scale = if data.crit then 1.35 elseif data.heavy then 1.2 else 1
+	local style = WeaponAnimator.Styles[data.style or ""]
 	-- Visuals first, each step on its own so one problem never hides the rest
 	if data.visual == "Flame" then
 		safe("flame", flame, data)
 	elseif data.origin and data.direction then
-		local delay = if data.style == "Overhead" then 0.2 else 0.05
+		local delay = if style and style.active then style.active[1] * style.duration
+			elseif data.style == "Overhead" then 0.2
+			else 0.05
 		task.delay(delay, function()
-			if data.style == "Thrust" or data.style == "Stab" then
+			if THRUST_STYLES[data.style] then
 				safe("thrust", thrustLine, data, scale)
-			else
+			elseif not FIST_STYLES[data.style] then
 				safe("crescent", crescent, data, scale)
 			end
 		end)
 	end
 	safe("animation", WeaponAnimator.play, data.model, data.style, data.color)
 	if data.visual ~= "Flame" then
-		safe("sound", Sounds.play, SWING_SOUNDS[data.style] or "Slash", data.origin)
+		local delay = if style and style.active then style.active[1] * style.duration * 0.8 else 0
+		task.delay(delay, function()
+			safe("sound", Sounds.play, SWING_SOUNDS[data.style] or "Slash", data.origin)
+		end)
 	end
 	for _, position in data.hits or {} do
 		safe("hit", function()
@@ -65685,6 +66693,48 @@ handlers.Swing = function(data)
 	end
 	if data.hits and #data.hits > 0 then
 		CameraShake.shake(if data.style == "Overhead" or data.crit then 0.7 else 0.3, data.origin, 30)
+	end
+end
+
+handlers.Swing = function(data)
+	-- The local player's own melee swing already played when they clicked
+	if data.predicted and data.model == player.Character then
+		return
+	end
+	Effects.playSwing(data)
+end
+
+-- Called with the data of every server-confirmed melee hit by the local player
+Effects.onOwnMeleeHit = nil
+
+-- A melee blade connected: sparks where it touched, the victim flinches and flashes.
+handlers.MeleeHit = function(data)
+	local position = data.position
+	local strength = if data.heavy or data.crit then 1.6 else 1
+	safe("sparks", function()
+		Particles.burst(position, "Sparks", data.color, if data.heavy then 1.3 else 0.9)
+		flash(position, data.color, 10, 0.15)
+		Sounds.play(if data.heavy then "Rock" else "Impact", position)
+	end)
+	safe("flinch", WeaponAnimator.flinch, data.target, data.from or position, strength)
+	safe("flash", function()
+		if data.target and data.target.Parent then
+			local h = Instance.new("Highlight")
+			h.FillColor = WHITE
+			h.OutlineColor = WHITE
+			h.FillTransparency = 0.35
+			h.OutlineTransparency = 0.6
+			h.DepthMode = Enum.HighlightDepthMode.Occluded
+			h.Parent = data.target
+			TweenService:Create(h, TweenInfo.new(0.14), { FillTransparency = 1, OutlineTransparency = 1 }):Play()
+			Debris:AddItem(h, 0.16)
+		end
+	end)
+	if data.target == player.Character then
+		CameraShake.shake(0.35 * strength)
+	end
+	if data.attacker == player.Character and Effects.onOwnMeleeHit then
+		safe("own hit", Effects.onOwnMeleeHit, data)
 	end
 end
 
@@ -66749,7 +67799,7 @@ function Effects.start()
 end
 
 return Effects
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000041"><Properties><string name="Name">HUD</string><ProtectedString name="Source"><![CDATA[-- In-game HUD: crosshair, health, abilities, ult, ammo, control point status,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000043"><Properties><string name="Name">HUD</string><ProtectedString name="Source"><![CDATA[-- In-game HUD: crosshair, health, abilities, ult, ammo, control point status,
 -- timers, hit markers, damage numbers and announcements.
 
 local Players = game:GetService("Players")
@@ -67510,7 +68560,7 @@ function HUD.teamDisplay(name)
 end
 
 return HUD
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000042"><Properties><string name="Name">HeroSelectUI</string><ProtectedString name="Source"><![CDATA[-- Hero select screen, grouped by role (Tank / Damage / Support).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000044"><Properties><string name="Name">HeroSelectUI</string><ProtectedString name="Source"><![CDATA[-- Hero select screen, grouped by role (Tank / Damage / Support).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -67813,7 +68863,7 @@ function HeroSelectUI.start()
 end
 
 return HeroSelectUI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000043"><Properties><string name="Name">InputController</string><ProtectedString name="Source"><![CDATA[-- Keyboard/mouse input, the over-the-shoulder camera, and client-side movement
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000045"><Properties><string name="Name">InputController</string><ProtectedString name="Source"><![CDATA[-- Keyboard/mouse input, the over-the-shoulder camera, and client-side movement
 -- for dashes, leaps, hovering and gliding.
 --
 --   LMB  Primary      RMB  Secondary
@@ -67830,11 +68880,13 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 local Sounds = require(Shared.Sounds)
 
 local CameraShake = require(script.Parent.CameraShake)
 local ClientState = require(script.Parent.ClientState)
+local MeleeFeel = require(script.Parent.MeleeFeel)
 local Particles = require(script.Parent.Particles)
 local ScopeUI = require(script.Parent.ScopeUI)
 
@@ -67865,6 +68917,7 @@ local slideUntil = 0
 local fovKick = 0 -- extra field of view that fades out (dashes)
 
 local held = {} -- [slot] = true
+local buffered = nil -- { slot, def, at }: a melee click that came a little before the swing was ready
 local lastUpdate = {}
 local scoped = false
 local menuOpen = function()
@@ -67901,9 +68954,9 @@ local function aim()
 	return ray.Origin, ray.Direction
 end
 
-local function send(slot: string, phase: string)
+local function send(slot: string, phase: string, extra)
 	local origin, direction = aim()
-	UseAbility:FireServer(slot, phase, origin, direction)
+	UseAbility:FireServer(slot, phase, origin, direction, extra)
 end
 
 local function flatCameraLook(): Vector3
@@ -68039,15 +69092,6 @@ movement.Glide = function(def, _, root)
 	fovKick = math.max(fovKick, 6)
 end
 
--- Melee swings push you forward a little (only when an enemy is not already on top of you)
-local function lunge(def, root: BasePart)
-	if not def.lunge or def.lunge <= 0 then
-		return
-	end
-	local duration = 0.14
-	pushVelocity(root, flatCameraLook() * (def.lunge / duration), duration)
-end
-
 ---------------------------------------------------------------------------
 -- Ability input
 ---------------------------------------------------------------------------
@@ -68108,7 +69152,15 @@ local function tryUse(slot: string, def): boolean
 			return false
 		end
 	end
-	send(slot, "begin")
+	if buffered and buffered.slot == slot then
+		buffered = nil
+	end
+	if MeleeFeel.isWeaponSwing(def) then
+		-- The swing starts on screen now; the server follows the same blade
+		send(slot, "begin", MeleeFeel.swing(def, ClientState.hero()))
+	else
+		send(slot, "begin")
+	end
 	if slot ~= "Ultimate" then
 		ClientState.predictUse(slot, def)
 	end
@@ -68120,11 +69172,6 @@ local function tryUse(slot: string, def): boolean
 		local _, humanoid, root = getCharacter()
 		if humanoid then
 			move(def, humanoid, root)
-		end
-	elseif def.type == "Melee" and def.lunge then
-		local _, _, root = getCharacter()
-		if root then
-			lunge(def, root)
 		end
 	end
 	return true
@@ -68153,7 +69200,10 @@ local function press(slot: string)
 		end
 	elseif def.input == "repeat" then
 		held[slot] = def
-		tryUse(slot, def)
+		if not tryUse(slot, def) and MeleeFeel.isWeaponSwing(def) then
+			-- Clicked a little early: swing as soon as it is ready
+			buffered = { slot = slot, def = def, at = os.clock() }
+		end
 	else
 		tryUse(slot, def)
 	end
@@ -68234,9 +69284,14 @@ function InputController.start(options)
 		end
 	end)
 
-	Remotes.get("Impulse").OnClientEvent:Connect(function(velocity)
+	Remotes.get("Impulse").OnClientEvent:Connect(function(velocity, kind)
 		local _, humanoid, root = getCharacter()
 		if not root or typeof(velocity) ~= "Vector3" then
+			return
+		end
+		if kind == "shove" then
+			-- A melee hit: a short slide, no jump
+			pushVelocity(root, Vector3.new(velocity.X, 0, velocity.Z), 0.12)
 			return
 		end
 		humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
@@ -68247,6 +69302,7 @@ function InputController.start(options)
 
 	local function onCharacter(character)
 		table.clear(held)
+		buffered = nil
 		setScoped(false)
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		local root = character:WaitForChild("HumanoidRootPart", 10)
@@ -68320,6 +69376,14 @@ function InputController.start(options)
 			return
 		end
 		local t = os.clock()
+		if buffered then
+			local def = ClientState.ability(buffered.slot)
+			if t - buffered.at > Config.MeleeBuffer or def ~= buffered.def then
+				buffered = nil
+			elseif not held[buffered.slot] and tryUse(buffered.slot, def) then
+				buffered = nil
+			end
+		end
 		for slot, heldDef in held do
 			local def = ClientState.ability(slot)
 			if def and def.input == "repeat" then
@@ -68337,7 +69401,7 @@ function InputController.isScoped(): boolean
 end
 
 return InputController
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000044"><Properties><string name="Name">KillFeed</string><ProtectedString name="Source"><![CDATA[-- Kill feed (top right) and the end-of-round screen: "KAFU!" for the winners,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000046"><Properties><string name="Name">KillFeed</string><ProtectedString name="Source"><![CDATA[-- Kill feed (top right) and the end-of-round screen: "KAFU!" for the winners,
 -- plus the "الكفو" title for the best player of the round.
 
 local Players = game:GetService("Players")
@@ -68545,7 +69609,7 @@ function KillFeed.start()
 end
 
 return KillFeed
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000045"><Properties><string name="Name">LegendaryEffects</string><ProtectedString name="Source"><![CDATA[-- Effects for Dirgham, Sakhr, Ghaith and Reem (dome, rock wall, storm, revive...).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000047"><Properties><string name="Name">LegendaryEffects</string><ProtectedString name="Source"><![CDATA[-- Effects for Dirgham, Sakhr, Ghaith and Reem (dome, rock wall, storm, revive...).
 -- Effects.luau calls LegendaryEffects.register() and passes its helper functions in.
 
 local Debris = game:GetService("Debris")
@@ -69024,7 +70088,188 @@ function LegendaryEffects.register(handlers, areaStyles, buffKinds, h)
 end
 
 return LegendaryEffects
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000046"><Properties><string name="Name">Particles</string><ProtectedString name="Source"><![CDATA[-- Particle helpers: one-shot bursts at a position, and emitters attached to a part.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000048"><Properties><string name="Name">MeleeFeel</string><ProtectedString name="Source"><![CDATA[-- The local player's melee swings: they start on the click (no waiting for
+-- the server), keep the combo step, and give the hit its weight: when the
+-- blade touches an enemy the swing freezes for a moment (hit-stop) and the
+-- camera gives a small kick. The server still decides the damage (MeleeSweep);
+-- this only predicts the moment of impact so it feels instant.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local SwingStyles = require(Shared.SwingStyles)
+
+local CameraShake = require(script.Parent.CameraShake)
+local ClientState = require(script.Parent.ClientState)
+local Effects = require(script.Parent.Effects)
+local WeaponAnimator = require(script.Parent.WeaponAnimator)
+
+local MeleeFeel = {}
+
+local player = Players.LocalPlayer
+
+local combo = { step = 0, last = -math.huge }
+local current = nil -- { style, name, heavy, hit = bool }
+
+local overlapParams = OverlapParams.new()
+overlapParams.FilterType = Enum.RaycastFilterType.Include
+
+-- Melee abilities that follow the weapon (Siraj's flame does not)
+function MeleeFeel.isWeaponSwing(def): boolean
+	return def ~= nil and def.type == "Melee" and def.visual ~= "Flame"
+end
+
+-- The combo step the next swing will use (same rule as the server)
+function MeleeFeel.nextStep(def): number
+	if not def.combo then
+		return 1
+	end
+	local now = ClientState.now()
+	if now - combo.last > def.combo.window then
+		combo.step = 0
+	end
+	return combo.step % def.combo.count + 1
+end
+
+local function enemyModels()
+	local myTeam = player.Team and player.Team.Name
+	local list = {}
+	for _, other in Players:GetPlayers() do
+		local character = other.Character
+		if other ~= player and character and other.Team and other.Team.Name ~= myTeam then
+			table.insert(list, character)
+		end
+	end
+	local dummies = Workspace:FindFirstChild("KafuDummies")
+	if dummies then
+		for _, dummy in dummies:GetChildren() do
+			local team = dummy:GetAttribute("KafuTeam")
+			if team and team ~= myTeam then
+				table.insert(list, dummy)
+			end
+		end
+	end
+	return list
+end
+
+-- The striking segment of the local character right now (as animated)
+local function segment(character: Model, style, fromGrip: boolean)
+	if style.limb == "Left" then
+		local hand = character:FindFirstChild("LeftHand")
+		if not hand then
+			return nil
+		end
+		local down = -hand.CFrame.UpVector
+		return hand.Position - down * 0.3, hand.Position + down * (hand.Size.Y * 0.5 + 0.35)
+	end
+	local tool = character:FindFirstChildOfClass("Tool")
+	local handle = tool and tool:FindFirstChild("Handle")
+	local a = handle and handle:FindFirstChild("TrailA")
+	local b = handle and handle:FindFirstChild("TrailB")
+	if not a or not b then
+		return nil
+	end
+	return if fromGrip then handle.Position else b.WorldPosition, a.WorldPosition
+end
+
+local function impact(character: Model, heavy: boolean)
+	WeaponAnimator.hitStop(character, Config.MeleeHitStop)
+	CameraShake.shake(if heavy then 0.45 else 0.25)
+end
+
+-- Starts the local player's swing. Returns the extra data sent to the server.
+function MeleeFeel.swing(def, hero)
+	local character = player.Character
+	local head = character and (character:FindFirstChild("Head") or character:FindFirstChild("HumanoidRootPart"))
+	if not head then
+		return nil
+	end
+	local step = MeleeFeel.nextStep(def)
+	combo.step = step
+	combo.last = ClientState.now()
+	local name = SwingStyles.forAbility(def, step)
+	local style = SwingStyles.get(name)
+	local heavy = def.combo ~= nil and step == def.combo.count and def.combo.finisher > def.damage
+	Effects.playSwing({
+		model = character,
+		style = name,
+		origin = head.Position,
+		direction = Workspace.CurrentCamera.CFrame.LookVector,
+		range = def.range,
+		arc = def.arc,
+		color = hero and hero.color or Color3.new(1, 1, 1),
+		heavy = heavy,
+	})
+	current = {
+		style = style,
+		name = name,
+		heavy = heavy,
+		hit = false,
+		radius = def.hitRadius or Config.MeleeHitRadius,
+		fromGrip = def.hitFromGrip == true,
+	}
+	return { t = ClientState.now(), step = step }
+end
+
+function MeleeFeel.start()
+	-- Predict the impact from the weapon as it is drawn on screen
+	RunService.PostSimulation:Connect(function()
+		local swing = current
+		if not swing then
+			return
+		end
+		local character = player.Character
+		local elapsed, name = WeaponAnimator.swingTime(character)
+		if not elapsed or name ~= swing.name then
+			current = nil
+			return
+		end
+		local style = swing.style
+		local t = elapsed / style.duration
+		if swing.hit or not style.active or t < style.active[1] then
+			return
+		end
+		if t > style.active[2] then
+			current = nil
+			return
+		end
+		local a, b = segment(character, style, swing.fromGrip)
+		if not a then
+			return
+		end
+		local length = (b - a).Magnitude
+		local cf = if length > 0.01 then CFrame.lookAt((a + b) / 2, b) else CFrame.new(a)
+		overlapParams.FilterDescendantsInstances = enemyModels()
+		for _, part in Workspace:GetPartBoundsInBox(cf, Vector3.new(swing.radius * 2, swing.radius * 2, length + swing.radius * 2), overlapParams) do
+			if part.Name ~= "HumanoidRootPart" then
+				swing.hit = true
+				impact(character, swing.heavy)
+				break
+			end
+		end
+	end)
+
+	-- The server confirmed a hit the prediction missed (lag): freeze now if still swinging
+	Effects.onOwnMeleeHit = function(data)
+		local swing = current
+		if swing and not swing.hit then
+			swing.hit = true
+			impact(player.Character, data.heavy or data.crit)
+		end
+	end
+
+	player.CharacterAdded:Connect(function()
+		current = nil
+		combo.step = 0
+	end)
+end
+
+return MeleeFeel
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000049"><Properties><string name="Name">Particles</string><ProtectedString name="Source"><![CDATA[-- Particle helpers: one-shot bursts at a position, and emitters attached to a part.
 
 local Debris = game:GetService("Debris")
 local Workspace = game:GetService("Workspace")
@@ -69179,7 +70424,7 @@ function Particles.attach(part: BasePart, presetName: string, color: Color3?, du
 end
 
 return Particles
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000047"><Properties><string name="Name">ScopeUI</string><ProtectedString name="Source"><![CDATA[-- Theeb's scope: dark ring around the view, fine crosshair, and a charge bar.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000050"><Properties><string name="Name">ScopeUI</string><ProtectedString name="Source"><![CDATA[-- Theeb's scope: dark ring around the view, fine crosshair, and a charge bar.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -69337,253 +70582,39 @@ end
 
 
 return ScopeUI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000048"><Properties><string name="Name">WeaponAnimator</string><ProtectedString name="Source"><![CDATA[-- Procedural animations for weapons and abilities.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000051"><Properties><string name="Name">WeaponAnimator</string><ProtectedString name="Source"><![CDATA[-- Procedural animations for weapons and abilities.
 --
 -- A Motor6D places Part1 at Part0 * C0 * Transform. Roblox's own animations
 -- write Transform; we offset C0 (and the weapon grip's C1) for a moment and
 -- then put it back. Newer avatars use AnimationConstraints instead of Motor6Ds;
--- for those we offset the joint's Attachment0, which plays the part of C0. Every client animates every character locally, so this
--- costs nothing on the network.
+-- for those we offset the joint's Attachment0, which plays the part of C0.
+-- Every client animates every character locally, so this costs nothing on
+-- the network.
 --
--- Joints:  R = right shoulder, L = left shoulder, W = waist, N = neck,
---          G = weapon in the hand (rotation of the grip)
+-- The animation data lives in Shared/SwingStyles (the server uses it too, to
+-- know where a melee weapon is during a swing).
+--
 -- Layers:  "holds" are poses kept while a key is held (shield up, scope);
---          one "one-shot" animation plays on top (a swing, a throw...).
+--          one "one-shot" animation plays on top (a swing, a throw...);
+--          a "react" layer adds a short flinch when the character is hit.
 -- The original C0/C1 of each joint is stored as an attribute on the joint,
 -- so it can never get lost or drift.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+local SwingStyles = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SwingStyles"))
 
 local WeaponAnimator = {}
 
-local rad = math.rad
 local ID = CFrame.identity
-local A = CFrame.Angles
-local function T(x, y, z)
-	return CFrame.new(x, y, z)
-end
-
-local FIELDS = { "R", "L", "W", "N", "G" }
+local FIELDS = SwingStyles.FIELDS
+local STYLES = SwingStyles.Styles
+local POSES = SwingStyles.Poses
+local HOLD = SwingStyles.HOLD
+local CHAIN = SwingStyles.CHAIN
 local BLEND = 0.12
-
--- One-shot animations. Each key: t (0..1) and offsets for any of R/L/W/N/G.
-local STYLES = {
-	SlashRight = {
-		duration = 0.3,
-		keys = {
-			{ t = 0, R = A(rad(15), rad(-80), 0), W = A(0, rad(-25), 0) },
-			{ t = 0.45, R = A(rad(-10), rad(90), 0), W = A(0, rad(30), 0) },
-			{ t = 1 },
-		},
-	},
-	SlashLeft = {
-		duration = 0.3,
-		keys = {
-			{ t = 0, R = A(rad(15), rad(90), 0), W = A(0, rad(30), 0) },
-			{ t = 0.45, R = A(rad(-10), rad(-80), 0), W = A(0, rad(-25), 0) },
-			{ t = 1 },
-		},
-	},
-	Overhead = {
-		duration = 0.5,
-		keys = {
-			{ t = 0, R = A(rad(110), 0, 0), L = A(rad(60), 0, 0), W = A(rad(10), 0, 0) },
-			{ t = 0.25, R = A(rad(125), 0, 0), L = A(rad(70), 0, 0), W = A(rad(12), 0, 0) },
-			{ t = 0.55, R = A(rad(-55), 0, 0), L = A(rad(20), 0, 0), W = A(rad(-18), 0, 0) },
-			{ t = 1 },
-		},
-	},
-	Thrust = {
-		duration = 0.32,
-		keys = {
-			{ t = 0, R = T(0, 0, 0.9), W = A(0, rad(10), 0) },
-			{ t = 0.35, R = T(0, 0, -1.8), W = A(rad(-8), rad(-14), 0) },
-			{ t = 1 },
-		},
-	},
-	Stab = {
-		duration = 0.34,
-		keys = {
-			{ t = 0, R = T(0, 0, 0.9), G = A(rad(-90), 0, 0) },
-			{ t = 0.35, R = T(0, 0, -1.9), W = A(rad(-10), rad(-14), 0), G = A(rad(-90), 0, 0) },
-			{ t = 0.8, G = A(rad(-90), 0, 0) },
-			{ t = 1 },
-		},
-	},
-	Sweep = {
-		duration = 0.42,
-		keys = {
-			{ t = 0, R = A(rad(25), rad(-105), 0), W = A(0, rad(-40), 0) },
-			{ t = 0.5, R = A(rad(-5), rad(110), 0), W = A(0, rad(45), 0) },
-			{ t = 1 },
-		},
-	},
-	Bash = {
-		duration = 0.45,
-		keys = {
-			{ t = 0, R = T(0, 0, -0.8), L = A(rad(90), rad(-30), 0), W = A(rad(-12), 0, 0) },
-			{ t = 0.7, R = T(0, 0, -0.8), L = A(rad(90), rad(-30), 0), W = A(rad(-12), 0, 0) },
-			{ t = 1 },
-		},
-	},
-	Throw = {
-		duration = 0.45,
-		keys = {
-			{ t = 0, R = A(rad(130), 0, 0), L = A(rad(60), 0, 0), W = A(rad(8), rad(-25), 0) },
-			{ t = 0.35, R = A(rad(-40), 0, 0), L = A(rad(-20), 0, 0), W = A(rad(-14), rad(25), 0) },
-			{ t = 1 },
-		},
-	},
-	Block = {
-		duration = 0.8,
-		keys = {
-			{ t = 0, R = A(rad(35), rad(70), 0), W = A(rad(5), 0, 0), G = A(0, 0, rad(90)) },
-			{ t = 0.8, R = A(rad(35), rad(70), 0), W = A(rad(5), 0, 0), G = A(0, 0, rad(90)) },
-			{ t = 1 },
-		},
-	},
-	Point = {
-		duration = 0.6,
-		keys = {
-			{ t = 0, L = A(rad(40), 0, 0) },
-			{ t = 0.25, L = A(rad(100), rad(-10), 0) },
-			{ t = 0.75, L = A(rad(100), rad(-10), 0) },
-			{ t = 1 },
-		},
-	},
-	Raise = {
-		duration = 0.65,
-		keys = {
-			{ t = 0, L = A(rad(60), 0, 0), R = A(rad(20), 0, 0) },
-			{ t = 0.3, L = A(rad(170), 0, rad(-10)), R = A(rad(75), 0, 0), W = A(rad(10), 0, 0) },
-			{ t = 0.75, L = A(rad(170), 0, rad(-10)), R = A(rad(75), 0, 0), W = A(rad(10), 0, 0) },
-			{ t = 1 },
-		},
-	},
-	Slam = {
-		duration = 0.55,
-		keys = {
-			{ t = 0, R = A(rad(115), 0, 0), L = A(rad(170), 0, 0), W = A(rad(12), 0, 0) },
-			{ t = 0.4, R = A(rad(-60), 0, 0), L = A(rad(40), 0, 0), W = A(rad(-28), 0, 0) },
-			{ t = 0.7, R = A(rad(-60), 0, 0), L = A(rad(40), 0, 0), W = A(rad(-28), 0, 0) },
-			{ t = 1 },
-		},
-	},
-	Recoil = {
-		duration = 0.1,
-		keys = {
-			{ t = 0, R = T(0, 0, 0.35) * A(rad(10), 0, 0) },
-			{ t = 1 },
-		},
-	},
-	BigRecoil = {
-		duration = 0.35,
-		keys = {
-			{ t = 0, R = T(0, 0, 0.7) * A(rad(32), 0, 0), W = A(rad(10), 0, 0), N = A(rad(8), 0, 0) },
-			{ t = 1 },
-		},
-	},
-	Place = {
-		duration = 0.6,
-		keys = {
-			{ t = 0 },
-			{ t = 0.35, W = A(rad(-35), 0, 0), L = A(rad(55), 0, 0) },
-			{ t = 0.7, W = A(rad(-35), 0, 0), L = A(rad(55), 0, 0) },
-			{ t = 1 },
-		},
-	},
-	Cast = {
-		duration = 0.4,
-		keys = {
-			{ t = 0, L = A(rad(40), 0, 0), R = A(rad(10), 0, 0) },
-			{ t = 0.3, L = T(0, 0, -0.6) * A(rad(95), rad(-20), 0), R = A(rad(25), 0, 0), W = A(rad(-6), 0, 0) },
-			{ t = 1 },
-		},
-	},
-	Lean = {
-		duration = 0.35,
-		keys = {
-			{ t = 0, W = A(rad(-28), 0, 0), L = A(rad(-35), 0, 0), R = A(rad(-20), 0, 0) },
-			{ t = 0.7, W = A(rad(-28), 0, 0), L = A(rad(-35), 0, 0), R = A(rad(-20), 0, 0) },
-			{ t = 1 },
-		},
-	},
-	Slide = {
-		duration = 0.45,
-		keys = {
-			{ t = 0, W = A(rad(22), 0, 0), L = A(rad(30), 0, rad(-30)) },
-			{ t = 0.75, W = A(rad(22), 0, 0), L = A(rad(30), 0, rad(-30)) },
-			{ t = 1 },
-		},
-	},
-	PunchRight = {
-		duration = 0.26,
-		keys = {
-			{ t = 0, R = T(0, 0, 0.8) * A(rad(10), rad(-15), 0), W = A(0, rad(18), 0) },
-			{ t = 0.35, R = T(0, 0, -1.6) * A(rad(-5), rad(10), 0), W = A(rad(-6), rad(-22), 0) },
-			{ t = 1 },
-		},
-	},
-	PunchLeft = {
-		duration = 0.26,
-		keys = {
-			{ t = 0, L = A(rad(80), 0, 0) * T(0, 0, 0.8), W = A(0, rad(-18), 0) },
-			{ t = 0.35, L = A(rad(95), rad(-15), 0) * T(0, -1.4, 0), W = A(rad(-6), rad(22), 0) },
-			{ t = 1 },
-		},
-	},
-	Roar = {
-		duration = 0.9,
-		keys = {
-			{ t = 0, W = A(rad(10), 0, 0) },
-			{ t = 0.2, W = A(rad(-18), 0, 0), N = A(rad(18), 0, 0), L = A(rad(70), 0, rad(-60)), R = A(rad(30), 0, rad(50)) },
-			{ t = 0.8, W = A(rad(-18), 0, 0), N = A(rad(18), 0, 0), L = A(rad(70), 0, rad(-60)), R = A(rad(30), 0, rad(50)) },
-			{ t = 1 },
-		},
-	},
-	Release = {
-		duration = 0.35,
-		keys = {
-			{ t = 0, L = A(rad(90), rad(-35), 0) * T(0, 0.8, 0), R = A(rad(10), 0, 0) },
-			{ t = 0.25, L = A(rad(90), rad(-40), rad(20)) * T(0, 1.2, 0), R = A(rad(14), 0, 0) },
-			{ t = 1 },
-		},
-	},
-	StaffRaise = {
-		duration = 0.7,
-		keys = {
-			{ t = 0, R = A(rad(20), 0, 0) },
-			{ t = 0.3, R = A(rad(150), 0, 0), L = A(rad(150), 0, rad(-15)), W = A(rad(12), 0, 0), N = A(rad(15), 0, 0) },
-			{ t = 0.75, R = A(rad(150), 0, 0), L = A(rad(150), 0, rad(-15)), W = A(rad(12), 0, 0), N = A(rad(15), 0, 0) },
-			{ t = 1 },
-		},
-	},
-	Rage = {
-		duration = 1,
-		keys = {
-			{ t = 0, R = A(rad(60), rad(60), 0), L = A(rad(60), rad(-60), 0), W = A(rad(-10), 0, 0) },
-			{ t = 0.25, R = A(rad(40), rad(80), 0), L = A(rad(40), rad(-80), 0), W = A(rad(15), 0, 0), N = A(rad(25), 0, 0) },
-			{ t = 0.5, R = A(rad(130), 0, rad(30)), L = A(rad(150), 0, rad(-30)), W = A(rad(20), 0, 0), N = A(rad(30), 0, 0) },
-			{ t = 0.85, R = A(rad(130), 0, rad(30)), L = A(rad(150), 0, rad(-30)), W = A(rad(20), 0, 0), N = A(rad(30), 0, 0) },
-			{ t = 1 },
-		},
-	},
-	-- Spinning upper body (Hassad's ultimate); duration comes from the caller
-	Spin = {
-		duration = 3,
-		custom = function(elapsed)
-			return { W = A(0, elapsed * 18, 0), R = A(0, rad(-45), 0) }
-		end,
-	},
-}
-
--- Poses held while a key is held
-local POSES = {
-	Brace = { L = A(rad(90), rad(-35), 0), R = A(0, rad(20), 0), W = A(rad(-6), 0, 0) },
-	Aim = { R = A(rad(8), 0, 0), L = A(rad(90), rad(-40), 0), N = A(rad(-4), 0, 0) },
-	Channel = { R = A(rad(25), 0, 0), L = A(rad(70), rad(-25), 0) },
-	DrawBow = { L = A(rad(90), rad(-40), 0) * T(0, 1.2, 0), R = A(rad(12), 0, 0), N = A(0, rad(-10), 0) },
-}
+local HOLD_BLEND_IN = 0.06 -- seconds to blend into the melee hold pose
 
 -- Styles that should not light up the weapon trail
 local NO_TRAIL = {
@@ -69627,6 +70658,18 @@ local function findJoints(model: Model)
 	}
 end
 
+-- R15 joints by name (for the hold pose), cached per controller
+local JOINT_PARENTS = {
+	RightShoulder = "RightUpperArm",
+	RightElbow = "RightLowerArm",
+	RightWrist = "RightHand",
+	LeftShoulder = "LeftUpperArm",
+	LeftElbow = "LeftLowerArm",
+	LeftWrist = "LeftHand",
+	Waist = "UpperTorso",
+	Neck = "Head",
+}
+
 -- The joint's resting C0 (or the grip's C1, or a joint attachment's CFrame), saved once as an
 -- attribute together with the character's scale, so it stays right after ScaleTo (Dirgham's rage).
 local function baseOf(joint: Instance, property: string, scale: number): CFrame
@@ -69648,7 +70691,7 @@ end
 local function getController(model: Model)
 	local controller = controllers[model]
 	if not controller then
-		controller = { holds = {}, oneshot = nil }
+		controller = { holds = {}, oneshot = nil, react = nil, offsets = nil }
 		controllers[model] = controller
 	end
 	return controller
@@ -69658,24 +70701,48 @@ end
 -- Sampling
 ---------------------------------------------------------------------------
 
-local function easeOut(x: number): number
-	return 1 - (1 - x) * (1 - x)
+-- Seconds into the one-shot, not counting hit-stop pauses
+local function oneshotElapsed(oneshot, now: number): number
+	if oneshot.frozenUntil and now < oneshot.frozenUntil then
+		return oneshot.frozenAt
+	end
+	return now - oneshot.started - oneshot.paused
 end
 
-local function sample(keys, t: number, field: string): CFrame
-	local previous = keys[1]
-	for i = 2, #keys do
-		local key = keys[i]
-		if t <= key.t then
-			local a = previous[field] or ID
-			local b = key[field] or ID
-			local span = key.t - previous.t
-			local alpha = if span > 0 then easeOut((t - previous.t) / span) else 1
-			return a:Lerp(b, alpha)
-		end
-		previous = key
+-- Weight of the melee hold pose (blends in at the start and out at the end)
+local function holdWeight(oneshot, now: number): number
+	if not oneshot or not oneshot.style.hold then
+		return 0
 	end
-	return keys[#keys][field] or ID
+	local elapsed = oneshotElapsed(oneshot, now)
+	local blendIn = math.clamp(elapsed / HOLD_BLEND_IN, 0, 1)
+	local t = elapsed / oneshot.duration
+	local blendOut = math.clamp((1 - t) / 0.2, 0, 1)
+	return math.min(blendIn, blendOut)
+end
+
+local function reactOffsets(react, now: number)
+	local elapsed = now - react.started
+	if elapsed >= react.duration then
+		return nil
+	end
+	-- Snap in fast, hold a moment, ease back
+	local k
+	if elapsed < 0.045 then
+		k = elapsed / 0.045
+	elseif elapsed < 0.09 then
+		k = 1
+	else
+		local x = (elapsed - 0.09) / (react.duration - 0.09)
+		k = 1 - x * x * (3 - 2 * x)
+	end
+	local angle = react.angle * k
+	return {
+		W = CFrame.fromAxisAngle(react.axis, angle),
+		N = CFrame.fromAxisAngle(react.axis, angle * 0.6),
+		R = CFrame.fromAxisAngle(react.axis, angle * -0.5),
+		L = CFrame.fromAxisAngle(react.axis, angle * -0.5),
+	}
 end
 
 local function update(model: Model, controller): boolean
@@ -69705,7 +70772,7 @@ local function update(model: Model, controller): boolean
 	-- One-shot animation
 	local oneshot = controller.oneshot
 	if oneshot then
-		local elapsed = now - oneshot.started
+		local elapsed = oneshotElapsed(oneshot, now)
 		local t = math.clamp(elapsed / oneshot.duration, 0, 1)
 		if oneshot.style.custom then
 			for field, offset in oneshot.style.custom(elapsed) do
@@ -69713,7 +70780,7 @@ local function update(model: Model, controller): boolean
 			end
 		else
 			for _, field in FIELDS do
-				offsets[field] = offsets[field] * sample(oneshot.style.keys, t, field)
+				offsets[field] = offsets[field] * SwingStyles.sampleField(oneshot.style.keys, t, field, oneshot.from)
 			end
 		end
 		if t >= 1 then
@@ -69721,6 +70788,20 @@ local function update(model: Model, controller): boolean
 		end
 	end
 
+	-- Hit reaction on top of everything
+	local react = controller.react
+	if react then
+		local extra = reactOffsets(react, now)
+		if extra then
+			for field, offset in extra do
+				offsets[field] = offset * offsets[field]
+			end
+		else
+			controller.react = nil
+		end
+	end
+
+	controller.offsets = offsets
 	local scale = model:GetScale()
 	for _, field in FIELDS do
 		local joint = joints[field]
@@ -69741,7 +70822,7 @@ local function update(model: Model, controller): boolean
 		end
 	end
 
-	return controller.oneshot ~= nil or next(controller.holds) ~= nil
+	return controller.oneshot ~= nil or next(controller.holds) ~= nil or controller.react ~= nil
 end
 
 RunService.RenderStepped:Connect(function()
@@ -69755,7 +70836,48 @@ RunService.RenderStepped:Connect(function()
 				controllers[model] = nil
 			elseif not active then
 				-- Everything finished: joints are back at rest
+				controller.offsets = nil
 				controllers[model] = nil
+			end
+		end
+	end
+end)
+
+-- Melee swings replace the default animation of the arms they use with the
+-- fixed HOLD pose, after the Animator has written this frame's transforms.
+RunService.PreSimulation:Connect(function()
+	local now = os.clock()
+	for model, controller in controllers do
+		local oneshot = controller.oneshot
+		local weight = holdWeight(oneshot, now)
+		if weight > 0 and model.Parent then
+			local jointsByName = oneshot.holdJoints
+			if not jointsByName then
+				jointsByName = {}
+				for field in oneshot.style.fields do
+					for _, name in CHAIN[field] or {} do
+						local parent = model:FindFirstChild(JOINT_PARENTS[name])
+						local joint = parent and parent:FindFirstChild(name)
+						if joint and (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) then
+							jointsByName[name] = joint
+						end
+					end
+				end
+				-- The weapon arm always holds the weapon the same way
+				for _, name in CHAIN.R do
+					local parent = model:FindFirstChild(JOINT_PARENTS[name])
+					local joint = parent and parent:FindFirstChild(name)
+					if joint and (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) then
+						jointsByName[name] = joint
+					end
+				end
+				oneshot.holdJoints = jointsByName
+			end
+			for name, joint in jointsByName do
+				if joint.Parent then
+					local goal = HOLD[name] or ID
+					joint.Transform = if weight >= 1 then goal else joint.Transform:Lerp(goal, weight)
+				end
 			end
 		end
 	end
@@ -69767,7 +70889,7 @@ end)
 
 local trailTokens = setmetatable({}, { __mode = "k" })
 
-function WeaponAnimator.trail(model: Model?, color: Color3?, duration: number)
+function WeaponAnimator.trail(model: Model?, color: Color3?, duration: number, delay: number?)
 	local tool = model and model:FindFirstChildOfClass("Tool")
 	local handle = tool and tool:FindFirstChild("Handle")
 	local a = handle and handle:FindFirstChild("TrailA")
@@ -69794,10 +70916,19 @@ function WeaponAnimator.trail(model: Model?, color: Color3?, duration: number)
 		trail.Parent = handle
 	end
 	trail.Color = ColorSequence.new(Color3.new(1, 1, 1), color or Color3.new(1, 1, 1))
-	trail.Enabled = true
 	local token = {}
 	trailTokens[trail] = token
-	task.delay(duration, function()
+	local function on()
+		if trailTokens[trail] == token and trail.Parent then
+			trail.Enabled = true
+		end
+	end
+	if delay and delay > 0 then
+		task.delay(delay, on)
+	else
+		on()
+	end
+	task.delay((delay or 0) + duration, function()
 		if trailTokens[trail] == token and trail.Parent then
 			trail.Enabled = false
 		end
@@ -69809,6 +70940,7 @@ end
 ---------------------------------------------------------------------------
 
 -- Plays a one-shot style (a swing, throw, recoil...). duration overrides the style's length.
+-- A new swing starts from the pose the previous one left (smooth combos).
 function WeaponAnimator.play(model: Model?, styleName: string?, color: Color3?, duration: number?)
 	if not model or not model.Parent then
 		return
@@ -69818,14 +70950,77 @@ function WeaponAnimator.play(model: Model?, styleName: string?, color: Color3?, 
 		return
 	end
 	local controller = getController(model)
+	local from = nil
+	if controller.oneshot and controller.offsets and style.keys then
+		from = controller.offsets
+	end
 	controller.oneshot = {
 		style = style,
+		name = styleName,
 		started = os.clock(),
+		paused = 0,
 		duration = duration or style.duration,
+		from = from,
 	}
 	if style.keys and not NO_TRAIL[styleName] then
-		WeaponAnimator.trail(model, color, (duration or style.duration) * 0.75)
+		local length = duration or style.duration
+		if style.active then
+			-- Light the trail only around the strike
+			local from_, to = style.active[1], style.active[2]
+			WeaponAnimator.trail(model, color, (to - from_) * length + 0.08, math.max(0, from_ * length - 0.04))
+		else
+			WeaponAnimator.trail(model, color, length * 0.75)
+		end
 	end
+end
+
+-- Freezes the current swing for a moment (hit-stop on impact).
+function WeaponAnimator.hitStop(model: Model?, duration: number)
+	local controller = model and controllers[model]
+	local oneshot = controller and controller.oneshot
+	if not oneshot or oneshot.frozenUntil then
+		return
+	end
+	local now = os.clock()
+	oneshot.frozenAt = oneshotElapsed(oneshot, now)
+	oneshot.frozenUntil = now + duration
+	oneshot.paused += duration
+end
+
+-- Seconds since the current swing started (pauses excluded), or nil.
+function WeaponAnimator.swingTime(model: Model?): (number?, string?)
+	local controller = model and controllers[model]
+	local oneshot = controller and controller.oneshot
+	if not oneshot then
+		return nil
+	end
+	return oneshotElapsed(oneshot, os.clock()), oneshot.name
+end
+
+-- A short flinch away from a hit. fromPos = where the hit came from.
+function WeaponAnimator.flinch(model: Model?, fromPos: Vector3, strength: number?)
+	local root = model and model:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	local away = root.Position - fromPos
+	away = Vector3.new(away.X, 0, away.Z)
+	if away.Magnitude < 0.01 then
+		away = -root.CFrame.LookVector
+	end
+	-- Lean the chest away from the hit: rotate "up" toward the push direction
+	local localAway = root.CFrame:VectorToObjectSpace(away.Unit)
+	local axis = Vector3.yAxis:Cross(localAway)
+	if axis.Magnitude < 0.01 then
+		return
+	end
+	local controller = getController(model)
+	controller.react = {
+		started = os.clock(),
+		duration = 0.32,
+		axis = axis.Unit,
+		angle = math.rad(16 * (strength or 1)),
+	}
 end
 
 -- Starts or stops a held pose (shield up, scope, channel).
@@ -69860,11 +71055,10 @@ end
 WeaponAnimator.Styles = STYLES
 WeaponAnimator.Poses = POSES
 
-
 return WeaponAnimator
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterCharacterScripts" referent="RBX000052"><Properties><string name="Name">StarterCharacterScripts</string></Properties><Item class="Script" referent="RBX000051"><Properties><string name="Name">Health</string><ProtectedString name="Source"><![CDATA[-- Replaces Roblox's default "Health" script so characters do NOT regenerate
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterCharacterScripts" referent="RBX000055"><Properties><string name="Name">StarterCharacterScripts</string></Properties><Item class="Script" referent="RBX000054"><Properties><string name="Name">Health</string><ProtectedString name="Source"><![CDATA[-- Replaces Roblox's default "Health" script so characters do NOT regenerate
 -- health on their own. In KAFU, healing comes only from supports and health packs.
-]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX000054"><Properties><string name="Name">Players</string><bool name="CharacterAutoLoads">false</bool></Properties></Item><SharedStrings><SharedString md5="AS5KhFqmWI7s1LXi6TLkRQ==">Q1NHUEhTCAAAAAIAKLUv/WC0JpWUAMqdxCZCECCNawzJcYT8fQj0++ESzl98MePmuXDekt8w
+]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX000057"><Properties><string name="Name">Players</string><bool name="CharacterAutoLoads">false</bool></Properties></Item><SharedStrings><SharedString md5="AS5KhFqmWI7s1LXi6TLkRQ==">Q1NHUEhTCAAAAAIAKLUv/WC0JpWUAMqdxCZCECCNawzJcYT8fQj0++ESzl98MePmuXDekt8w
 PufhD/aTo09JLVDH81nsjAwaU8NSlDjB/lz6yXovD0CBQaGxRU8GZAJZAlECP4GADW6Z99iX
 x2g+IEQe1ir1tESqhkLFeImQSMkgYHQQjGP0MQ8Wi9AqlfGLGduBCmX81/zZaTF6us1Ewvcs
 Uvm4m0MsjSMqYBoOTwSI5MkerD84P3EC4NnZ6e2SxLQBrN8qRUhIFj8eK9Rge1xfx4Qox1aL

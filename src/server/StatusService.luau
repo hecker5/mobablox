@@ -198,6 +198,43 @@ function StatusService.knockbackFrom(model: Model, fromPos: Vector3, power: numb
 	StatusService.impulse(model, direction * power + Vector3.new(0, up or 15, 0))
 end
 
+-- A small push away from a melee hit (no jump, no stun): a short horizontal
+-- slide so the victim visibly reacts. Players get it through their client.
+function StatusService.shove(model: Model, fromPos: Vector3, speed: number)
+	local root = CombatService.getRoot(model)
+	if not root or speed <= 0 or immuneToCC(model) then
+		return
+	end
+	local flat = Vector3.new(root.Position.X - fromPos.X, 0, root.Position.Z - fromPos.Z)
+	local direction = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
+	local player = Players:GetPlayerFromCharacter(model)
+	if player then
+		ImpulseRemote:FireClient(player, direction * speed, "shove")
+		return
+	end
+	if root.Anchored then
+		return
+	end
+	local attachment = root:FindFirstChild("RootAttachment") or Instance.new("Attachment")
+	if not attachment.Parent then
+		attachment.Name = "RootAttachment"
+		attachment.Parent = root
+	end
+	local force = Instance.new("LinearVelocity")
+	force.Name = "KafuShove"
+	force.Attachment0 = attachment
+	force.RelativeTo = Enum.ActuatorRelativeTo.World
+	force.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+	force.PrimaryTangentAxis = Vector3.xAxis
+	force.SecondaryTangentAxis = Vector3.zAxis
+	force.PlaneVelocity = Vector2.new(direction.X, direction.Z) * speed
+	force.MaxForce = 2e5
+	force.Parent = root
+	task.delay(0.12, function()
+		force:Destroy()
+	end)
+end
+
 function StatusService.pullTo(model: Model, toPos: Vector3, power: number)
 	local root = CombatService.getRoot(model)
 	if not root then

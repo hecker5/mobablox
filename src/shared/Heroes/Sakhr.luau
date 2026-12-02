@@ -17,7 +17,7 @@ return {
 			name = "Rock Fists",
 			arabic = "لكمات الصخر",
 			description = "لكمات يمين ويسار: 60 ضرر ودفع خفيف.",
-			swing = "Punches",
+			swings = { "StoneJabRight", "StoneJabLeft" },
 			type = "Melee",
 			input = "repeat",
 			cooldown = 0.6,
@@ -26,7 +26,7 @@ return {
 			arc = 70,
 			knockback = 20,
 			combo = { count = 2, finisher = 60, window = 1.2 },
-			lunge = 3,
+			hitRadius = 1.2, -- studs around the blade that count as a hit
 		},
 		Secondary = {
 			name = "Rock Wall",

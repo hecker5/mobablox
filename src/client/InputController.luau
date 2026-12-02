@@ -15,11 +15,13 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 local Sounds = require(Shared.Sounds)
 
 local CameraShake = require(script.Parent.CameraShake)
 local ClientState = require(script.Parent.ClientState)
+local MeleeFeel = require(script.Parent.MeleeFeel)
 local Particles = require(script.Parent.Particles)
 local ScopeUI = require(script.Parent.ScopeUI)
 
@@ -50,6 +52,7 @@ local slideUntil = 0
 local fovKick = 0 -- extra field of view that fades out (dashes)
 
 local held = {} -- [slot] = true
+local buffered = nil -- { slot, def, at }: a melee click that came a little before the swing was ready
 local lastUpdate = {}
 local scoped = false
 local menuOpen = function()
@@ -86,9 +89,9 @@ local function aim()
 	return ray.Origin, ray.Direction
 end
 
-local function send(slot: string, phase: string)
+local function send(slot: string, phase: string, extra)
 	local origin, direction = aim()
-	UseAbility:FireServer(slot, phase, origin, direction)
+	UseAbility:FireServer(slot, phase, origin, direction, extra)
 end
 
 local function flatCameraLook(): Vector3
@@ -224,15 +227,6 @@ movement.Glide = function(def, _, root)
 	fovKick = math.max(fovKick, 6)
 end
 
--- Melee swings push you forward a little (only when an enemy is not already on top of you)
-local function lunge(def, root: BasePart)
-	if not def.lunge or def.lunge <= 0 then
-		return
-	end
-	local duration = 0.14
-	pushVelocity(root, flatCameraLook() * (def.lunge / duration), duration)
-end
-
 ---------------------------------------------------------------------------
 -- Ability input
 ---------------------------------------------------------------------------
@@ -293,7 +287,15 @@ local function tryUse(slot: string, def): boolean
 			return false
 		end
 	end
-	send(slot, "begin")
+	if buffered and buffered.slot == slot then
+		buffered = nil
+	end
+	if MeleeFeel.isWeaponSwing(def) then
+		-- The swing starts on screen now; the server follows the same blade
+		send(slot, "begin", MeleeFeel.swing(def, ClientState.hero()))
+	else
+		send(slot, "begin")
+	end
 	if slot ~= "Ultimate" then
 		ClientState.predictUse(slot, def)
 	end
@@ -305,11 +307,6 @@ local function tryUse(slot: string, def): boolean
 		local _, humanoid, root = getCharacter()
 		if humanoid then
 			move(def, humanoid, root)
-		end
-	elseif def.type == "Melee" and def.lunge then
-		local _, _, root = getCharacter()
-		if root then
-			lunge(def, root)
 		end
 	end
 	return true
@@ -338,7 +335,10 @@ local function press(slot: string)
 		end
 	elseif def.input == "repeat" then
 		held[slot] = def
-		tryUse(slot, def)
+		if not tryUse(slot, def) and MeleeFeel.isWeaponSwing(def) then
+			-- Clicked a little early: swing as soon as it is ready
+			buffered = { slot = slot, def = def, at = os.clock() }
+		end
 	else
 		tryUse(slot, def)
 	end
@@ -419,9 +419,14 @@ function InputController.start(options)
 		end
 	end)
 
-	Remotes.get("Impulse").OnClientEvent:Connect(function(velocity)
+	Remotes.get("Impulse").OnClientEvent:Connect(function(velocity, kind)
 		local _, humanoid, root = getCharacter()
 		if not root or typeof(velocity) ~= "Vector3" then
+			return
+		end
+		if kind == "shove" then
+			-- A melee hit: a short slide, no jump
+			pushVelocity(root, Vector3.new(velocity.X, 0, velocity.Z), 0.12)
 			return
 		end
 		humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
@@ -432,6 +437,7 @@ function InputController.start(options)
 
 	local function onCharacter(character)
 		table.clear(held)
+		buffered = nil
 		setScoped(false)
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		local root = character:WaitForChild("HumanoidRootPart", 10)
@@ -505,6 +511,14 @@ function InputController.start(options)
 			return
 		end
 		local t = os.clock()
+		if buffered then
+			local def = ClientState.ability(buffered.slot)
+			if t - buffered.at > Config.MeleeBuffer or def ~= buffered.def then
+				buffered = nil
+			elseif not held[buffered.slot] and tryUse(buffered.slot, def) then
+				buffered = nil
+			end
+		end
 		for slot, heldDef in held do
 			local def = ClientState.ability(slot)
 			if def and def.input == "repeat" then

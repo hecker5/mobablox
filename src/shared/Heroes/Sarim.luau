@@ -18,14 +18,14 @@ return {
 			name = "Great Slash",
 			arabic = "الضربة الثقيلة",
 			description = "ضربة سيف ثقيلة من فوق، 85 ضرر بقوس واسع.",
-			swing = "Overhead",
+			swing = "GreatCleave",
 			type = "Melee",
 			input = "repeat",
 			cooldown = 1,
 			damage = 85,
 			range = 10,
 			arc = 110,
-			lunge = 5,
+			hitRadius = 1.3, -- studs around the blade that count as a hit
 		},
 		Secondary = {
 			name = "Sword / Shield",

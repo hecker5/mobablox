@@ -17,7 +17,7 @@ return {
 			name = "Hammer Slam",
 			arabic = "ضربة المطرقة",
 			description = "ضربة مطرقة من فوق: 90 ضرر، والأعداء يندفعون لورا.",
-			swing = "Overhead",
+			swing = "HammerSlam",
 			type = "Melee",
 			input = "repeat",
 			cooldown = 1.1,
@@ -25,7 +25,7 @@ return {
 			range = 10,
 			arc = 100,
 			knockback = 40,
-			lunge = 4,
+			hitRadius = 1.5, -- studs around the blade that count as a hit
 		},
 		Secondary = {
 			name = "Den Dome",

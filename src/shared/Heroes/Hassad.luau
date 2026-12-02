@@ -17,7 +17,7 @@ return {
 			name = "Scythe Swing",
 			arabic = "ضربة المنجل",
 			description = "ضربة واسعة 75 وترجع لك 30% صحة. كريتكال إذا: العدو في طرف المنجل (+40%)، أو من ورا ظهره (+50%)، أو بعد ما سحبته بالمنجل (+50%).",
-			swing = "Sweep",
+			swing = "ScytheReap",
 			type = "Melee",
 			input = "repeat",
 			cooldown = 0.75,
@@ -28,7 +28,8 @@ return {
 			backstab = 0.5,
 			edgeBonus = { from = 0.65, mult = 1.4 },
 			followUp = { mult = 1.5 },
-			lunge = 7,
+			hitRadius = 1.1, -- studs around the blade that count as a hit
+			hitFromGrip = true, -- the shaft hits up close, the blade tip at the edge
 		},
 		Secondary = {
 			name = "Reaping Hook",

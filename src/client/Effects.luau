@@ -135,7 +135,14 @@ local ARC_TILT = {
 	SlashLeft = -18,
 	Overhead = 90,
 	Sweep = 6,
+	KatanaRight = 12,
+	KatanaLeft = -12,
+	ScytheReap = 4,
+	GreatCleave = 55,
+	HammerSlam = 90,
 }
+-- Arcs that run left-to-right (the others run right-to-left)
+local REVERSE_ARC = { SlashLeft = true, KatanaLeft = true }
 
 -- A glowing crescent: a white-hot core inside a wider band of the hero's color,
 -- revealed in the direction of the swing.
@@ -143,7 +150,7 @@ local function crescent(data, scale: number)
 	local arcDeg = math.min(data.arc or 90, 170)
 	local arc = math.rad(arcDeg)
 	local tilt = math.rad(ARC_TILT[data.style or ""] or 15)
-	local reverse = data.style == "SlashLeft"
+	local reverse = REVERSE_ARC[data.style or ""] == true
 	local base = CFrame.lookAt(data.origin, data.origin + data.direction) * CFrame.Angles(0, 0, tilt)
 	local radius = (data.range or 8) * 0.7 * scale
 	local segments = 14
@@ -226,7 +233,17 @@ local SWING_SOUNDS = {
 	Thrust = "Thrust",
 	Stab = "Thrust",
 	Bash = "Heavy",
+	SpearThrust = "Thrust",
+	KatanaThrust = "Thrust",
+	GreatCleave = "Heavy",
+	HammerSlam = "Heavy",
+	StoneJabRight = "Whoosh",
+	StoneJabLeft = "Whoosh",
 }
+-- Swings drawn as a straight line instead of an arc
+local THRUST_STYLES = { Thrust = true, Stab = true, SpearThrust = true, KatanaThrust = true }
+-- Punches: no arc at all
+local FIST_STYLES = { PunchRight = true, PunchLeft = true, StoneJabRight = true, StoneJabLeft = true }
 
 local handlers = {}
 
@@ -237,24 +254,33 @@ local function safe(label: string, fn, ...)
 	end
 end
 
-handlers.Swing = function(data)
+-- Plays a whole swing: animation, sound and the glowing arc at the moment the
+-- blade strikes. Used for the server's Swing effect and for the local player's
+-- own melee swings (which start right away, before the server answers).
+function Effects.playSwing(data)
 	local scale = if data.crit then 1.35 elseif data.heavy then 1.2 else 1
+	local style = WeaponAnimator.Styles[data.style or ""]
 	-- Visuals first, each step on its own so one problem never hides the rest
 	if data.visual == "Flame" then
 		safe("flame", flame, data)
 	elseif data.origin and data.direction then
-		local delay = if data.style == "Overhead" then 0.2 else 0.05
+		local delay = if style and style.active then style.active[1] * style.duration
+			elseif data.style == "Overhead" then 0.2
+			else 0.05
 		task.delay(delay, function()
-			if data.style == "Thrust" or data.style == "Stab" then
+			if THRUST_STYLES[data.style] then
 				safe("thrust", thrustLine, data, scale)
-			else
+			elseif not FIST_STYLES[data.style] then
 				safe("crescent", crescent, data, scale)
 			end
 		end)
 	end
 	safe("animation", WeaponAnimator.play, data.model, data.style, data.color)
 	if data.visual ~= "Flame" then
-		safe("sound", Sounds.play, SWING_SOUNDS[data.style] or "Slash", data.origin)
+		local delay = if style and style.active then style.active[1] * style.duration * 0.8 else 0
+		task.delay(delay, function()
+			safe("sound", Sounds.play, SWING_SOUNDS[data.style] or "Slash", data.origin)
+		end)
 	end
 	for _, position in data.hits or {} do
 		safe("hit", function()
@@ -264,6 +290,48 @@ handlers.Swing = function(data)
 	end
 	if data.hits and #data.hits > 0 then
 		CameraShake.shake(if data.style == "Overhead" or data.crit then 0.7 else 0.3, data.origin, 30)
+	end
+end
+
+handlers.Swing = function(data)
+	-- The local player's own melee swing already played when they clicked
+	if data.predicted and data.model == player.Character then
+		return
+	end
+	Effects.playSwing(data)
+end
+
+-- Called with the data of every server-confirmed melee hit by the local player
+Effects.onOwnMeleeHit = nil
+
+-- A melee blade connected: sparks where it touched, the victim flinches and flashes.
+handlers.MeleeHit = function(data)
+	local position = data.position
+	local strength = if data.heavy or data.crit then 1.6 else 1
+	safe("sparks", function()
+		Particles.burst(position, "Sparks", data.color, if data.heavy then 1.3 else 0.9)
+		flash(position, data.color, 10, 0.15)
+		Sounds.play(if data.heavy then "Rock" else "Impact", position)
+	end)
+	safe("flinch", WeaponAnimator.flinch, data.target, data.from or position, strength)
+	safe("flash", function()
+		if data.target and data.target.Parent then
+			local h = Instance.new("Highlight")
+			h.FillColor = WHITE
+			h.OutlineColor = WHITE
+			h.FillTransparency = 0.35
+			h.OutlineTransparency = 0.6
+			h.DepthMode = Enum.HighlightDepthMode.Occluded
+			h.Parent = data.target
+			TweenService:Create(h, TweenInfo.new(0.14), { FillTransparency = 1, OutlineTransparency = 1 }):Play()
+			Debris:AddItem(h, 0.16)
+		end
+	end)
+	if data.target == player.Character then
+		CameraShake.shake(0.35 * strength)
+	end
+	if data.attacker == player.Character and Effects.onOwnMeleeHit then
+		safe("own hit", Effects.onOwnMeleeHit, data)
 	end
 end
 

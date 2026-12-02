@@ -17,7 +17,7 @@ return {
 			name = "Katana Combo",
 			arabic = "سلسلة الكتانا",
 			description = "3 ضربات: يمين، يسار، وطعنة (50، 50، 85). من ورا ظهر العدو الضربة كريتكال +50%. لازم تلف وراهم!",
-			swing = "Combo",
+			swings = { "KatanaRight", "KatanaLeft", "KatanaThrust" },
 			type = "Melee",
 			input = "repeat",
 			cooldown = 0.4,
@@ -26,7 +26,7 @@ return {
 			arc = 80,
 			combo = { count = 3, finisher = 85, window = 1.2 },
 			backstab = 0.5,
-			lunge = 6,
+			hitRadius = 1.0, -- studs around the blade that count as a hit
 		},
 		Secondary = {
 			name = "Parry",

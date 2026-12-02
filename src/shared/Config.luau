@@ -70,6 +70,14 @@ local Config = {
 	-- Anti-cheat tolerances
 	AimOriginTolerance = 25, -- max distance between client camera and head
 	FireTolerance = 0.08, -- allowed early fire (network jitter)
+
+	-- Melee feel (hero files can set their own hitRadius / shove)
+	MeleeHitRadius = 1.1, -- studs around the blade that count as a hit (blade size + latency)
+	MeleeMaxRewind = 0.25, -- the server starts a swing up to this many seconds "in the past" to match the client
+	MeleeHitStop = 0.06, -- the attacker's swing freezes this long on impact
+	MeleeShove = 9, -- small push on the victim of every melee hit (studs/s)
+	MeleeBuffer = 0.5, -- a click this long before the swing is ready still swings when it is ready
+	MeleeComboGrace = 0.25, -- extra combo window on the server (network delay)
 }
 
 function Config.getTeam(name)

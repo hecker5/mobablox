@@ -17,14 +17,15 @@ return {
 			name = "Spear Thrust",
 			arabic = "طعنة الرمح",
 			description = "يطعن برمحه قدامه، ويضر 70 لمدى 11 خطوة.",
-			swing = "Thrust",
+			swing = "SpearThrust",
 			type = "Melee",
 			input = "repeat",
 			cooldown = 0.9,
 			damage = 70,
 			range = 11,
 			arc = 40,
-			lunge = 4,
+			hitRadius = 0.9, -- studs around the blade that count as a hit
+			hitFromGrip = true, -- the whole spear hits, not only the tip
 		},
 		Secondary = {
 			name = "Mountain Shield",
