@@ -17,7 +17,7 @@ Read it fully before touching anything. Last updated: 2026-12-02 (after Phase 3)
 | Place file the owner opens | `C:\Users\xxtro\Documents\mobablox\KAFU.rbxlx` (built by `tools/build_place.py`) |
 | Old copy to ignore | `C:\Users\xxtro\Downloads\KAFU.rbxlx` (stale, from before this work) |
 | Last pushed commit | see `git log` — Phase 3 (melee) is `16098ac` + `82cafb3` + the handoff commit after them |
-| Work plan | 10 phases, one session each, owner approves before the next: 1) 11 hero models ✅, 2) per-hero test ✅, 3) melee fix ✅, 4) HUD/UI upgrade (added by the owner 2026-12-02), 5) main menu + hero shop + training map (added by the owner 2026-12-02), 6) ability redesign plan, 7) keyframe animation, 8) VFX, 9) sound, 10) full-match test |
+| Work plan | 10 phases, one session each, owner approves before the next: 1) 11 hero models ✅, 2) per-hero test ✅, 3) melee fix ✅, 4) HUD/UI upgrade (added by the owner 2026-12-02), 5) ability redesign (moved up by the owner 2026-12-02: the plan is written while Phase 4 finishes, and every ability is explained to the owner and approved before it is built; changed abilities get new icons), 6) main menu + hero shop + training map (added by the owner 2026-12-02), 7) keyframe animation, 8) VFX, 9) sound, 10) full-match test |
 | Blender | Use **Blender 5.2** (`C:\Program Files\Blender Foundation\Blender 5.2\blender.exe`). The MCP add-on lives only in the 5.2 profile. Blender 5.0 is also installed but has no add-on. |
 | Roblox Studio | MCP server `Roblox_Studio` (config in `.mcp.json`). Studio instance ids change every time a place is reopened: always call `list_roblox_studios` first. |
 
