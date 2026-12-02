@@ -180,12 +180,45 @@ function StatusService.impulse(model: Model, velocity: Vector3)
 	local player = Players:GetPlayerFromCharacter(model)
 	if player then
 		ImpulseRemote:FireClient(player, velocity)
-	else
-		local root = CombatService.getRoot(model)
-		if root and not root.Anchored then
-			root.AssemblyLinearVelocity = velocity
-		end
+		return
 	end
+	local root = CombatService.getRoot(model)
+	if not root or root.Anchored then
+		return
+	end
+	-- Training dummies: the humanoid's ground controller cancels a plain velocity
+	-- change at once, so drive the same arc a player would fly with a strong
+	-- LinearVelocity for the time it would spend in the air.
+	local attachment = root:FindFirstChild("RootAttachment") or Instance.new("Attachment")
+	if not attachment.Parent then
+		attachment.Name = "RootAttachment"
+		attachment.Parent = root
+	end
+	local old = root:FindFirstChild("KafuImpulse")
+	if old then
+		old:Destroy()
+	end
+	local gravity = workspace.Gravity
+	local duration = math.clamp(2 * math.max(velocity.Y, 0) / gravity, 0.15, 0.6)
+	local force = Instance.new("LinearVelocity")
+	force.Name = "KafuImpulse"
+	force.Attachment0 = attachment
+	force.RelativeTo = Enum.ActuatorRelativeTo.World
+	force.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
+	force.VectorVelocity = velocity
+	force.MaxForce = 2e5
+	force.Parent = root
+	local started = os.clock()
+	local connection
+	connection = RunService.Heartbeat:Connect(function()
+		local t = os.clock() - started
+		if t >= duration or not force.Parent or not root.Parent then
+			connection:Disconnect()
+			force:Destroy()
+			return
+		end
+		force.VectorVelocity = velocity - Vector3.new(0, gravity * t, 0)
+	end)
 end
 
 function StatusService.knockbackFrom(model: Model, fromPos: Vector3, power: number, up: number?)
