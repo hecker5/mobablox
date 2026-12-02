@@ -16,8 +16,8 @@ Read it fully before touching anything. Last updated: 2026-12-01.
 | Git identity (repo-local) | `hecker5` / owner's email; push works (Git Credential Manager signed in as hecker5) |
 | Place file the owner opens | `C:\Users\xxtro\Documents\mobablox\KAFU.rbxlx` (built by `tools/build_place.py`) |
 | Old copy to ignore | `C:\Users\xxtro\Downloads\KAFU.rbxlx` (stale, from before this work) |
-| Last pushed commit | `f859fa5` — "Set up the remaining 11 hero models in KafuAssets" (Phase 1 done) |
-| Work plan | 8 phases, one session each, owner approves before the next: 1) 11 hero models ✅, 2) per-hero test, 3) melee fix, 4) ability redesign plan, 5) keyframe animation, 6) VFX, 7) sound, 8) full-match test |
+| Last pushed commit | see `git log` — Phase 2 fixes are `a88d97a` (leap landing) and `3d419c4` (crosshair aim) |
+| Work plan | 8 phases, one session each, owner approves before the next: 1) 11 hero models ✅, 2) per-hero test ✅, 3) melee fix, 4) ability redesign plan, 5) keyframe animation, 6) VFX, 7) sound, 8) full-match test |
 | Blender | Use **Blender 5.2** (`C:\Program Files\Blender Foundation\Blender 5.2\blender.exe`). The MCP add-on lives only in the 5.2 profile. Blender 5.0 is also installed but has no add-on. |
 | Roblox Studio | MCP server `Roblox_Studio` (config in `.mcp.json`). Studio instance ids change every time a place is reopened: always call `list_roblox_studios` first. |
 
@@ -71,13 +71,15 @@ KAFU is a Roblox **hero shooter** in the style of Overwatch / Paladins with a **
 - `assets/export/<Hero>.fbm/` (importer side-folders with the palette PNG) are now tracked for all 12.
 - **Dirgham** was also tested earlier (hitbox through cape/mane, swings, ult scaling).
 
-### Phase 2 progress (per-hero test, in progress)
-- Method: Play mode, real input (`user_mouse_input` LMB/RMB at viewport centre, `user_keyboard_input` Shift/E/U/Q) with a client RenderStep camera aimed at a training dummy; dummy/self health and status attributes logged on the client.
-- Tested so far: Tuwaiq, Sarim, Dirgham, Sakhr, Hassad, Barq, Raad, Theeb — every slot deals damage / applies its effect; Sarim's Sword⇄Shield form switch shows the right model parts; Dirgham's ult scales to 1.35 with the hammer still in hand; Theeb's round scope UI shows and a charged scoped head shot does 300; Raad's head shots do 1.5×. Output: no script errors.
+### Phase 2: per-hero test (done 2026-12-02)
+- Method: Play mode, real input (`user_mouse_input` LMB/RMB at viewport centre, `user_keyboard_input` Shift/E/R/U/Q) with a client RenderStep camera aimed at a training dummy; dummy/self health and status attributes logged on the client. Screenshots (one per hero) are in the session notes folder `phase2_screenshots/`, not in the repo.
+- Result: **all 12 heroes, every slot works** (damage, healing or effect confirmed in the logs); Output had no script errors (only the known MeshPartHeadsAndAccessories warning in some runs).
+- Specific checks: Sarim's Sword⇄Shield form switch shows the right model parts; Dirgham's ult scales to 1.35 with the hammer in hand and shrinks back; Theeb's round scope UI shows and a charged scoped head shot does 300; Raad's head shots do 1.5×; Reem's bow string Beam is on; Najma's orb floats by her head, follows an ally and heals 45/s; Hassad's mark gives +20% damage for 6 s; buffs apply (overshield, fire rate, parry, immortal, cleanse, reveal). Hitbox: on all 12 model heroes, rays from 7 directions hit the `Head` mesh and the torso; accessories and weapons never block.
 - Fixed: `isGrounded` in AbilityService cast only 4 studs down, but model heroes stand with the root ~4.1 studs up (HipHeight ~3.1), so leap slams (Sarim, Reem…) always waited the 2.5 s timeout before landing.
 - Fixed: crosshair targeting (`findInCrosshair` for Hassad's mark, ally buffs, Siraj's beam, Najma's orb) measured the angle from the head, but the aim ray comes from the over-the-shoulder camera; at close range the parallax (~23° at 6 studs) was far over the 8° limit, so Hassad's mark only landed beyond ~18 studs. Now measured from `ctx.shotStart` (the point on the camera ray nearest the head). The mark itself works: +20% damage for 6 s.
 - Test pitfalls: the training dummies sit next to the capture point — stand on their far side (z < −22) or the round ends after ~2 min. MCP `execute_luau` has its own `require` cache, so editing `Config` from it does not affect the game. Moving dummies + no lag compensation make some hitscan shots miss (anchor the dummy's root for clean numbers).
-- Next step: test Siraj, Najma, Ghaith, Reem; then restart Play with both fixes and re-check Hassad's mark at 6 studs and Sarim's leap.
+- Both fixes were re-checked in a fresh Play run: the mark lands at 7 studs with an in-game-like shoulder camera, and Sarim's leap slam lands ~1 s after the press (was ~3 s).
+- Found but left for later phases (not script errors): see section 7, items 3b–3f.
 
 ---
 
@@ -192,11 +194,17 @@ mobablox/
 2. ~~Dirty `KAFU.rbxlx` / untracked `.fbm` folders~~ fixed in Phase 1 (rebuilt and committed).
 2b. Observations from the Phase 1 screenshots (for Phase 2): ranged heroes (Raad, Theeb) hold the gun at shoulder height and it hides the head from a front-right view; Hassad's scythe blade is hard to see at rest; the team armband (Neon, `HeroCosmetics.Armband`, scaled from the part size) looks bulky on the model arms. None are errors.
 3. **Melee feels wrong** (owner): each swing lunges one step forward (`lunge` field, e.g. Dirgham `lunge = 4`); hits are not where the weapon is (cone from HumanoidRootPart, see `enemiesInCone`); swing motions look odd.
-4. **Abilities feel random** (owner): no synergy, no combos; some don't work at all — e.g. Hassad's **mark** ability (علامة) and the **buffs**. Needs a review and redesign.
+3b. (Phase 2, melee) Hassad's first swing right after the scythe pull often misses (the enemy is still flying in); Sakhr's second punch and Barq's third combo hit are dropped when clicked faster than the cooldown.
+3c. (Phase 2, network) Hitscan and projectiles have no lag compensation: against the moving dummies the first bullets of a Raad burst and some Najma stars miss although the crosshair is on the target (anchoring the dummy gives 100% hits).
+3d. (Phase 2, ability design) Theeb's trap fails silently when aimed at an enemy's body (it needs a ground point); Ghaith's rain cloud goes where the crosshair hits the world, so aiming at an ally puts it behind them; Najma's stars start from the orb wherever it is (on a far ally they fly from there); Reem's ult revive could not be tested solo (its 300 heal works).
+3e. (Phase 2, numbers) Some numbers differ from `docs/GAME_DESIGN.md`: Hassad LMB 75 (doc 55), Barq HP 200 (doc 225), Theeb unscoped 60 (doc 56), Najma orb burst heal 160 (doc 120), Siraj ult ~140/s (doc 100), Najma ult ~88/s (doc 60). Sync in Phase 4.
+3f. (Phase 2, looks) Siraj's ult light hides his model; buffs have little visible feedback; Raad/Theeb guns hide the head from front-right.
+3g. (Phase 2, testing) The training dummies sit right next to the capture point: standing on their point side starts a capture and the round ends after ~2 min. MCP `execute_luau` has its own `require` cache, so editing `Config` from it does not affect the game.
+4. **Abilities feel random** (owner): no synergy, no combos. Needs a review and redesign. Hassad's **mark** and the crosshair-targeted buffs were failing at close range because of the camera parallax; fixed in Phase 2 (`3d419c4`). The mark logic itself (+20%) always worked.
 5. Procedural animations are basic; owner wants them to look "legendary". VFX and sounds should be much better (sounds are rbxasset defaults).
 6. Roblox spawn warning "Instance outside of DataModel; could not read property Workspace.MeshPartHeadsAndAccessories" (harmless so far).
 7. Pre-existing: built-from-parts head cosmetics disappear after spawn (moot once models are used).
-8. Never verified visually in Studio: ScopeUI round frame, the bow and new weapons in hand, Sarim's form switch with the model, Najma's floating orb with the model.
+8. ~~Never verified visually~~ Verified in Phase 2: ScopeUI round frame, the bow string, every weapon in hand, Sarim's form switch, Najma's floating orb.
 
 ---
 
@@ -204,8 +212,8 @@ mobablox/
 
 1. ~~Clean up Studio~~ and 2. ~~Finish the 11 models~~ — **done in Phase 1** (commit `f859fa5`). Always confirm with `list_roblox_studios` that exactly one KAFU instance is open, on `Documents\mobablox\KAFU.rbxlx`.
    - Screenshot recipe that works in Play mode: a client `RunService:BindToRenderStep` that sets a Scriptable camera every frame (the MCP resets `CameraType` after each `execute_luau`), move the character out of the cramped spawn room (e.g. to (-130, 3, 0) or (-110, 3, 0)) and hide `KafuHeroSelect`; move back to the spawn CFrame before the next `PickHero` (hero change only works in spawn). Then capture the Studio viewport with computer-use `zoom`.
-3. **Per-hero test (Phase 2, next)** (MCP play mode): pick each hero, check model + weapon in hand, fire every slot, check Output for errors, hitbox/head shots, Sarim forms, Reem's bow string, Najma's orb, Dirgham ult scaling. Screenshot each.
-4. **Fix melee:** remove/limit the forward lunge, make hit detection follow the weapon (e.g. trail attachments / weapon arc sweep with spatial queries at swing time), tune swing animations.
+3. ~~Per-hero test~~ **done in Phase 2** (see section 2).
+4. **Fix melee (Phase 3, next):** also look at issue 3b; remove/limit the forward lunge, make hit detection follow the weapon (e.g. trail attachments / weapon arc sweep with spatial queries at swing time), tune swing animations.
 5. **Ability redesign** (show the owner a plan first): give each hero a clear identity with combos and team synergy; fix broken ones (Hassad's mark, buffs); update `docs/GAME_DESIGN.md`, hero files and `AbilityInfoUI` text; keep names Islam-appropriate.
 6. **Animation upgrade:** move from procedural joint offsets to real keyframe animations (Roblox Animation Editor / `generate_animation` in Studio MCP; `KeyframeSequence` + `Animator:LoadAnimation`), with anticipation, follow-through and hit-stop.
 7. **VFX upgrade:** better ParticleEmitters/Beams/Trails per ability, flipbook textures from ForgeGUI, camera shake and hit-stop; keep LegendaryEffects for ultimates.
@@ -241,3 +249,4 @@ The owner's open questions (answer them when relevant): how to make animations a
 - Dirgham in-game setup and tests.
 - Special weapon support in `WeaponModels` (glow, forms, bow string) and the Studio setup helper.
 - **Phase 1:** Import 3D + KafuSetup of the 11 remaining heroes, `assets/KafuAssets.rbxmx` with all 12, rebuilt `KAFU.rbxlx`, every hero spawned with model + weapon in Play mode. Do not re-import (each import uploads new mesh assets to the owner's account).
+- **Phase 2:** every slot of all 12 heroes tested in Play mode, hitbox checked on all model bodies, two fixes (leap landing `a88d97a`, crosshair aim `3d419c4`).
