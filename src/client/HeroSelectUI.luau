@@ -9,6 +9,9 @@ local Remotes = require(Shared.Remotes)
 
 local HeroSelectUI = {}
 
+-- Called when the screen is closed without a hero (the main menu takes over)
+HeroSelectUI.onCancel = nil
+
 local player = Players.LocalPlayer
 local PickHero = Remotes.get("PickHero")
 
@@ -73,8 +76,7 @@ local function refresh()
 		card.stroke.Color = if heroId == current then SAND else card.roleColor
 		card.stroke.Thickness = if heroId == current then 4 else 2
 	end
-	local hasHero = current ~= nil and current ~= ""
-	closeButton.Visible = hasHero
+	closeButton.Visible = true -- with no hero yet it goes back to the main menu
 end
 
 local function buildCard(parent, hero, order)
@@ -154,7 +156,7 @@ local function buildCard(parent, hero, order)
 			return
 		end
 		PickHero:FireServer(hero.id)
-		HeroSelectUI.close()
+		HeroSelectUI.close(true)
 	end)
 
 	cards[hero.id] = { button = button, stroke = stroke, taken = taken, roleColor = roleColor }
@@ -244,13 +246,15 @@ local function build()
 		Position = UDim2.new(1, -24, 0, 24),
 		Size = UDim2.fromOffset(54, 54),
 		BackgroundColor3 = PANEL,
-		Text = "✕",
+		Text = "X",
 		TextScaled = true,
 		Font = FONT,
 		TextColor3 = WHITE,
 		Parent = background,
 	}, { create("UICorner", { CornerRadius = UDim.new(1, 0) }) })
-	closeButton.Activated:Connect(HeroSelectUI.close)
+	closeButton.Activated:Connect(function()
+		HeroSelectUI.close()
+	end)
 end
 
 function HeroSelectUI.open()
@@ -259,18 +263,15 @@ function HeroSelectUI.open()
 	gui.Enabled = true
 end
 
-function HeroSelectUI.close()
-	local hero = player:GetAttribute("Hero")
-	-- First pick is mandatory, unless one was just sent
+function HeroSelectUI.close(picked: boolean?)
+	if not open then
+		return
+	end
 	open = false
 	gui.Enabled = false
-	if hero == nil or hero == "" then
-		task.delay(1.5, function()
-			local now = player:GetAttribute("Hero")
-			if (now == nil or now == "") and not open then
-				HeroSelectUI.open()
-			end
-		end)
+	local hero = player:GetAttribute("Hero")
+	if not picked and (hero == nil or hero == "") and HeroSelectUI.onCancel then
+		HeroSelectUI.onCancel()
 	end
 end
 
@@ -280,10 +281,7 @@ end
 
 function HeroSelectUI.start()
 	build()
-	local hero = player:GetAttribute("Hero")
-	if hero == nil or hero == "" then
-		HeroSelectUI.open()
-	end
+	-- Not opened here: the main menu opens it (العب -> تدريب)
 	player:GetAttributeChangedSignal("Hero"):Connect(function()
 		if open then
 			refresh()

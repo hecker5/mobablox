@@ -384,6 +384,26 @@ local function onPickHero(player: Player, heroId)
 	HeroService.spawn(player)
 end
 
+-- Back to the main menu: the hero leaves the map (no respawn) until the next pick.
+local function onReturnToMenu(player: Player)
+	local state = PlayerState.get(player)
+	if not state then
+		return
+	end
+	state.lifeId += 1 -- cancel pending respawns
+	if player.Character then
+		AbilityService.cleanup(state)
+		player.Character:Destroy()
+		player.Character = nil
+	end
+	state.heroId = nil
+	state.hero = nil
+	state.ult = 0
+	player:SetAttribute("Hero", "")
+	player:SetAttribute("Ult", 0)
+	player:SetAttribute("RespawnAt", 0)
+end
+
 function HeroService.start()
 	Players.CharacterAutoLoads = false
 	createTeams()
@@ -412,6 +432,7 @@ function HeroService.start()
 	end)
 
 	PickHero.OnServerEvent:Connect(onPickHero)
+	Remotes.get("ReturnToMenu").OnServerEvent:Connect(onReturnToMenu)
 	AbilityService.setReviveHandler(function(_, team, position)
 		return HeroService.revive(team, position)
 	end)

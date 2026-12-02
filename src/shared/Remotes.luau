@@ -17,6 +17,7 @@ local EVENTS = {
 	"Notify", -- server -> client: short message
 	"TestCommand", -- client -> server: test mode commands ("ult")
 	"KillConfirm", -- server -> killer: multi-kill / streak info for the "كفو!" popup
+	"ReturnToMenu", -- client -> server: leave the map for the main menu (removes the hero)
 }
 
 local Remotes = {}
