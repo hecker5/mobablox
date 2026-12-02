@@ -71,6 +71,12 @@ KAFU is a Roblox **hero shooter** in the style of Overwatch / Paladins with a **
 - `assets/export/<Hero>.fbm/` (importer side-folders with the palette PNG) are now tracked for all 12.
 - **Dirgham** was also tested earlier (hitbox through cape/mane, swings, ult scaling).
 
+### Phase 2 progress (per-hero test, in progress)
+- Method: Play mode, real input (`user_mouse_input` LMB/RMB at viewport centre, `user_keyboard_input` Shift/E/U/Q) with a client RenderStep camera aimed at a training dummy; dummy/self health and status attributes logged on the client.
+- Tested so far: Tuwaiq, Sarim, Dirgham, Sakhr — every slot deals damage / applies its effect; Sarim's Sword⇄Shield form switch shows the right model parts; Dirgham's ult scales to 1.35 with the hammer still in hand. Output: no script errors.
+- Fixed: `isGrounded` in AbilityService cast only 4 studs down, but model heroes stand with the root ~4.1 studs up (HipHeight ~3.1), so leap slams (Sarim, Reem…) always waited the 2.5 s timeout before landing.
+- Next step: test Hassad, Barq, Raad, Theeb, then Siraj, Najma, Ghaith, Reem.
+
 ---
 
 ## 3. Project structure

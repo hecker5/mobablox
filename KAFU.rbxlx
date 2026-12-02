@@ -60694,7 +60694,11 @@ local function groundBelow(position: Vector3, ctx): Vector3?
 end
 
 local function isGrounded(ctx): boolean
-	local hit = CombatService.raycast(ctx.root.Position, Vector3.new(0, -4, 0), ctx.team, { ctx.char }, true)
+	-- Hero models are taller than the default avatar (HipHeight ~3.1), so the
+	-- ray must reach past the hips or landing is never detected.
+	local humanoid = ctx.char:FindFirstChildOfClass("Humanoid")
+	local reach = ctx.root.Size.Y / 2 + (if humanoid then humanoid.HipHeight else 2) + 1
+	local hit = CombatService.raycast(ctx.root.Position, Vector3.new(0, -reach, 0), ctx.team, { ctx.char }, true)
 	return hit ~= nil
 end
 
