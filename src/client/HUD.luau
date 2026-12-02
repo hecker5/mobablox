@@ -279,7 +279,7 @@ local function buildHealth()
 	}, {
 		create("UIGradient", {
 			Rotation = 90,
-			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 0.25) }),
+			Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(200, 196, 190)),
 		}),
 	})
 	refs.overshieldFill = create("Frame", {
@@ -397,7 +397,7 @@ local function buildAbilities()
 			Position = UDim2.fromScale(0, 1),
 			Size = UDim2.fromScale(1, 0),
 			BackgroundColor3 = Color3.new(0, 0, 0),
-			BackgroundTransparency = 0.35,
+			BackgroundTransparency = 0.45,
 			BorderSizePixel = 0,
 			ZIndex = 4,
 			Parent = clip,
@@ -537,7 +537,7 @@ local function buildAbilities()
 	local primary = create("Frame", {
 		Name = "Primary",
 		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -28, 1, -176),
+		Position = UDim2.new(1, -28, 1, -206),
 		Size = UDim2.fromOffset(260, 48),
 		BackgroundTransparency = 1,
 		Parent = gui,
@@ -640,13 +640,31 @@ local function buildOverlays()
 	})
 	refs.elimScale = create("UIScale", { Parent = refs.elim })
 	refs.elimText = label({
-		Size = UDim2.fromScale(1, 1),
-		RichText = true,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromScale(0, 1),
+		TextScaled = false,
+		TextSize = 20,
 		Text = "",
 		TextColor3 = WHITE,
 		TextStrokeTransparency = 0.4,
 		Parent = refs.elim,
 	})
+	-- Multi-kill tag to the left of the line (kept out of the Arabic text so it reads right)
+	refs.elimMulti = label({
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(0, -6, 0.5, 0),
+		Size = UDim2.fromOffset(40, 24),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Color3.fromRGB(60, 44, 18),
+		Text = "",
+		TextColor3 = UIKit.GOLD_HOT,
+		TextStrokeTransparency = 1,
+		Visible = false,
+		Parent = refs.elimText,
+	})
+	corner(5).Parent = refs.elimMulti
 
 	refs.notify = label({
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -988,11 +1006,11 @@ function HUD.start()
 	Remotes.get("HitMarker").OnClientEvent:Connect(showHitMarker)
 	Remotes.get("KillConfirm").OnClientEvent:Connect(function(data)
 		local multi = data.multi or 1
-		local text = string.format('<font color="#EB4034">●</font>  قضيت على <b>%s</b>', (tostring(data.victim or ""):gsub("<", "&lt;")))
-		if multi >= 2 then
-			text ..= string.format('   <font color="#FFD666">×%d</font>', multi)
-		end
-		refs.elimText.Text = text
+		refs.elimText.Text = "قضيت على " .. tostring(data.victim or "")
+		refs.elimMulti.Visible = multi >= 2
+		refs.elimMulti.Text = "×" .. multi
+		refs.elimMulti.TextTransparency = 0
+		refs.elimMulti.BackgroundTransparency = 0
 		refs.elim.Visible = true
 		refs.elimText.TextTransparency = 0
 		refs.elimText.TextStrokeTransparency = 0.4
@@ -1003,6 +1021,7 @@ function HUD.start()
 		task.delay(1.6, function()
 			if refs.elim:GetAttribute("Token") == token then
 				TweenService:Create(refs.elimText, TweenInfo.new(0.4), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+				TweenService:Create(refs.elimMulti, TweenInfo.new(0.4), { TextTransparency = 1, BackgroundTransparency = 1 }):Play()
 			end
 		end)
 		Sounds.play(if multi >= 2 then "Kafu" else "Kill", nil, 1 + (multi - 1) * 0.08)

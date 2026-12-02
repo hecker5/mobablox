@@ -19,7 +19,7 @@ local LOS_INTERVAL = 0.1
 
 local create = UIKit.create
 local plates = {} -- [model] = refs
-local folder
+local playerGui
 local losTimer = 0
 
 local function teamOf(model: Model): string?
@@ -49,8 +49,9 @@ local function units()
 end
 
 local function buildPlate(model: Model, head: BasePart)
+	-- Straight under PlayerGui with ResetOnSpawn off (a Folder there is cleared on respawn)
 	local billboard = create("BillboardGui", {
-		Name = model.Name,
+		Name = "KafuPlate",
 		Adornee = head,
 		Size = UDim2.fromOffset(BAR_WIDTH + 8, 30),
 		StudsOffsetWorldSpace = Vector3.new(0, 2.1, 0),
@@ -58,7 +59,7 @@ local function buildPlate(model: Model, head: BasePart)
 		LightInfluence = 0,
 		ResetOnSpawn = false,
 		Enabled = false,
-		Parent = folder,
+		Parent = playerGui,
 	})
 	local name = UIKit.label({
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -170,7 +171,7 @@ local function update(dt: number)
 			seen[model] = true
 			humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 			local refs = plates[model]
-			if refs and refs.head ~= head then
+			if refs and (refs.head ~= head or refs.billboard.Parent == nil) then
 				refs.billboard:Destroy()
 				refs = nil
 			end
@@ -231,9 +232,7 @@ local function update(dt: number)
 end
 
 function Nameplates.start()
-	folder = Instance.new("Folder")
-	folder.Name = "KafuNameplates"
-	folder.Parent = player:WaitForChild("PlayerGui")
+	playerGui = player:WaitForChild("PlayerGui")
 	player.CharacterAdded:Connect(function(character)
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		if humanoid then
