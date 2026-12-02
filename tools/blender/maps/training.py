@@ -57,6 +57,10 @@ MATERIALS = {
     "Iron":        ((52, 48, 46), "Metal", "metal"),
     "Brass":       ((196, 150, 66), "Metal", "metal"),
     "Turquoise":   ((48, 196, 190), "Neon", "glow"),
+    "LampGlow":    ((255, 186, 104), "Neon", "glow"),
+    "Flame":       ((255, 116, 32), "Neon", "glow"),
+    "FlameCore":   ((255, 214, 120), "Neon", "glow"),
+    "Ember":       ((120, 40, 20), "SmoothPlastic", "flat"),
     "TurquoiseTile": ((46, 150, 150), "Glass", "flat"),
     "Straw":       ((208, 170, 104), "Fabric", "fabric"),
     "Rope":        ((170, 136, 88), "Fabric", "fabric"),
@@ -415,6 +419,18 @@ class TrainingMap:
             tris = sum(len(p.vertices) - 2 for p in mesh.polygons)
             info["tris"] += tris
             info["objects"].append({"name": obj.name, "material": mat, "tris": tris})
+        info["lights"] = P.lights
+        for i, L in enumerate(P.lights):
+            ld = bpy.data.lights.new(f"{name}_Light_{i}", "POINT")
+            ld.color = tuple(c / 255 for c in L["color"])
+            ld.energy = L["brightness"] * L["range"] * 60
+            ld.shadow_soft_size = 0.3
+            if hasattr(ld, "use_custom_distance"):
+                ld.use_custom_distance = True
+                ld.cutoff_distance = L["range"] * 1.5
+            lo = bpy.data.objects.new(f"Light_{name}_{i}", ld)
+            lo.location = L["offset"]
+            col.objects.link(lo)
         info["collection"] = col
         self.pieces[name] = info
         return info
@@ -568,6 +584,12 @@ class _PieceBuilder:
         self.meshes = {}
         self.smooth = set()
         self.sadu_faces = {}
+        self.lights = []
+
+    def light(self, offset, kind="lamp", range_=16.0, brightness=1.5, color=(255, 170, 90), shadows=False):
+        """A light point (Roblox puts a PointLight here). kind: lamp | fire (fire flickers)."""
+        self.lights.append({"offset": [round(c, 3) for c in offset], "kind": kind, "range": range_,
+                            "brightness": brightness, "color": list(color), "shadows": shadows})
 
     def bm(self, mat):
         if mat not in self.meshes:
@@ -1063,6 +1085,73 @@ def make_kit(M):
         P.ball("Brass", (0, 0, 8.1), (0.5, 0.5, 0.5), seg=8, rings=5)
     M.piece("flag_goal", flag_goal)
 
+    def flames(P, z, size=1.0):
+        rng = random.Random(int(z * 10) + int(size * 7))
+        for k in range(5):
+            a = 2 * math.pi * k / 5
+            r = 0.35 * size
+            h = size * rng.uniform(1.3, 2.0)
+            P.cyl("Flame", (math.cos(a) * r, math.sin(a) * r, z + h / 2), 0.32 * size, h, seg=6, taper=0.05)
+        P.cyl("FlameCore", (0, 0, z + 0.9 * size), 0.38 * size, 1.8 * size, seg=6, taper=0.05)
+        P.cyl("Ember", (0, 0, z + 0.05), 0.75 * size, 0.2, seg=10)
+
+    def brazier(P, legs=True):
+        """Fire bowl (منقل) on an iron tripod; its light point flickers in Roblox."""
+        top = 3.2 if legs else 0.9
+        if legs:
+            for k in range(3):
+                a = 2 * math.pi * k / 3
+                foot = Vector((math.cos(a) * 0.95, math.sin(a) * 0.95, 0.0))
+                head = Vector((math.cos(a) * 0.4, math.sin(a) * 0.4, top - 0.5))
+                d = head - foot
+                v = _bm_cyl(P.bm("Iron"), (0, 0, 0), 0.1, d.length, seg=5)
+                q = Vector((0, 0, 1)).rotation_difference(d.normalized())
+                bmesh.ops.rotate(P.bm("Iron"), cent=(0, 0, 0), matrix=q.to_matrix(), verts=v)
+                bmesh.ops.translate(P.bm("Iron"), vec=(foot + head) / 2, verts=v)
+        else:
+            P.cyl("StoneDark", (0, 0, 0.3), 1.0, 0.6, seg=10, smooth=True)
+        P.cyl("Iron", (0, 0, top - 0.35), 0.75, 0.7, seg=12, taper=1.55, smooth=True)
+        P.cyl("Brass", (0, 0, top + 0.02), 1.18, 0.1, seg=12, smooth=True)
+        flames(P, top - 0.05)
+        P.light((0, 0, top + 1.6), "fire", 26.0, 2.2, (255, 150, 70), shadows=True)
+    M.piece("brazier", lambda P: brazier(P))
+    M.piece("brazier_low", lambda P: brazier(P, legs=False))
+
+    def lantern_body(P, center, s=1.0):
+        x, y, z = center
+        P.cyl("Iron", (x, y, z - 0.75 * s), 0.42 * s, 0.15 * s, seg=6)
+        P.cyl("LampGlow", (x, y, z), 0.33 * s, 1.3 * s, seg=6)
+        for k in range(6):
+            a = 2 * math.pi * k / 6
+            P.box("Iron", (x + math.cos(a) * 0.36 * s, y + math.sin(a) * 0.36 * s, z), (0.07 * s, 0.07 * s, 1.35 * s))
+        P.cyl("Iron", (x, y, z + 0.85 * s), 0.48 * s, 0.45 * s, seg=6, taper=0.2)
+
+    def lantern_wall(P):
+        """Wall lantern (فانوس) on an iron bracket; the wall face is local y = 0, +Y out."""
+        P.box("Iron", (0, 0.05, 0.6), (0.5, 0.1, 1.4))
+        P.box("Iron", (0, 0.65, 1.15), (0.1, 1.3, 0.1))
+        P.cyl("Iron", (0, 1.2, 0.95), 0.03, 0.35, seg=4)
+        lantern_body(P, (0, 1.2, -0.4))
+        P.light((0, 1.2, -0.4), "lamp", 18.0, 1.4, (255, 176, 96))
+    M.piece("lantern_wall", lantern_wall)
+
+    def lantern_hang(P):
+        """Hanging lantern: the hook is at the origin, the lantern hangs below it."""
+        P.cyl("Iron", (0, 0, -0.5), 0.04, 1.0, seg=4)
+        lantern_body(P, (0, 0, -1.75))
+        P.light((0, 0, -1.75), "lamp", 16.0, 1.3, (255, 176, 96))
+    M.piece("lantern_hang", lantern_hang)
+
+    def lamp_post(P):
+        """Wooden post with an arm and a hanging lantern (on the -Y side), for paths."""
+        P.box("StoneDark", (0, 0, 0.3), (1.2, 1.2, 0.6))
+        P.box("WoodDark", (0, 0, 4.5), (0.45, 0.45, 8.4))
+        P.box("WoodDark", (0, -0.9, 8.4), (0.3, 2.2, 0.3))
+        P.cyl("Iron", (0, -1.7, 7.9), 0.03, 0.8, seg=4)
+        lantern_body(P, (0, -1.7, 6.6))
+        P.light((0, -1.7, 6.6), "lamp", 20.0, 1.6, (255, 176, 96))
+    M.piece("lamp_post", lamp_post)
+
     def window(P):
         """Small Najdi window set into a wall face (local +Y out): dark opening, wood frame, lintel."""
         P.box(shadow, (0, 0.03, 0), (1.5, 0.1, 2.0))
@@ -1397,10 +1486,62 @@ def make_layout(M):
         M.put("mesa", (math.cos(a) * r, math.sin(a) * r, -2), math.degrees(a) + 90, (190, 190, rng.uniform(38, 62)))
     for i in range(6):
         M.put("shrub", (rng.uniform(-125, 125), -rng.uniform(88, 120), 0), rng.uniform(0, 360))
+    place_lights(M)
     M.put("canopy", (-24, -92, 0), 0)
     M.put("rug", (0, -92, 0.02), 0)
     M.put("jar_big", (-6, -88, 0), 0)
     M.put("jar_big", (6, -88, 0), 0)
+
+
+def place_lights(M):
+    """Lanterns, braziers and lamp posts for the dusk mood (each carries a light point)."""
+    WX, WY = 110.0, 80.0
+    # braziers on the four corner towers and at the gate (inside and outside)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            M.put("brazier_low", (sx * WX, sy * WY, 26.5), 0)
+        M.put("brazier", (sx * 9.5, -70.5, 0.3), 0)
+        M.put("brazier", (sx * 8.0, -89.0, 0), 0)
+        M.put("lantern_wall", (sx * 6.5, -74.0, 9.5), 0)       # inner face of the gate
+        M.put("lantern_wall", (sx * 6.5, -86.0, 9.5), 180)     # outer face
+    # wall lanterns on the inner faces of the fort walls
+    for x in (-84, -56, -28, 28, 56, 84):
+        M.put("lantern_wall", (x, 78.0, 9.0), 180)             # north wall
+    for y in (-30, 0, 30, 60):
+        M.put("lantern_wall", (-108.0, y, 9.0), -90)           # west wall
+        M.put("lantern_wall", (108.0, y - 10, 9.0), 90)        # east wall
+    for x in (-60, -30, 30, 60):
+        M.put("lantern_wall", (x, -78.0, 9.0), 0)              # south wall
+    # spawn: lamp posts along the rug
+    for sx in (-1, 1):
+        M.put("lamp_post", (sx * 6.0, -50.5, 0.3), -90 * sx)
+    # healing majlis: lanterns under the big canopy
+    for x in (29.0, 39.0):
+        M.put("lantern_hang", (x, -67.0, 9.0), 0)
+    M.put("brazier", (44.0, -74.0, 0.5), 0)
+    # firing range: lamp posts behind the shooting line, lanterns on the back wall
+    for x in (-100.0, -76.0, -52.0):
+        M.put("lamp_post", (x + 3, -49.0, 0.3), 180)
+        M.put("lantern_wall", (x, 21.0, 5.0), 180)
+    # duel yard: braziers beside the shooter platforms (keeps the shooters readable)
+    for x, y in ((-96, 68), (-75, 72), (-54, 68)):
+        M.put("brazier", (x - 6.0, y - 4.0, 0.2), 0)
+    M.put("lamp_post", (-40.0, 27.0, 0), 0)
+    # combat yard: lamp posts around the capture point, lantern in the pergola, by the well
+    for ang in (90, 210, 330):
+        a = math.radians(ang)
+        M.put("lamp_post", (math.cos(a) * 19.5, 36.0 + math.sin(a) * 19.5, 0), ang - 90)
+    M.put("lantern_hang", (0, 70.0, 7.3), 0)
+    M.put("brazier", (-20.0, 26.0, 0), 0)
+    # parkour: lanterns by the house doors, a brazier on top of the goal tower
+    for pos, rot in (((67.2, -72.0, 7.5), 180), ((67.2, -38.0, 7.5), 180), ((74.0, 41.5, 7.5), -90),
+                     ((84.0, -48.6, 7.5), 90), ((73.4, -14.0, 7.5), 180)):
+        M.put("lantern_wall", pos, rot)
+    M.put("brazier_low", (88.0, 72.0, 34.3), 0)
+    M.put("brazier_low", (102.0, 52.0, 34.3), 0)
+    M.put("lamp_post", (52.0, -66.0, 0.2), 90)
+    # outside the gate
+    M.put("lantern_hang", (-24.0, -92.0, 7.3), 0)
 
 
 # ----------------------------------------------------------------------------- look + output
@@ -1547,12 +1688,22 @@ def export():
     renamed = []
     x = 0.0
     for name, info in M.pieces.items():
-        objs = list(info["collection"].objects)
+        objs = [o for o in info["collection"].objects if o.type == "MESH"]
         lo = min((min((o.matrix_world @ Vector(c)).x for c in o.bound_box) for o in objs), default=0)
         hi = max((max((o.matrix_world @ Vector(c)).x for c in o.bound_box) for o in objs), default=0)
         offset = x - lo
-        pieces[name] = {"offset": [offset, 0, 0], "tris": info["tris"],
-                        "objects": [{"name": o["name"], "material": o["material"]} for o in info["objects"]]}
+        def bounds(obj):
+            vs = [v.co for v in obj.data.vertices]
+            lo3 = [min(v[i] for v in vs) for i in range(3)]
+            hi3 = [max(v[i] for v in vs) for i in range(3)]
+            return ([round((lo3[i] + hi3[i]) / 2, 4) for i in range(3)], [round(hi3[i] - lo3[i], 4) for i in range(3)])
+
+        by_name = {o.name: o for o in objs}
+        entries = []
+        for o in info["objects"]:
+            c, sz = bounds(by_name[o["name"]])
+            entries.append({"name": o["name"], "material": o["material"], "center": c, "size": sz})
+        pieces[name] = {"offset": [offset, 0, 0], "tris": info["tris"], "lights": info["lights"], "objects": entries}
         for o in objs:
             clean = o.name
             o.name = clean + "_src"  # free the name: Roblox MeshParts are named after the FBX objects

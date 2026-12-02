@@ -155,6 +155,38 @@
    ],
    "roblox": "Neon"
   },
+  "LampGlow": {
+   "rgb": [
+    255,
+    186,
+    104
+   ],
+   "roblox": "Neon"
+  },
+  "Flame": {
+   "rgb": [
+    255,
+    116,
+    32
+   ],
+   "roblox": "Neon"
+  },
+  "FlameCore": {
+   "rgb": [
+    255,
+    214,
+    120
+   ],
+   "roblox": "Neon"
+  },
+  "Ember": {
+   "rgb": [
+    120,
+    40,
+    20
+   ],
+   "roblox": "SmoothPlastic"
+  },
   "TurquoiseTile": {
    "rgb": [
     46,
@@ -260,10 +292,21 @@
     0
    ],
    "tris": 96,
+   "lights": [],
    "objects": [
     {
      "name": "merlons8__Lime",
-     "material": "Lime"
+     "material": "Lime",
+     "center": [
+      0.0,
+      0.0,
+      1.3
+     ],
+     "size": [
+      7.7,
+      1.3,
+      2.6
+     ]
     }
    ]
   },
@@ -274,10 +317,21 @@
     0
    ],
    "tris": 120,
+   "lights": [],
    "objects": [
     {
      "name": "merlons8_small__Lime",
-     "material": "Lime"
+     "material": "Lime",
+     "center": [
+      0.0,
+      0.0,
+      0.95
+     ],
+     "size": [
+      7.65,
+      0.9,
+      1.9
+     ]
     }
    ]
   },
@@ -288,14 +342,35 @@
     0
    ],
    "tris": 48,
+   "lights": [],
    "objects": [
     {
      "name": "beam_end__WoodDark",
-     "material": "WoodDark"
+     "material": "WoodDark",
+     "center": [
+      0.0,
+      0.0,
+      0.0188
+     ],
+     "size": [
+      0.7409,
+      1.8,
+      0.7224
+     ]
     },
     {
      "name": "beam_end__Shadow",
-     "material": "Shadow"
+     "material": "Shadow",
+     "center": [
+      0.0,
+      0.88,
+      0.0141
+     ],
+     "size": [
+      0.5557,
+      0.05,
+      0.5418
+     ]
     }
    ]
   },
@@ -306,14 +381,35 @@
     0
    ],
    "tris": 48,
+   "lights": [],
    "objects": [
     {
      "name": "beam_end_small__WoodDark",
-     "material": "WoodDark"
+     "material": "WoodDark",
+     "center": [
+      0.0,
+      0.0,
+      0.0129
+     ],
+     "size": [
+      0.507,
+      1.2,
+      0.4943
+     ]
     },
     {
      "name": "beam_end_small__Shadow",
-     "material": "Shadow"
+     "material": "Shadow",
+     "center": [
+      0.0,
+      0.58,
+      0.0097
+     ],
+     "size": [
+      0.3802,
+      0.05,
+      0.3707
+     ]
     }
    ]
   },
@@ -324,10 +420,21 @@
     0
    ],
    "tris": 24,
+   "lights": [],
    "objects": [
     {
      "name": "vents__Shadow",
-     "material": "Shadow"
+     "material": "Shadow",
+     "center": [
+      0.0,
+      0.02,
+      1.25
+     ],
+     "size": [
+      2.9,
+      0.12,
+      2.5
+     ]
     }
    ]
   },
@@ -338,26 +445,77 @@
     0
    ],
    "tris": 1064,
+   "lights": [],
    "objects": [
     {
      "name": "tower_round__Plaster",
-     "material": "Plaster"
+     "material": "Plaster",
+     "center": [
+      0.0,
+      0.0,
+      13.25
+     ],
+     "size": [
+      18.0,
+      18.0,
+      26.5
+     ]
     },
     {
      "name": "tower_round__PlasterDark",
-     "material": "PlasterDark"
+     "material": "PlasterDark",
+     "center": [
+      0.0,
+      0.0,
+      1.2
+     ],
+     "size": [
+      18.7,
+      18.7,
+      2.4
+     ]
     },
     {
      "name": "tower_round__Lime",
-     "material": "Lime"
+     "material": "Lime",
+     "center": [
+      0.0,
+      0.0,
+      26.45
+     ],
+     "size": [
+      15.62,
+      15.62,
+      4.9
+     ]
     },
     {
      "name": "tower_round__WoodDark",
-     "material": "WoodDark"
+     "material": "WoodDark",
+     "center": [
+      0.0,
+      0.0,
+      20.0
+     ],
+     "size": [
+      17.176,
+      17.8,
+      0.7799
+     ]
     },
     {
      "name": "tower_round__Shadow",
-     "material": "Shadow"
+     "material": "Shadow",
+     "center": [
+      0.0723,
+      -1.4686,
+      14.35
+     ],
+     "size": [
+      15.8067,
+      13.8756,
+      2.3
+     ]
     }
    ]
   },
@@ -368,46 +526,147 @@
     0
    ],
    "tris": 2468,
+   "lights": [],
    "objects": [
     {
      "name": "gate__Plaster",
-     "material": "Plaster"
+     "material": "Plaster",
+     "center": [
+      0.0,
+      0.0,
+      11.0
+     ],
+     "size": [
+      24.0,
+      12.0,
+      22.0
+     ]
     },
     {
      "name": "gate__PlasterDark",
-     "material": "PlasterDark"
+     "material": "PlasterDark",
+     "center": [
+      0.0,
+      0.0,
+      1.2
+     ],
+     "size": [
+      24.4,
+      12.4,
+      2.4
+     ]
     },
     {
      "name": "gate__Lime",
-     "material": "Lime"
+     "material": "Lime",
+     "center": [
+      0.0,
+      0.0,
+      12.65
+     ],
+     "size": [
+      24.3,
+      12.4,
+      25.3
+     ]
     },
     {
      "name": "gate__WoodDark",
-     "material": "WoodDark"
+     "material": "WoodDark",
+     "center": [
+      0.0,
+      0.0,
+      9.21
+     ],
+     "size": [
+      20.8189,
+      15.6,
+      18.42
+     ]
     },
     {
      "name": "gate__Wood",
-     "material": "Wood"
+     "material": "Wood",
+     "center": [
+      0.0,
+      0.0,
+      6.5
+     ],
+     "size": [
+      9.0,
+      12.7,
+      13.0
+     ]
     },
     {
      "name": "gate__Ochre",
-     "material": "Ochre"
+     "material": "Ochre",
+     "center": [
+      0.0,
+      0.0,
+      6.5
+     ],
+     "size": [
+      7.8386,
+      13.0,
+      11.1108
+     ]
     },
     {
      "name": "gate__TealPaint",
-     "material": "TealPaint"
+     "material": "TealPaint",
+     "center": [
+      0.0,
+      0.0,
+      3.25
+     ],
+     "size": [
+      7.8386,
+      13.0,
+      4.6108
+     ]
     },
     {
      "name": "gate__RedPaint",
-     "material": "RedPaint"
+     "material": "RedPaint",
+     "center": [
+      0.0,
+      0.0,
+      6.5
+     ],
+     "size": [
+      7.8386,
+      13.0,
+      4.6108
+     ]
     },
     {
      "name": "gate__Iron",
-     "material": "Iron"
+     "material": "Iron",
+     "center": [
+      0.0,
+      0.0,
+      6.5
+     ],
+     "size": [
+      8.46,
+      13.08,
+      12.58
+     ]
     },
     {
      "name": "gate__Shadow",
-     "material": "Shadow"
+     "material": "Shadow",
+     "center": [
+      0.0,
+      0.0,
+      18.9
+     ],
+     "size": [
+      17.6,
+      12.24,
+      3.8
+     ]
     }
    ]
   },
@@ -418,34 +677,105 @@
     0
    ],
    "tris": 864,
+   "lights": [],
    "objects": [
     {
      "name": "door_small__Wood",
-     "material": "Wood"
+     "material": "Wood",
+     "center": [
+      0.0,
+      0.05,
+      3.3
+     ],
+     "size": [
+      3.6,
+      0.4,
+      6.6
+     ]
     },
     {
      "name": "door_small__WoodDark",
-     "material": "WoodDark"
+     "material": "WoodDark",
+     "center": [
+      0.0,
+      0.35,
+      3.65
+     ],
+     "size": [
+      5.0,
+      0.7,
+      7.3
+     ]
     },
     {
      "name": "door_small__Ochre",
-     "material": "Ochre"
+     "material": "Ochre",
+     "center": [
+      0.0,
+      0.35,
+      3.3
+     ],
+     "size": [
+      3.1355,
+      0.1,
+      5.4943
+     ]
     },
     {
      "name": "door_small__TealPaint",
-     "material": "TealPaint"
+     "material": "TealPaint",
+     "center": [
+      0.0,
+      0.35,
+      1.65
+     ],
+     "size": [
+      3.1355,
+      0.1,
+      2.1943
+     ]
     },
     {
      "name": "door_small__RedPaint",
-     "material": "RedPaint"
+     "material": "RedPaint",
+     "center": [
+      0.0,
+      0.35,
+      3.3
+     ],
+     "size": [
+      3.1355,
+      0.1,
+      2.1943
+     ]
     },
     {
      "name": "door_small__Iron",
-     "material": "Iron"
+     "material": "Iron",
+     "center": [
+      0.0,
+      0.345,
+      3.3
+     ],
+     "size": [
+      3.492,
+      0.19,
+      6.18
+     ]
     },
     {
      "name": "door_small__Lime",
-     "material": "Lime"
+     "material": "Lime",
+     "center": [
+      0.0,
+      -0.05,
+      3.4
+     ],
+     "size": [
+      4.6,
+      0.3,
+      7.4
+     ]
     }
    ]
   },
@@ -456,22 +786,63 @@
     0
    ],
    "tris": 1272,
+   "lights": [],
    "objects": [
     {
      "name": "palm_tall__PalmTrunk",
-     "material": "PalmTrunk"
+     "material": "PalmTrunk",
+     "center": [
+      0.7193,
+      0.1782,
+      11.3955
+     ],
+     "size": [
+      3.0929,
+      1.9351,
+      22.809
+     ]
     },
     {
      "name": "palm_tall__PalmLeaf",
-     "material": "PalmLeaf"
+     "material": "PalmLeaf",
+     "center": [
+      0.9718,
+      0.1285,
+      20.063
+     ],
+     "size": [
+      15.8858,
+      16.7914,
+      9.4129
+     ]
     },
     {
      "name": "palm_tall__PalmDry",
-     "material": "PalmDry"
+     "material": "PalmDry",
+     "center": [
+      4.7275,
+      2.7418,
+      16.2441
+     ],
+     "size": [
+      6.327,
+      6.2968,
+      11.5118
+     ]
     },
     {
      "name": "palm_tall__Date",
-     "material": "Date"
+     "material": "Date",
+     "center": [
+      1.6,
+      0.48,
+      21.1
+     ],
+     "size": [
+      2.3507,
+      2.4579,
+      1.2
+     ]
     }
    ]
   },
@@ -482,22 +853,63 @@
     0
    ],
    "tris": 1216,
+   "lights": [],
    "objects": [
     {
      "name": "palm_mid__PalmTrunk",
-     "material": "PalmTrunk"
+     "material": "PalmTrunk",
+     "center": [
+      -0.5193,
+      -0.0929,
+      8.3954
+     ],
+     "size": [
+      2.6929,
+      1.8657,
+      16.8091
+     ]
     },
     {
      "name": "palm_mid__PalmLeaf",
-     "material": "PalmLeaf"
+     "material": "PalmLeaf",
+     "center": [
+      -0.9922,
+      -0.4221,
+      14.0959
+     ],
+     "size": [
+      15.5446,
+      17.3658,
+      6.9659
+     ]
     },
     {
      "name": "palm_mid__PalmDry",
-     "material": "PalmDry"
+     "material": "PalmDry",
+     "center": [
+      1.6213,
+      2.431,
+      10.063
+     ],
+     "size": [
+      5.7503,
+      6.2111,
+      11.874
+     ]
     },
     {
      "name": "palm_mid__Date",
-     "material": "Date"
+     "material": "Date",
+     "center": [
+      -1.2,
+      -0.36,
+      15.1
+     ],
+     "size": [
+      2.3507,
+      2.4579,
+      1.2
+     ]
     }
    ]
   },
@@ -508,22 +920,63 @@
     0
    ],
    "tris": 1104,
+   "lights": [],
    "objects": [
     {
      "name": "palm_young__PalmTrunk",
-     "material": "PalmTrunk"
+     "material": "PalmTrunk",
+     "center": [
+      0.1693,
+      0.0253,
+      4.3961
+     ],
+     "size": [
+      1.9929,
+      1.6293,
+      8.8078
+     ]
     },
     {
      "name": "palm_young__PalmLeaf",
-     "material": "PalmLeaf"
+     "material": "PalmLeaf",
+     "center": [
+      0.5938,
+      0.3932,
+      6.4128
+     ],
+     "size": [
+      17.0622,
+      16.9515,
+      9.3354
+     ]
     },
     {
      "name": "palm_young__PalmDry",
-     "material": "PalmDry"
+     "material": "PalmDry",
+     "center": [
+      2.9123,
+      2.957,
+      2.0226
+     ],
+     "size": [
+      6.32,
+      6.1181,
+      11.9549
+     ]
     },
     {
      "name": "palm_young__Date",
-     "material": "Date"
+     "material": "Date",
+     "center": [
+      0.5,
+      0.15,
+      7.1
+     ],
+     "size": [
+      2.3507,
+      2.4579,
+      1.2
+     ]
     }
    ]
   },
@@ -534,14 +987,35 @@
     0
    ],
    "tris": 168,
+   "lights": [],
    "objects": [
     {
      "name": "crate__Wood",
-     "material": "Wood"
+     "material": "Wood",
+     "center": [
+      0.0,
+      0.0,
+      1.5
+     ],
+     "size": [
+      3.0,
+      3.0,
+      3.0
+     ]
     },
     {
      "name": "crate__WoodDark",
-     "material": "WoodDark"
+     "material": "WoodDark",
+     "center": [
+      0.0,
+      0.0,
+      1.55
+     ],
+     "size": [
+      3.18,
+      3.18,
+      3.1
+     ]
     }
    ]
   },
@@ -552,14 +1026,35 @@
     0
    ],
    "tris": 504,
+   "lights": [],
    "objects": [
     {
      "name": "crate_stack__Wood",
-     "material": "Wood"
+     "material": "Wood",
+     "center": [
+      1.7,
+      0.1369,
+      2.85
+     ],
+     "size": [
+      6.4,
+      3.3261,
+      5.7
+     ]
     },
     {
      "name": "crate_stack__WoodDark",
-     "material": "WoodDark"
+     "material": "WoodDark",
+     "center": [
+      1.7,
+      0.1388,
+      2.9
+     ],
+     "size": [
+      6.58,
+      3.5024,
+      5.8
+     ]
     }
    ]
   },
@@ -570,14 +1065,35 @@
     0
    ],
    "tris": 220,
+   "lights": [],
    "objects": [
     {
      "name": "jar_big__Clay",
-     "material": "Clay"
+     "material": "Clay",
+     "center": [
+      0.0,
+      0.0,
+      1.7
+     ],
+     "size": [
+      3.4,
+      3.3148,
+      3.4
+     ]
     },
     {
      "name": "jar_big__TealPaint",
-     "material": "TealPaint"
+     "material": "TealPaint",
+     "center": [
+      0.0,
+      0.0,
+      2.108
+     ],
+     "size": [
+      3.2485,
+      3.332,
+      0.204
+     ]
     }
    ]
   },
@@ -588,14 +1104,35 @@
     0
    ],
    "tris": 220,
+   "lights": [],
    "objects": [
     {
      "name": "jar_small__ClayLight",
-     "material": "ClayLight"
+     "material": "ClayLight",
+     "center": [
+      0.0,
+      0.0,
+      1.1
+     ],
+     "size": [
+      2.2,
+      2.1448,
+      2.2
+     ]
     },
     {
      "name": "jar_small__RedPaint",
-     "material": "RedPaint"
+     "material": "RedPaint",
+     "center": [
+      0.0,
+      0.0,
+      1.364
+     ],
+     "size": [
+      2.1019,
+      2.156,
+      0.132
+     ]
     }
    ]
   },
@@ -606,14 +1143,35 @@
     0
    ],
    "tris": 88,
+   "lights": [],
    "objects": [
     {
      "name": "basket__Straw",
-     "material": "Straw"
+     "material": "Straw",
+     "center": [
+      0.0,
+      0.0,
+      0.7
+     ],
+     "size": [
+      2.07,
+      2.07,
+      1.4
+     ]
     },
     {
      "name": "basket__Rope",
-     "material": "Rope"
+     "material": "Rope",
+     "center": [
+      0.0,
+      0.0,
+      1.4
+     ],
+     "size": [
+      2.1,
+      2.1,
+      0.15
+     ]
     }
    ]
   },
@@ -624,14 +1182,35 @@
     0
    ],
    "tris": 272,
+   "lights": [],
    "objects": [
     {
      "name": "canopy__WoodDark",
-     "material": "WoodDark"
+     "material": "WoodDark",
+     "center": [
+      0.0,
+      0.0124,
+      3.5975
+     ],
+     "size": [
+      12.6,
+      9.4752,
+      7.195
+     ]
     },
     {
      "name": "canopy__Sadu",
-     "material": "Sadu"
+     "material": "Sadu",
+     "center": [
+      0.0,
+      0.0,
+      6.65
+     ],
+     "size": [
+      12.0,
+      9.0,
+      0.9
+     ]
     }
    ]
   },
@@ -642,14 +1221,35 @@
     0
    ],
    "tris": 272,
+   "lights": [],
    "objects": [
     {
      "name": "canopy_big__WoodDark",
-     "material": "WoodDark"
+     "material": "WoodDark",
+     "center": [
+      0.0,
+      0.0124,
+      4.5975
+     ],
+     "size": [
+      18.6,
+      13.4752,
+      9.195
+     ]
     },
     {
      "name": "canopy_big__Sadu",
-     "material": "Sadu"
+     "material": "Sadu",
+     "center": [
+      0.0,
+      0.0,
+      8.65
+     ],
+     "size": [
+      18.0,
+      13.0,
+      0.9
+     ]
     }
    ]
   },
@@ -660,18 +1260,49 @@
     0
    ],
    "tris": 120,
+   "lights": [],
    "objects": [
     {
      "name": "banner__WoodDark",
-     "material": "WoodDark"
+     "material": "WoodDark",
+     "center": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      3.4,
+      0.3,
+      0.2598
+     ]
     },
     {
      "name": "banner__Sadu",
-     "material": "Sadu"
+     "material": "Sadu",
+     "center": [
+      0.0,
+      -0.07,
+      -3.0
+     ],
+     "size": [
+      2.6,
+      0.04,
+      6.0
+     ]
     },
     {
      "name": "banner__Cloth",
-     "material": "Cloth"
+     "material": "Cloth",
+     "center": [
+      0.0,
+      -0.05,
+      -6.35
+     ],
+     "size": [
+      2.72,
+      0.08,
+      0.7
+     ]
     }
    ]
   },
@@ -682,14 +1313,35 @@
     0
    ],
    "tris": 228,
+   "lights": [],
    "objects": [
     {
      "name": "rug__Sadu",
-     "material": "Sadu"
+     "material": "Sadu",
+     "center": [
+      0.0,
+      0.0,
+      0.03
+     ],
+     "size": [
+      8.0,
+      5.0,
+      0.06
+     ]
     },
     {
      "name": "rug__Cloth",
-     "material": "Cloth"
+     "material": "Cloth",
+     "center": [
+      0.0,
+      0.0,
+      0.02
+     ],
+     "size": [
+      9.0,
+      4.5644,
+      0.04
+     ]
     }
    ]
   },
@@ -700,14 +1352,35 @@
     0
    ],
    "tris": 228,
+   "lights": [],
    "objects": [
     {
      "name": "rug_long__Sadu",
-     "material": "Sadu"
+     "material": "Sadu",
+     "center": [
+      0.0,
+      0.0,
+      0.03
+     ],
+     "size": [
+      14.0,
+      4.0,
+      0.06
+     ]
     },
     {
      "name": "rug_long__Cloth",
-     "material": "Cloth"
+     "material": "Cloth",
+     "center": [
+      0.0,
+      0.0,
+      0.02
+     ],
+     "size": [
+      15.0,
+      3.6756,
+      0.04
+     ]
     }
    ]
   },
@@ -718,18 +1391,49 @@
     0
    ],
    "tris": 300,
+   "lights": [],
    "objects": [
     {
      "name": "pergola__PalmTrunk",
-     "material": "PalmTrunk"
+     "material": "PalmTrunk",
+     "center": [
+      0.0,
+      0.0149,
+      3.6219
+     ],
+     "size": [
+      10.8,
+      8.5703,
+      7.2437
+     ]
     },
     {
      "name": "pergola__WoodDark",
-     "material": "WoodDark"
+     "material": "WoodDark",
+     "center": [
+      0.0,
+      0.0,
+      7.3134
+     ],
+     "size": [
+      10.2663,
+      9.2,
+      0.2533
+     ]
     },
     {
      "name": "pergola__Straw",
-     "material": "Straw"
+     "material": "Straw",
+     "center": [
+      0.0,
+      0.0,
+      7.55
+     ],
+     "size": [
+      11.0,
+      9.0,
+      0.25
+     ]
     }
    ]
   },
@@ -740,18 +1444,49 @@
     0
    ],
    "tris": 368,
+   "lights": [],
    "objects": [
     {
      "name": "mannequin__WoodDark",
-     "material": "WoodDark"
+     "material": "WoodDark",
+     "center": [
+      0.0,
+      0.0,
+      1.55
+     ],
+     "size": [
+      2.4,
+      2.4,
+      3.1
+     ]
     },
     {
      "name": "mannequin__Straw",
-     "material": "Straw"
+     "material": "Straw",
+     "center": [
+      0.0,
+      0.0,
+      4.75
+     ],
+     "size": [
+      4.6,
+      2.28,
+      4.6
+     ]
     },
     {
      "name": "mannequin__Rope",
-     "material": "Rope"
+     "material": "Rope",
+     "center": [
+      0.0,
+      0.0,
+      4.725
+     ],
+     "size": [
+      1.8641,
+      1.96,
+      2.5
+     ]
     }
    ]
   },
@@ -762,22 +1497,63 @@
     0
    ],
    "tris": 392,
+   "lights": [],
    "objects": [
     {
      "name": "target__WoodDark",
-     "material": "WoodDark"
+     "material": "WoodDark",
+     "center": [
+      0.0,
+      0.0,
+      3.1125
+     ],
+     "size": [
+      5.6,
+      2.4,
+      6.225
+     ]
     },
     {
      "name": "target__Rope",
-     "material": "Rope"
+     "material": "Rope",
+     "center": [
+      0.0,
+      0.0057,
+      5.5
+     ],
+     "size": [
+      1.9141,
+      0.1085,
+      1.0
+     ]
     },
     {
      "name": "target__Straw",
-     "material": "Straw"
+     "material": "Straw",
+     "center": [
+      0.0,
+      -0.0275,
+      3.6
+     ],
+     "size": [
+      3.5,
+      0.405,
+      3.5
+     ]
     },
     {
      "name": "target__RedPaint",
-     "material": "RedPaint"
+     "material": "RedPaint",
+     "center": [
+      0.0,
+      -0.21,
+      3.6
+     ],
+     "size": [
+      2.6,
+      0.08,
+      2.6
+     ]
     }
    ]
   },
@@ -788,18 +1564,49 @@
     0
    ],
    "tris": 36,
+   "lights": [],
    "objects": [
     {
      "name": "popup_post__StoneDark",
-     "material": "StoneDark"
+     "material": "StoneDark",
+     "center": [
+      0.0,
+      0.0,
+      0.25
+     ],
+     "size": [
+      1.6,
+      1.6,
+      0.5
+     ]
     },
     {
      "name": "popup_post__WoodDark",
-     "material": "WoodDark"
+     "material": "WoodDark",
+     "center": [
+      0.0,
+      0.0,
+      2.0
+     ],
+     "size": [
+      0.35,
+      0.35,
+      3.0
+     ]
     },
     {
      "name": "popup_post__Brass",
-     "material": "Brass"
+     "material": "Brass",
+     "center": [
+      0.0,
+      0.0,
+      3.55
+     ],
+     "size": [
+      0.7,
+      0.7,
+      0.1
+     ]
     }
    ]
   },
@@ -810,14 +1617,35 @@
     0
    ],
    "tris": 120,
+   "lights": [],
    "objects": [
     {
      "name": "dummy_pad__StoneDark",
-     "material": "StoneDark"
+     "material": "StoneDark",
+     "center": [
+      0.0,
+      0.0,
+      0.15
+     ],
+     "size": [
+      3.6,
+      3.6,
+      0.3
+     ]
     },
     {
      "name": "dummy_pad__Brass",
-     "material": "Brass"
+     "material": "Brass",
+     "center": [
+      0.0,
+      0.0,
+      0.32
+     ],
+     "size": [
+      3.0,
+      3.0,
+      0.05
+     ]
     }
    ]
   },
@@ -828,14 +1656,35 @@
     0
    ],
    "tris": 120,
+   "lights": [],
    "objects": [
     {
      "name": "ally_pad__StoneDark",
-     "material": "StoneDark"
+     "material": "StoneDark",
+     "center": [
+      0.0,
+      0.0,
+      0.15
+     ],
+     "size": [
+      3.6,
+      3.6,
+      0.3
+     ]
     },
     {
      "name": "ally_pad__TurquoiseTile",
-     "material": "TurquoiseTile"
+     "material": "TurquoiseTile",
+     "center": [
+      0.0,
+      0.0,
+      0.32
+     ],
+     "size": [
+      3.0,
+      3.0,
+      0.05
+     ]
     }
    ]
   },
@@ -846,14 +1695,35 @@
     0
    ],
    "tris": 84,
+   "lights": [],
    "objects": [
     {
      "name": "rail8__Iron",
-     "material": "Iron"
+     "material": "Iron",
+     "center": [
+      0.0,
+      0.0,
+      0.35
+     ],
+     "size": [
+      8.0,
+      1.58,
+      0.25
+     ]
     },
     {
      "name": "rail8__WoodDark",
-     "material": "WoodDark"
+     "material": "WoodDark",
+     "center": [
+      0.0,
+      0.0,
+      0.12
+     ],
+     "size": [
+      6.9,
+      2.2,
+      0.24
+     ]
     }
    ]
   },
@@ -864,14 +1734,35 @@
     0
    ],
    "tris": 156,
+   "lights": [],
    "objects": [
     {
      "name": "cart__Wood",
-     "material": "Wood"
+     "material": "Wood",
+     "center": [
+      0.0,
+      0.0,
+      0.9
+     ],
+     "size": [
+      2.6,
+      2.0,
+      0.3
+     ]
     },
     {
      "name": "cart__Iron",
-     "material": "Iron"
+     "material": "Iron",
+     "center": [
+      0.0,
+      0.0,
+      0.55
+     ],
+     "size": [
+      2.5608,
+      1.55,
+      0.8
+     ]
     }
    ]
   },
@@ -882,10 +1773,21 @@
     0
    ],
    "tris": 396,
+   "lights": [],
    "objects": [
     {
      "name": "num_10__Lime",
-     "material": "Lime"
+     "material": "Lime",
+     "center": [
+      0.258,
+      0.123,
+      0.05
+     ],
+     "size": [
+      2.304,
+      2.1,
+      0.06
+     ]
     }
    ]
   },
@@ -896,10 +1798,21 @@
     0
    ],
    "tris": 736,
+   "lights": [],
    "objects": [
     {
      "name": "num_20__Lime",
-     "material": "Lime"
+     "material": "Lime",
+     "center": [
+      0.006,
+      0.123,
+      0.05
+     ],
+     "size": [
+      2.808,
+      2.1,
+      0.06
+     ]
     }
    ]
   },
@@ -910,10 +1823,21 @@
     0
    ],
    "tris": 968,
+   "lights": [],
    "objects": [
     {
      "name": "num_30__Lime",
-     "material": "Lime"
+     "material": "Lime",
+     "center": [
+      0.051,
+      0.123,
+      0.05
+     ],
+     "size": [
+      2.718,
+      2.1,
+      0.06
+     ]
     }
    ]
   },
@@ -924,10 +1848,21 @@
     0
    ],
    "tris": 692,
+   "lights": [],
    "objects": [
     {
      "name": "num_50__Lime",
-     "material": "Lime"
+     "material": "Lime",
+     "center": [
+      0.03,
+      0.123,
+      0.05
+     ],
+     "size": [
+      2.76,
+      2.1,
+      0.06
+     ]
     }
    ]
   },
@@ -938,14 +1873,35 @@
     0
    ],
    "tris": 24,
+   "lights": [],
    "objects": [
     {
      "name": "dist_post__WoodDark",
-     "material": "WoodDark"
+     "material": "WoodDark",
+     "center": [
+      0.0,
+      0.0,
+      1.6
+     ],
+     "size": [
+      1.6,
+      1.0,
+      3.2
+     ]
     },
     {
      "name": "dist_post__Iron",
-     "material": "Iron"
+     "material": "Iron",
+     "center": [
+      0.0,
+      0.0,
+      3.25
+     ],
+     "size": [
+      1.7,
+      1.1,
+      0.12
+     ]
     }
    ]
   },
@@ -956,18 +1912,49 @@
     0
    ],
    "tris": 480,
+   "lights": [],
    "objects": [
     {
      "name": "capture_ring__Brass",
-     "material": "Brass"
+     "material": "Brass",
+     "center": [
+      0.0,
+      0.0,
+      0.15
+     ],
+     "size": [
+      29.2,
+      29.2,
+      0.3
+     ]
     },
     {
      "name": "capture_ring__TurquoiseTile",
-     "material": "TurquoiseTile"
+     "material": "TurquoiseTile",
+     "center": [
+      0.0,
+      0.0,
+      0.17
+     ],
+     "size": [
+      27.2,
+      27.2,
+      0.34
+     ]
     },
     {
      "name": "capture_ring__Turquoise",
-     "material": "Turquoise"
+     "material": "Turquoise",
+     "center": [
+      0.0,
+      0.0,
+      0.14
+     ],
+     "size": [
+      25.4,
+      25.4,
+      0.0
+     ]
     }
    ]
   },
@@ -978,26 +1965,77 @@
     0
    ],
    "tris": 112,
+   "lights": [],
    "objects": [
     {
      "name": "lever__StoneDark",
-     "material": "StoneDark"
+     "material": "StoneDark",
+     "center": [
+      0.0,
+      0.0,
+      1.6
+     ],
+     "size": [
+      2.2,
+      2.2,
+      3.2
+     ]
     },
     {
      "name": "lever__Lime",
-     "material": "Lime"
+     "material": "Lime",
+     "center": [
+      0.0,
+      0.0,
+      3.3
+     ],
+     "size": [
+      2.5,
+      2.5,
+      0.25
+     ]
     },
     {
      "name": "lever__Brass",
-     "material": "Brass"
+     "material": "Brass",
+     "center": [
+      0.0,
+      -1.12,
+      2.2
+     ],
+     "size": [
+      1.4,
+      0.06,
+      1.4
+     ]
     },
     {
      "name": "lever__WoodDark",
-     "material": "WoodDark"
+     "material": "WoodDark",
+     "center": [
+      0.0,
+      0.5753,
+      4.4531
+     ],
+     "size": [
+      0.3,
+      1.4139,
+      2.25
+     ]
     },
     {
      "name": "lever__RedPaint",
-     "material": "RedPaint"
+     "material": "RedPaint",
+     "center": [
+      0.0,
+      -1.15,
+      5.5
+     ],
+     "size": [
+      0.6657,
+      0.6657,
+      0.7
+     ]
     }
    ]
   },
@@ -1008,14 +2046,35 @@
     0
    ],
    "tris": 60,
+   "lights": [],
    "objects": [
     {
      "name": "board__WoodDark",
-     "material": "WoodDark"
+     "material": "WoodDark",
+     "center": [
+      0.0,
+      0.0125,
+      4.2
+     ],
+     "size": [
+      8.6,
+      0.625,
+      8.4
+     ]
     },
     {
      "name": "board__Wood",
-     "material": "Wood"
+     "material": "Wood",
+     "center": [
+      0.0,
+      0.0,
+      5.75
+     ],
+     "size": [
+      8.0,
+      0.3,
+      4.5
+     ]
     }
    ]
   },
@@ -1026,224 +2085,912 @@
     0
    ],
    "tris": 96,
+   "lights": [],
    "objects": [
     {
      "name": "flag_goal__WoodDark",
-     "material": "WoodDark"
+     "material": "WoodDark",
+     "center": [
+      0.0,
+      0.0089,
+      4.0
+     ],
+     "size": [
+      0.351,
+      0.3422,
+      8.0
+     ]
     },
     {
      "name": "flag_goal__Sadu",
-     "material": "Sadu"
+     "material": "Sadu",
+     "center": [
+      1.6,
+      0.0,
+      6.7
+     ],
+     "size": [
+      3.0,
+      0.0,
+      2.2
+     ]
     },
     {
      "name": "flag_goal__Brass",
-     "material": "Brass"
+     "material": "Brass",
+     "center": [
+      0.0,
+      0.0,
+      8.1
+     ],
+     "size": [
+      0.4755,
+      0.4755,
+      0.5
+     ]
+    }
+   ]
+  },
+  "brazier": {
+   "offset": [
+    441.8583195954561,
+    0,
+    0
+   ],
+   "tris": 292,
+   "lights": [
+    {
+     "offset": [
+      0,
+      0,
+      4.8
+     ],
+     "kind": "fire",
+     "range": 26.0,
+     "brightness": 2.2,
+     "color": [
+      255,
+      150,
+      70
+     ],
+     "shadows": true
+    }
+   ],
+   "objects": [
+    {
+     "name": "brazier__Iron",
+     "material": "Iron",
+     "center": [
+      0.0,
+      0.0,
+      1.5901
+     ],
+     "size": [
+      2.325,
+      2.325,
+      3.2199
+     ]
+    },
+    {
+     "name": "brazier__Brass",
+     "material": "Brass",
+     "center": [
+      0.0,
+      0.0,
+      3.22
+     ],
+     "size": [
+      2.36,
+      2.36,
+      0.1
+     ]
+    },
+    {
+     "name": "brazier__Flame",
+     "material": "Flame",
+     "center": [
+      0.0334,
+      0.0,
+      4.0535
+     ],
+     "size": [
+      1.1874,
+      1.3057,
+      1.807
+     ]
+    },
+    {
+     "name": "brazier__FlameCore",
+     "material": "FlameCore",
+     "center": [
+      0.0,
+      0.0,
+      4.05
+     ],
+     "size": [
+      0.6582,
+      0.76,
+      1.8
+     ]
+    },
+    {
+     "name": "brazier__Ember",
+     "material": "Ember",
+     "center": [
+      0.0,
+      0.0,
+      3.2
+     ],
+     "size": [
+      1.4266,
+      1.5,
+      0.2
+     ]
+    }
+   ]
+  },
+  "brazier_low": {
+   "offset": [
+    448.21831949055195,
+    0,
+    0
+   ],
+   "tris": 280,
+   "lights": [
+    {
+     "offset": [
+      0,
+      0,
+      2.5
+     ],
+     "kind": "fire",
+     "range": 26.0,
+     "brightness": 2.2,
+     "color": [
+      255,
+      150,
+      70
+     ],
+     "shadows": true
+    }
+   ],
+   "objects": [
+    {
+     "name": "brazier_low__StoneDark",
+     "material": "StoneDark",
+     "center": [
+      0.0,
+      0.0,
+      0.3
+     ],
+     "size": [
+      1.9021,
+      2.0,
+      0.6
+     ]
+    },
+    {
+     "name": "brazier_low__Iron",
+     "material": "Iron",
+     "center": [
+      0.0,
+      0.0,
+      0.55
+     ],
+     "size": [
+      2.325,
+      2.325,
+      0.7
+     ]
+    },
+    {
+     "name": "brazier_low__Brass",
+     "material": "Brass",
+     "center": [
+      0.0,
+      0.0,
+      0.92
+     ],
+     "size": [
+      2.36,
+      2.36,
+      0.1
+     ]
+    },
+    {
+     "name": "brazier_low__Flame",
+     "material": "Flame",
+     "center": [
+      0.0334,
+      0.0,
+      1.8452
+     ],
+     "size": [
+      1.1874,
+      1.3057,
+      1.9904
+     ]
+    },
+    {
+     "name": "brazier_low__FlameCore",
+     "material": "FlameCore",
+     "center": [
+      0.0,
+      0.0,
+      1.75
+     ],
+     "size": [
+      0.6582,
+      0.76,
+      1.8
+     ]
+    },
+    {
+     "name": "brazier_low__Ember",
+     "material": "Ember",
+     "center": [
+      0.0,
+      0.0,
+      0.9
+     ],
+     "size": [
+      1.4266,
+      1.5,
+      0.2
+     ]
+    }
+   ]
+  },
+  "lantern_wall": {
+   "offset": [
+    453.814011618495,
+    0,
+    0
+   ],
+   "tris": 168,
+   "lights": [
+    {
+     "offset": [
+      0,
+      1.2,
+      -0.4
+     ],
+     "kind": "lamp",
+     "range": 18.0,
+     "brightness": 1.4,
+     "color": [
+      255,
+      176,
+      96
+     ],
+     "shadows": false
+    }
+   ],
+   "objects": [
+    {
+     "name": "lantern_wall__Iron",
+     "material": "Iron",
+     "center": [
+      0.0,
+      0.84,
+      0.0375
+     ],
+     "size": [
+      0.8314,
+      1.68,
+      2.525
+     ]
+    },
+    {
+     "name": "lantern_wall__LampGlow",
+     "material": "LampGlow",
+     "center": [
+      0.0,
+      1.2,
+      -0.4
+     ],
+     "size": [
+      0.5716,
+      0.66,
+      1.3
+     ]
+    }
+   ]
+  },
+  "lantern_hang": {
+   "offset": [
+    458.64539597928524,
+    0,
+    0
+   ],
+   "tris": 144,
+   "lights": [
+    {
+     "offset": [
+      0,
+      0,
+      -1.75
+     ],
+     "kind": "lamp",
+     "range": 16.0,
+     "brightness": 1.3,
+     "color": [
+      255,
+      176,
+      96
+     ],
+     "shadows": false
+    }
+   ],
+   "objects": [
+    {
+     "name": "lantern_hang__Iron",
+     "material": "Iron",
+     "center": [
+      0.0,
+      0.0,
+      -1.2875
+     ],
+     "size": [
+      0.8314,
+      0.96,
+      2.575
+     ]
+    },
+    {
+     "name": "lantern_hang__LampGlow",
+     "material": "LampGlow",
+     "center": [
+      0.0,
+      0.0,
+      -1.75
+     ],
+     "size": [
+      0.5716,
+      0.66,
+      1.3
+     ]
+    }
+   ]
+  },
+  "lamp_post": {
+   "offset": [
+    463.6610881835222,
+    0,
+    0
+   ],
+   "tris": 180,
+   "lights": [
+    {
+     "offset": [
+      0,
+      -1.7,
+      6.6
+     ],
+     "kind": "lamp",
+     "range": 20.0,
+     "brightness": 1.6,
+     "color": [
+      255,
+      176,
+      96
+     ],
+     "shadows": false
+    }
+   ],
+   "objects": [
+    {
+     "name": "lamp_post__StoneDark",
+     "material": "StoneDark",
+     "center": [
+      0.0,
+      0.0,
+      0.3
+     ],
+     "size": [
+      1.2,
+      1.2,
+      0.6
+     ]
+    },
+    {
+     "name": "lamp_post__WoodDark",
+     "material": "WoodDark",
+     "center": [
+      0.0,
+      -0.8875,
+      4.5
+     ],
+     "size": [
+      0.45,
+      2.225,
+      8.4
+     ]
+    },
+    {
+     "name": "lamp_post__Iron",
+     "material": "Iron",
+     "center": [
+      0.0,
+      -1.7,
+      7.0375
+     ],
+     "size": [
+      0.8314,
+      0.96,
+      2.525
+     ]
+    },
+    {
+     "name": "lamp_post__LampGlow",
+     "material": "LampGlow",
+     "center": [
+      0.0,
+      -1.7,
+      6.6
+     ],
+     "size": [
+      0.5716,
+      0.66,
+      1.3
+     ]
     }
    ]
   },
   "window": {
    "offset": [
-    441.9783196002245,
+    469.56108815968037,
     0,
     0
    ],
    "tris": 116,
+   "lights": [],
    "objects": [
     {
      "name": "window__Shadow",
-     "material": "Shadow"
+     "material": "Shadow",
+     "center": [
+      0.0,
+      0.03,
+      0.0
+     ],
+     "size": [
+      1.5,
+      0.1,
+      2.0
+     ]
     },
     {
      "name": "window__WoodDark",
-     "material": "WoodDark"
+     "material": "WoodDark",
+     "center": [
+      0.0,
+      0.275,
+      0.2529
+     ],
+     "size": [
+      2.6,
+      0.61,
+      2.9059
+     ]
     },
     {
      "name": "window__Wood",
-     "material": "Wood"
+     "material": "Wood",
+     "center": [
+      0.0,
+      0.1,
+      0.0
+     ],
+     "size": [
+      0.92,
+      0.12,
+      1.9
+     ]
     }
    ]
   },
   "well": {
    "offset": [
-    449.9865407496691,
+    477.56930930912495,
     0,
     0
    ],
    "tris": 360,
+   "lights": [],
    "objects": [
     {
      "name": "well__Plaster",
-     "material": "Plaster"
+     "material": "Plaster",
+     "center": [
+      0.0,
+      0.0,
+      1.25
+     ],
+     "size": [
+      5.121,
+      5.2,
+      2.5
+     ]
     },
     {
      "name": "well__PlasterLight",
-     "material": "PlasterLight"
+     "material": "PlasterLight",
+     "center": [
+      0.0,
+      0.0,
+      2.6
+     ],
+     "size": [
+      5.4164,
+      5.5,
+      0.3
+     ]
     },
     {
      "name": "well__Shadow",
-     "material": "Shadow"
+     "material": "Shadow",
+     "center": [
+      0.0,
+      0.0,
+      2.62
+     ],
+     "size": [
+      3.7423,
+      3.8,
+      0.3
+     ]
     },
     {
      "name": "well__PalmTrunk",
-     "material": "PalmTrunk"
+     "material": "PalmTrunk",
+     "center": [
+      0.0,
+      0.0149,
+      3.6
+     ],
+     "size": [
+      5.185,
+      0.5703,
+      7.2
+     ]
     },
     {
      "name": "well__WoodDark",
-     "material": "WoodDark"
+     "material": "WoodDark",
+     "center": [
+      0.0,
+      -0.46,
+      5.2322
+     ],
+     "size": [
+      5.4,
+      1.36,
+      3.9645
+     ]
     },
     {
      "name": "well__Wood",
-     "material": "Wood"
+     "material": "Wood",
+     "center": [
+      0.0,
+      0.0,
+      7.0
+     ],
+     "size": [
+      0.4,
+      1.2,
+      1.1413
+     ]
     },
     {
      "name": "well__Rope",
-     "material": "Rope"
+     "material": "Rope",
+     "center": [
+      0.0,
+      -0.6,
+      5.4
+     ],
+     "size": [
+      0.1,
+      0.1,
+      3.2
+     ]
     }
    ]
   },
   "ledge": {
    "offset": [
-    458.69476194679737,
+    486.27753050625324,
     0,
     0
    ],
    "tris": 36,
+   "lights": [],
    "objects": [
     {
      "name": "ledge__Wood",
-     "material": "Wood"
+     "material": "Wood",
+     "center": [
+      0.0,
+      1.0,
+      -0.15
+     ],
+     "size": [
+      4.0,
+      2.0,
+      0.3
+     ]
     },
     {
      "name": "ledge__WoodDark",
-     "material": "WoodDark"
+     "material": "WoodDark",
+     "center": [
+      0.0,
+      0.9,
+      -0.55
+     ],
+     "size": [
+      3.2,
+      2.2,
+      0.5
+     ]
     }
    ]
   },
   "bridge12": {
    "offset": [
-    471.19476194679737,
+    498.77753050625324,
     0,
     0
    ],
    "tris": 364,
+   "lights": [],
    "objects": [
     {
      "name": "bridge12__Wood",
-     "material": "Wood"
+     "material": "Wood",
+     "center": [
+      0.0,
+      0.0,
+      -0.165
+     ],
+     "size": [
+      11.9262,
+      4.0,
+      0.33
+     ]
     },
     {
      "name": "bridge12__PalmTrunk",
-     "material": "PalmTrunk"
+     "material": "PalmTrunk",
+     "center": [
+      0.0,
+      0.0,
+      -0.5
+     ],
+     "size": [
+      13.0,
+      4.3,
+      0.7
+     ]
     },
     {
      "name": "bridge12__Rope",
-     "material": "Rope"
+     "material": "Rope",
+     "center": [
+      0.0,
+      0.0067,
+      1.6
+     ],
+     "size": [
+      12.0,
+      4.1266,
+      0.1331
+     ]
     },
     {
      "name": "bridge12__WoodDark",
-     "material": "WoodDark"
+     "material": "WoodDark",
+     "center": [
+      0.0,
+      0.0,
+      0.8
+     ],
+     "size": [
+      12.2598,
+      4.3,
+      1.8
+     ]
     }
    ]
   },
   "ladder14": {
    "offset": [
-    482.6447619944811,
+    510.22753055393696,
     0,
     0
    ],
    "tris": 200,
+   "lights": [],
    "objects": [
     {
      "name": "ladder14__WoodDark",
-     "material": "WoodDark"
+     "material": "WoodDark",
+     "center": [
+      0.0,
+      0.6,
+      7.0
+     ],
+     "size": [
+      1.9,
+      0.3,
+      14.0
+     ]
     },
     {
      "name": "ladder14__Wood",
-     "material": "Wood"
+     "material": "Wood",
+     "center": [
+      0.0,
+      0.6105,
+      6.8
+     ],
+     "size": [
+      1.6,
+      0.199,
+      12.2092
+     ]
     }
    ]
   },
   "rock1": {
    "offset": [
-    488.06056009233,
+    515.6433286517859,
     0,
     0
    ],
    "tris": 80,
+   "lights": [],
    "objects": [
     {
      "name": "rock1__Rock",
-     "material": "Rock"
+     "material": "Rock",
+     "center": [
+      0.0117,
+      -0.0009,
+      0.5618
+     ],
+     "size": [
+      0.9549,
+      0.8572,
+      0.4651
+     ]
     }
    ]
   },
   "rock2": {
    "offset": [
-    493.06589309871197,
+    520.6486616581678,
     0,
     0
    ],
    "tris": 80,
+   "lights": [],
    "objects": [
     {
      "name": "rock2__Rock",
-     "material": "Rock"
+     "material": "Rock",
+     "center": [
+      -0.0063,
+      -0.0107,
+      0.5648
+     ],
+     "size": [
+      1.0198,
+      0.7691,
+      0.4697
+     ]
     }
    ]
   },
   "rock3": {
    "offset": [
-    498.0923114269972,
+    525.675079986453,
     0,
     0
    ],
    "tris": 80,
+   "lights": [],
    "objects": [
     {
      "name": "rock3__Rock",
-     "material": "Rock"
+     "material": "Rock",
+     "center": [
+      -0.0118,
+      -0.0108,
+      0.5607
+     ],
+     "size": [
+      1.0221,
+      0.7334,
+      0.4593
+     ]
     }
    ]
   },
   "mesa": {
    "offset": [
-    503.0819461196661,
+    530.664714679122,
     0,
     0
    ],
    "tris": 392,
+   "lights": [],
    "objects": [
     {
      "name": "mesa__Mesa",
-     "material": "Mesa"
+     "material": "Mesa",
+     "center": [
+      0.0161,
+      0.0026,
+      0.5
+     ],
+     "size": [
+      1.0128,
+      0.4618,
+      1.0
+     ]
     }
    ]
   },
   "dune": {
    "offset": [
-    508.12044011056423,
+    535.7032086700201,
     0,
     0
    ],
    "tris": 80,
+   "lights": [],
    "objects": [
     {
      "name": "dune__Sand",
-     "material": "Sand"
+     "material": "Sand",
+     "center": [
+      -0.0035,
+      0.0465,
+      0.0698
+     ],
+     "size": [
+      1.0251,
+      1.0082,
+      0.2027
+     ]
     }
    ]
   },
   "shrub": {
    "offset": [
-    513.4957593530416,
+    541.0785279124975,
     0,
     0
    ],
    "tris": 100,
+   "lights": [],
    "objects": [
     {
      "name": "shrub__Shrub",
-     "material": "Shrub"
+     "material": "Shrub",
+     "center": [
+      0.0637,
+      -0.0229,
+      0.6251
+     ],
+     "size": [
+      1.8599,
+      2.0574,
+      0.6103
+     ]
     }
    ]
   }
@@ -13770,6 +15517,832 @@
     0
    ],
    "rot": 133.64,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "brazier_low",
+   "pos": [
+    -110.0,
+    -80.0,
+    26.5
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "brazier_low",
+   "pos": [
+    -110.0,
+    80.0,
+    26.5
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "brazier",
+   "pos": [
+    -9.5,
+    -70.5,
+    0.3
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "brazier",
+   "pos": [
+    -8.0,
+    -89.0,
+    0
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    -6.5,
+    -74.0,
+    9.5
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    -6.5,
+    -86.0,
+    9.5
+   ],
+   "rot": 180,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "brazier_low",
+   "pos": [
+    110.0,
+    -80.0,
+    26.5
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "brazier_low",
+   "pos": [
+    110.0,
+    80.0,
+    26.5
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "brazier",
+   "pos": [
+    9.5,
+    -70.5,
+    0.3
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "brazier",
+   "pos": [
+    8.0,
+    -89.0,
+    0
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    6.5,
+    -74.0,
+    9.5
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    6.5,
+    -86.0,
+    9.5
+   ],
+   "rot": 180,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    -84,
+    78.0,
+    9.0
+   ],
+   "rot": 180,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    -56,
+    78.0,
+    9.0
+   ],
+   "rot": 180,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    -28,
+    78.0,
+    9.0
+   ],
+   "rot": 180,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    28,
+    78.0,
+    9.0
+   ],
+   "rot": 180,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    56,
+    78.0,
+    9.0
+   ],
+   "rot": 180,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    84,
+    78.0,
+    9.0
+   ],
+   "rot": 180,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    -108.0,
+    -30,
+    9.0
+   ],
+   "rot": -90,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    108.0,
+    -40,
+    9.0
+   ],
+   "rot": 90,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    -108.0,
+    0,
+    9.0
+   ],
+   "rot": -90,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    108.0,
+    -10,
+    9.0
+   ],
+   "rot": 90,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    -108.0,
+    30,
+    9.0
+   ],
+   "rot": -90,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    108.0,
+    20,
+    9.0
+   ],
+   "rot": 90,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    -108.0,
+    60,
+    9.0
+   ],
+   "rot": -90,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    108.0,
+    50,
+    9.0
+   ],
+   "rot": 90,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    -60,
+    -78.0,
+    9.0
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    -30,
+    -78.0,
+    9.0
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    30,
+    -78.0,
+    9.0
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    60,
+    -78.0,
+    9.0
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lamp_post",
+   "pos": [
+    -6.0,
+    -50.5,
+    0.3
+   ],
+   "rot": 90,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lamp_post",
+   "pos": [
+    6.0,
+    -50.5,
+    0.3
+   ],
+   "rot": -90,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_hang",
+   "pos": [
+    29.0,
+    -67.0,
+    9.0
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_hang",
+   "pos": [
+    39.0,
+    -67.0,
+    9.0
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "brazier",
+   "pos": [
+    44.0,
+    -74.0,
+    0.5
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lamp_post",
+   "pos": [
+    -97.0,
+    -49.0,
+    0.3
+   ],
+   "rot": 180,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    -100.0,
+    21.0,
+    5.0
+   ],
+   "rot": 180,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lamp_post",
+   "pos": [
+    -73.0,
+    -49.0,
+    0.3
+   ],
+   "rot": 180,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    -76.0,
+    21.0,
+    5.0
+   ],
+   "rot": 180,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lamp_post",
+   "pos": [
+    -49.0,
+    -49.0,
+    0.3
+   ],
+   "rot": 180,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    -52.0,
+    21.0,
+    5.0
+   ],
+   "rot": 180,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "brazier",
+   "pos": [
+    -102.0,
+    64.0,
+    0.2
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "brazier",
+   "pos": [
+    -81.0,
+    68.0,
+    0.2
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "brazier",
+   "pos": [
+    -60.0,
+    64.0,
+    0.2
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lamp_post",
+   "pos": [
+    -40.0,
+    27.0,
+    0
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lamp_post",
+   "pos": [
+    0.0,
+    55.5,
+    0
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lamp_post",
+   "pos": [
+    -16.887,
+    26.25,
+    0
+   ],
+   "rot": 120,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lamp_post",
+   "pos": [
+    16.887,
+    26.25,
+    0
+   ],
+   "rot": 240,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_hang",
+   "pos": [
+    0,
+    70.0,
+    7.3
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "brazier",
+   "pos": [
+    -20.0,
+    26.0,
+    0
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    67.2,
+    -72.0,
+    7.5
+   ],
+   "rot": 180,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    67.2,
+    -38.0,
+    7.5
+   ],
+   "rot": 180,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    74.0,
+    41.5,
+    7.5
+   ],
+   "rot": -90,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    84.0,
+    -48.6,
+    7.5
+   ],
+   "rot": 90,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_wall",
+   "pos": [
+    73.4,
+    -14.0,
+    7.5
+   ],
+   "rot": 180,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "brazier_low",
+   "pos": [
+    88.0,
+    72.0,
+    34.3
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "brazier_low",
+   "pos": [
+    102.0,
+    52.0,
+    34.3
+   ],
+   "rot": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lamp_post",
+   "pos": [
+    52.0,
+    -66.0,
+    0.2
+   ],
+   "rot": 90,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "piece": "lantern_hang",
+   "pos": [
+    -24.0,
+    -92.0,
+    7.3
+   ],
+   "rot": 0,
    "scale": [
     1.0,
     1.0,
