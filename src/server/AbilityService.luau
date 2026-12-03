@@ -724,7 +724,7 @@ local function weaponSwing(ctx, def, extra)
 				if root then
 					local impact = root.Position + flatLook(root) * 5
 					for _, enemy in CombatService.enemiesInRadius(team, impact, 9) do
-						CombatService.damage(player, enemy, 30, { ability = def.arabic })
+						CombatService.damage(player, enemy, 300, { ability = def.arabic })
 						StatusService.knockbackFrom(enemy, impact, 35, 18)
 					end
 					CombatService.effect("Shockwave", { position = impact - Vector3.new(0, 2.6, 0), radius = 9, color = hero.color })

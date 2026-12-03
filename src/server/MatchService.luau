@@ -358,7 +358,7 @@ local function update(dt: number)
 		local team = CombatService.teamOfPlayer(player)
 		if root and team and CombatService.isAlive(character) then
 			if root.Position.Y < -40 then
-				CombatService.environmentDamage(character, 10000)
+				CombatService.environmentDamage(character, 1e6)
 			else
 				for _, teamInfo in Config.Teams do
 					if inSpawnOf(teamInfo.name, root.Position) then

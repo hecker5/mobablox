@@ -227,7 +227,7 @@ local function buildTopBar()
 	})
 end
 
-local HP_PER_SEGMENT = 25
+local HP_PER_SEGMENT = 250
 local BAR_WIDTH = 340
 
 -- Bottom left: portrait, hero name, segmented health with overshield, barrier.

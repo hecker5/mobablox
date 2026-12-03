@@ -146,7 +146,7 @@ end
 
 -- Used for the "الكفو" (MVP) title at the end of a round.
 function Combat.mvpScore(stats)
-	return (stats.kills or 0) * 300 + (stats.damage or 0) + (stats.heal or 0) - (stats.deaths or 0) * 100
+	return (stats.kills or 0) * 3000 + (stats.damage or 0) + (stats.heal or 0) - (stats.deaths or 0) * 1000
 end
 
 return Combat

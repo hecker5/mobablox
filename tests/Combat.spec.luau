@@ -167,8 +167,8 @@ test("the enemy can take the point from the owner", function()
 end)
 
 test("mvp score rewards kills, damage and healing", function()
-	local fragger = Combat.mvpScore({ kills = 5, deaths = 2, damage = 3000, heal = 0 })
-	local healer = Combat.mvpScore({ kills = 0, deaths = 1, damage = 200, heal = 2000 })
+	local fragger = Combat.mvpScore({ kills = 5, deaths = 2, damage = 30000, heal = 0 })
+	local healer = Combat.mvpScore({ kills = 0, deaths = 1, damage = 2000, heal = 20000 })
 	equal(fragger > healer, true)
 end)
 

@@ -25,3 +25,4 @@ Done = all four parts tested in Play, build + commit + push, and a short Saudi-A
 
 ## Progress (resume points)
 - Part 1 done `237a3b1`: map x1.5 (`TrainingMap.SCALE`), boundary walls, return-to-spawn. Tested in Play.
+- Part 2 done: health/damage/heal/shield x10 in all 12 heroes + Config, dummies, shooters, bleed, ult (`Config.UltPerHealth` 0.1), MVP score; rebalance: tanks 4500-5000, Sakhr punches 450/700, Reem heal arrow 450, Najma 600/s, Ghaith splash heal 300; descriptions updated. Tested in Play.

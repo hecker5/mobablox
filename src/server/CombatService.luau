@@ -470,7 +470,7 @@ function CombatService.damage(attacker: Player?, target: Model, amount: number, 
 		if state then
 			state.stats.damage += dealt
 		end
-		CombatService.addUlt(attacker, dealt)
+		CombatService.addUlt(attacker, dealt * Config.UltPerHealth)
 		local root = CombatService.getRoot(target)
 		HitMarker:FireClient(attacker, {
 			amount = math.floor(dealt + 0.5),
@@ -520,7 +520,7 @@ function CombatService.heal(healer: Player?, target: Model, amount: number, info
 		if state then
 			state.stats.heal += healed
 		end
-		CombatService.addUlt(healer, healed)
+		CombatService.addUlt(healer, healed * Config.UltPerHealth)
 	end
 	return healed
 end

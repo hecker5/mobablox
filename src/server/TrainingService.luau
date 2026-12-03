@@ -28,7 +28,9 @@ local TrainingService = {}
 
 local ENEMY = "Dummy"
 local ALLY = Config.Teams[1].name
-local DUMMY_HEALTH = 300
+local DUMMY_HEALTH = 3000
+-- Marker values from the Blender layout (shooter damage, ally bleed) are on the old 1/10 health scale
+local MARKER_HP = 10
 local RESPAWN = 4
 local REGEN_DELAY = 3
 local S = TrainingMap.SCALE -- the map is built bigger than the Blender layout
@@ -356,7 +358,7 @@ end
 
 local function spawnAlly(m)
 	local start = m.start_health or 0.4
-	local bleed = m.bleed or 0
+	local bleed = (m.bleed or 0) * MARKER_HP
 	local rig, humanoid = makeRig(if bleed > 0 then "حليف ينزف" else "حليف مصاب", ALLY)
 	if not rig then
 		return
@@ -432,8 +434,8 @@ local function makeTarget(name, cframe, radius)
 	model.PrimaryPart = back
 	local humanoid = Instance.new("Humanoid")
 	humanoid.RequiresNeck = false
-	humanoid.MaxHealth = 100000
-	humanoid.Health = 100000
+	humanoid.MaxHealth = 1e7
+	humanoid.Health = 1e7
 	humanoid.BreakJointsOnDeath = false
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
@@ -618,7 +620,7 @@ local function spawnShooter(m)
 	eye.Brightness = 2
 	eye.Enabled = false
 	eye.Parent = head
-	local damage, interval = m.damage or 8, m.interval or 1.2
+	local damage, interval = (m.damage or 8) * MARKER_HP, m.interval or 1.2
 	task.spawn(function()
 		local nextShot = os.clock() + math.random() * interval
 		while rig.Parent do

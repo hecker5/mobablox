@@ -7,7 +7,7 @@ return {
 	order = 4,
 	weapon = "Sniper",
 	color = Color3.fromRGB(140, 220, 120),
-	health = 200,
+	health = 2000,
 	speed = 18,
 	ultCost = 1800,
 	description = "صياد من بعيد. فخه يحمي ظهره، وعينه ما يفوتها شي.",
@@ -16,11 +16,11 @@ return {
 		Primary = {
 			name = "Desert Rifle",
 			arabic = "البندق",
-			description = "طلقة قوية: 60 بدون زوم، وبالزوم تتشحن لين 150. الهيدشوت ×2. R للتعبئة.",
+			description = "طلقة قوية: 600 بدون زوم، وبالزوم تتشحن لين 1500. الهيدشوت ×2. R للتعبئة.",
 			type = "Hitscan",
 			input = "repeat",
 			cooldown = 1,
-			damage = 150, -- fully charged scoped damage
+			damage = 1500, -- fully charged scoped damage
 			anim = "BigRecoil",
 			range = 400,
 			spread = 0,
@@ -55,7 +55,7 @@ return {
 		Ability = {
 			name = "Wolf Trap",
 			arabic = "الفخ",
-			description = "تحط فخ بالأرض وين ما تأشر (حتى لو أشّرت على عدو أو جدار، ينزل تحت): أول عدو يدوسه ياخذ 30 ضرر ويتوقف 0.8 ثانية وينكشف لفريقك 4 ثواني.",
+			description = "تحط فخ بالأرض وين ما تأشر (حتى لو أشّرت على عدو أو جدار، ينزل تحت): أول عدو يدوسه ياخذ 300 ضرر ويتوقف 0.8 ثانية وينكشف لفريقك 4 ثواني.",
 			type = "Deployable",
 			anim = "Place",
 			input = "press",
@@ -64,7 +64,7 @@ return {
 			maxRange = 25,
 			lifetime = 60,
 			triggerRadius = 3.5,
-			damage = 30,
+			damage = 300,
 			stun = 0.8,
 			reveal = 4,
 			max = 1,

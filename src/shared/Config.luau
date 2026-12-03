@@ -33,26 +33,28 @@ local Config = {
 	PointRadius = 14,
 	PointHeight = 10,
 
-	-- Ultimate charge: passive points per second (damage and healing add 1 point each)
+	-- Ultimate charge: passive points per second; damage and healing add UltPerHealth points
+	-- per health point (Phase 4b: health is on a x10 scale, so 0.1 keeps the old charge rate)
 	PassiveUltPerSecond = 5,
+	UltPerHealth = 0.1,
 
 	-- Spawn rooms
-	SpawnHealPerSecond = 150,
-	SpawnEnemyDamagePerSecond = 400,
+	SpawnHealPerSecond = 1500,
+	SpawnEnemyDamagePerSecond = 4000,
 
 	-- Health packs
-	SmallPackHeal = 75,
+	SmallPackHeal = 750,
 	SmallPackRespawn = 10,
-	BigPackHeal = 225,
+	BigPackHeal = 2250,
 	BigPackRespawn = 15,
 
 	-- Training dummies on the map for solo testing
 	TrainingDummies = true,
-	DummyHealth = 300,
+	DummyHealth = 3000,
 	DummyRespawn = 5,
 	AllyDummyStartHealth = 0.35, -- allied dummies spawn hurt so healers can practice
 	AllyDummyMinHealth = 0.1, -- they bleed down to this fraction
-	AllyDummyBleed = 15, -- health lost per second
+	AllyDummyBleed = 150, -- health lost per second
 	DummyPatrolSpeed = 8,
 
 	-- Test mode: press U for a full ultimate. Only works inside Roblox Studio

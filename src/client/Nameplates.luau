@@ -122,7 +122,7 @@ local function rebuildTicks(refs, total: number)
 	end
 	refs.tickTotal = total
 	refs.ticks:ClearAllChildren()
-	local step = if total > 300 then 50 else 25
+	local step = if total > 3000 then 500 else 250
 	for i = 1, math.floor((total - 1) / step) do
 		create("Frame", {
 			Position = UDim2.new(i * step / total, 0, 0, 0),
