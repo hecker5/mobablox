@@ -99386,7 +99386,8 @@ local function showHeroModel(heroId: string)
 		local bodyCF, bodySize = bodyClone:GetBoundingBox()
 		stageHeight = bodySize.Y
 		stageCenter = bodyCF.Position + Vector3.new(0, bodySize.Y * 0.03, 0)
-		stageDist = (bodySize.Y / 2) / math.tan(math.rad(16)) * 1.16
+		-- 1.32: the body fills ~3/4 of the stage, head clear of the top, feet on the shadow
+		stageDist = (bodySize.Y / 2) / math.tan(math.rad(16)) * 1.32
 
 		local weaponSource = KafuAssets.get(heroId, "Weapon")
 		if weaponSource then
@@ -99441,6 +99442,7 @@ local function updateShowcase(heroId: string)
 	local taken = takenByTeammate(hero.id)
 	showcaseRefs.pickButton.AutoButtonColor = false
 	showcaseRefs.pickButton.Text = if taken then "مأخوذ" else "اختر"
+	showcaseRefs.pickButton.TextColor3 = if taken then Color3.fromRGB(255, 214, 200) else Color3.fromRGB(48, 26, 8)
 	showcaseRefs.pickGlow.Visible = not taken
 	showcaseRefs.pickGradient.Color = if taken
 		then ColorSequence.new(Color3.fromRGB(92, 42, 42), Color3.fromRGB(58, 28, 30))
@@ -99784,9 +99786,10 @@ local function buildLeftShowcase()
 		AutoButtonColor = false,
 		Text = "اختر",
 		Font = UIKit.FONT_BLACK,
-		TextSize = 34,
-		TextColor3 = UIKit.WHITE,
-		TextStrokeTransparency = 0.45,
+		TextSize = 46,
+		-- dark ink on the gold plate (select_B): white with a stroke washed out on gold
+		TextColor3 = Color3.fromRGB(48, 26, 8),
+		TextStrokeTransparency = 1,
 		ZIndex = 2,
 		Parent = pickHolder,
 	}, { UIKit.corner(12) })
