@@ -1,7 +1,7 @@
 # KAFU (كفو) — Project Handoff (short)
 
 Read this whole file (it is short on purpose). Open the detail files below ONLY when your task needs them.
-Last updated: 2026-12-03 (after the overnight run: Phase 6 done, Phase 5 shop deferred).
+Last updated: 2026-12-03 evening. RESUME HERE: Phases 4b + 6b done, Hassad v2 model in game. Next: owner tests Hassad v2, decides Theeb headshot (3000 one-shots 2000-2500 heroes, or ~1800), then Phase 7 (first person). Gemini works only in worktree `../mobablox-gemini` (branch `gemini/economy`, tasks `docs/agents/GEMINI_TASKS.md`); review + merge it when its report says done.
 
 **Talk to the owner in Saudi dialect. Write prompts and reason in English.** Show a plan before big work. Ask before deleting files or spending credits.
 
@@ -28,9 +28,9 @@ Roblox hero shooter (Overwatch/Paladins style) with a **Najdi Saudi** identity. 
 | 1 | 11 hero models in game | ✅ `docs/phases/PHASE_1_models.md` |
 | 2 | Per-hero test | ✅ `docs/phases/PHASE_2_hero_test.md` |
 | 3 | Melee fix | ✅ `docs/phases/PHASE_3_melee.md` |
-| 4 | HUD/UI (Clean Pro look, red enemy bars, side kill notices with portraits) | ✅ `docs/phases/PHASE_4_hud.md` |
+| 4 | HUD/UI (Clean Pro look, red enemy bars, side kill notices with portraits) | ✅ `docs/phases/PHASE_4_hud.md`; **4b ✅** map ×1.5 + bounds, health ×10, HUD v2, hero select (`docs/phases/PHASE_4B_ui_v2.md`) |
 | **5** | **Main menu + hero shop + Najdi training map built in Blender** (owner moved it first on 2026-12-02) | **IN PROGRESS**: references + Blender map approved; kit imported once into Studio (`KafuMaps/Training`), map built from `TrainingLayout` with dusk lighting, training is solo; main menu built as a flat screen from the reference art (العب → تدريب → hero → map, M back); training stations wired (dummies, shooters + lever, aim challenge, healing majlis) and a مغرب/عشاء setting. Shop, missions, levels and Robux deferred until after the ability phase. `docs/phases/PHASE_5_menu_map.md` |
-| 6 | Ability redesign: coherent, self-contained kits + the 13th hero | ✅ all 12 kits in game; **6b rework IN PROGRESS** (Reem, Siraj, Barq, Hassad, Theeb) per `docs/phases/PHASE_6B_kit_rework.md`; Muhra still to build. `docs/phases/PHASE_6_abilities.md` |
+| 6 | Ability redesign: coherent, self-contained kits + the 13th hero | ✅ all 12 kits in game; **6b ✅** (Reem, Siraj, Barq, Hassad, Theeb) per `docs/phases/PHASE_6B_kit_rework.md`; Muhra still to build. **Hassad v2 model ✅ in game** (image-to-3D pilot, `docs/phases/PHASE_HASSAD_model.md`); other 11 heroes to follow the same pipeline. `docs/phases/PHASE_6_abilities.md` |
 | 7 | **First-person camera + viewmodels** (owner 2026-12-03) together with keyframe animation (keep `MeleeSweep` in sync); auto third person for shields and some ults; pilot on Hassad; refs APPROVED `assets/ui/references/first_person/` | next after 4b |
 | 8 | VFX | later |
 | 9 | Sound | later |
