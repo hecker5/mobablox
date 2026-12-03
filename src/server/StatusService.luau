@@ -84,6 +84,7 @@ function StatusService.clear(model: Model)
 	speedMods[model] = nil
 	for _, attribute in {
 		"StunnedUntil",
+		"StunImmuneUntil",
 		"SlowUntil",
 		"RevealedUntil",
 		"MarkedUntil",
@@ -108,14 +109,35 @@ local function immuneToCC(model: Model): boolean
 	return isActive(model, "InvulnerableUntil") or isActive(model, "CCImmuneUntil")
 end
 
-function StatusService.stun(model: Model, duration: number)
-	if immuneToCC(model) then
-		return
+-- Longest stun one ability may cause; ultimates may stun a little longer.
+-- After a stun ends the unit cannot be stunned again for STUN_IMMUNITY seconds,
+-- so stuns from several heroes never chain into a lock.
+local MAX_STUN = 0.8
+local MAX_ULT_STUN = 1.5
+local STUN_IMMUNITY = 2
+
+function StatusService.stun(model: Model, duration: number, fromUltimate: boolean?): boolean
+	if immuneToCC(model) or isActive(model, "StunImmuneUntil") then
+		return false
 	end
+	duration = math.min(duration, if fromUltimate then MAX_ULT_STUN else MAX_STUN)
 	extendUntil(model, "StunnedUntil", duration)
+	model:SetAttribute("StunImmuneUntil", now() + duration + STUN_IMMUNITY)
 	StatusService.recompute(model)
 	recomputeAfter(model, duration)
 	CombatService.effect("Status", { model = model, kind = "Stun", duration = duration })
+	return true
+end
+
+-- Knock-up: throws the unit straight up and keeps it from acting while it flies.
+-- Counts as a stun (same cap and the same re-stun immunity).
+function StatusService.launch(model: Model, duration: number): boolean
+	if not StatusService.stun(model, duration) then
+		return false
+	end
+	local airTime = math.min(duration, MAX_STUN)
+	StatusService.impulse(model, Vector3.new(0, workspace.Gravity * airTime / 2, 0))
+	return true
 end
 
 function StatusService.slow(model: Model, mult: number, duration: number)
@@ -268,7 +290,10 @@ function StatusService.shove(model: Model, fromPos: Vector3, speed: number)
 	end)
 end
 
-function StatusService.pullTo(model: Model, toPos: Vector3, power: number)
+-- Pulls a unit so it lands at toPos (in front of the puller). The arc is
+-- short and flat: the horizontal speed covers the whole distance in the time
+-- the unit spends in the air.
+function StatusService.pullTo(model: Model, toPos: Vector3, maxSpeed: number)
 	local root = CombatService.getRoot(model)
 	if not root then
 		return
@@ -278,9 +303,10 @@ function StatusService.pullTo(model: Model, toPos: Vector3, power: number)
 	if flat.Magnitude < 1 then
 		return
 	end
-	-- Scale with distance so the target lands roughly in front of the puller
-	local speed = math.min(power, flat.Magnitude * 2.2)
-	StatusService.impulse(model, flat.Unit * speed + Vector3.new(0, 18, 0))
+	local up = 22
+	local airTime = 2 * up / workspace.Gravity
+	local speed = math.min(maxSpeed, flat.Magnitude / airTime)
+	StatusService.impulse(model, flat.Unit * speed + Vector3.new(0, up, 0))
 end
 
 function StatusService.addHealOverTime(healer: Player?, target: Model, perSecond: number, duration: number)

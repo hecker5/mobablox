@@ -1,4 +1,5 @@
--- نجمة: Support with a floating orb that sticks to an ally and heals them.
+-- نجمة: Everything turns around her orb: it follows an ally, she moves to it,
+-- and it splits into stars in her ultimate.
 return {
 	id = "Najma",
 	name = "Najma",
@@ -10,11 +11,11 @@ return {
 	health = 200,
 	speed = 18,
 	ultCost = 2000,
-	description = "كرتها الطايرة تلحق الربع وتشفيهم، وتطلق منها نجوم على العدو.",
+	description = "كل شي يدور حول كرتها: تلحق الحليف وتشفيه، تنتقل لها نجمة، وتنقسم نجوم في الألتميت.",
 
 	abilities = {
 		Primary = {
-			name = "Floating Orb",
+			name = "Guiding Orb",
 			arabic = "الكرة الطايرة",
 			description = "أشّر على حليف واضغط: الكرة تلحقه وتشفيه 65 بالثانية. بدون هدف ترجع لك وتشفيك أقل.",
 			anim = "Point",
@@ -27,9 +28,9 @@ return {
 			leash = 55,
 		},
 		Secondary = {
-			name = "Star Bolts",
+			name = "Shooting Stars",
 			arabic = "شهب",
-			description = "امسك الزر: نجوم تطلع من الكرة وتضر الأعداء 22.",
+			description = "امسك الزر: نجوم تطلع من يدك وتضر الأعداء 22.",
 			type = "Projectile",
 			input = "repeat",
 			cooldown = 0.35,
@@ -39,18 +40,17 @@ return {
 			hitRadius = 0.6,
 			visual = "Star",
 			anim = "Cast",
-			fromOrb = true,
+			fromOrb = false,
 		},
 		Mobility = {
-			name = "Float",
-			arabic = "طفو",
-			description = "ترتفع وتطفو في الهوا لمدة 2.5 ثانية.",
-			type = "Hover",
-			anim = "Raise",
+			name = "Star Shift",
+			arabic = "نقلة النجمة",
+			description = "تنتقل على طول لمكان الكرة، جنب الحليف اللي تشفيه (لين 45 خطوة).",
+			type = "Blink",
+			anim = "Cast",
 			input = "press",
-			cooldown = 8,
-			lift = 20,
-			duration = 2.5,
+			cooldown = 10,
+			range = 45,
 		},
 		Ability = {
 			name = "Orb Burst",
@@ -68,16 +68,16 @@ return {
 			visual = "Burst",
 		},
 		Ultimate = {
-			name = "Galaxy",
-			arabic = "المجرة",
-			description = "كل فريقك يتشافى 85 بالثانية لمدة 6 ثواني وين ما كانوا.",
+			name = "Constellation",
+			arabic = "الكوكبة",
+			description = "الكرة تنقسم: 4 نجوم تطير لأكثر 4 حلفاء متضررين وتشفي كل واحد 85 بالثانية لمدة 6 ثواني.",
 			anim = "Raise",
-			type = "Buff",
+			type = "Constellation",
 			input = "press",
-			target = "allAllies",
-			effect = "HealOverTime",
-			value = 85,
+			orbs = 4,
+			healPerSecond = 85,
 			duration = 6,
+			range = 60,
 		},
 	},
 }

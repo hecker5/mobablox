@@ -341,10 +341,11 @@ local function abilitySlot(model: Model?, abilityName: string?): string
 			return slot
 		end
 	end
-	for _, abilities in hero.modeAbilities or {} do
+	for mode, abilities in hero.modeAbilities or {} do
 		for slot, def in abilities do
 			if def.arabic == abilityName or def.name == abilityName then
-				return if slot == "Primary" and hero.id == "Sarim" then "ShieldPrimary" else slot
+				-- Form abilities have their own icons (Sarim's "ShieldPrimary" and so on)
+				return mode .. slot
 			end
 		end
 	end

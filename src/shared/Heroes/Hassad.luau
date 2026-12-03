@@ -1,4 +1,5 @@
--- حصّاد: Assassin with a scythe. Dashes in, steals health, pulls enemies.
+-- حصّاد: The reaper. Hooks his prey in, reaps it, and finishes the weak.
+-- Lives on the health he steals.
 return {
 	id = "Hassad",
 	name = "Hassad",
@@ -10,13 +11,13 @@ return {
 	health = 250,
 	speed = 19,
 	ultCost = 1700,
-	description = "خفيف ومنجله حاد. يسحب عدوه له وياخذ من صحته مع كل ضربة.",
+	description = "الحاصد. يسحب فريسته بالمنجل، يحصدها، ويخلّص على الضعيف. يعيش على الصحة اللي يسرقها.",
 
 	abilities = {
 		Primary = {
-			name = "Scythe Swing",
+			name = "Scythe Reap",
 			arabic = "ضربة المنجل",
-			description = "ضربة واسعة 75 وترجع لك 30% صحة. كريتكال إذا: العدو في طرف المنجل (+40%)، أو من ورا ظهره (+50%)، أو بعد ما سحبته بالمنجل (+50%).",
+			description = "ضربة واسعة: 75 ضرر وترجع لك 30% صحة. رأس النصل يضر أكثر (105)، وبعد ما تسحب عدو بالمنجل ضربتك عليه +50%.",
 			swing = "ScytheReap",
 			type = "Melee",
 			input = "repeat",
@@ -25,16 +26,15 @@ return {
 			range = 9,
 			arc = 100,
 			lifesteal = 0.3,
-			backstab = 0.5,
 			edgeBonus = { from = 0.65, mult = 1.4 },
 			followUp = { mult = 1.5 },
 			hitRadius = 1.1, -- studs around the blade that count as a hit
 			hitFromGrip = true, -- the shaft hits up close, the blade tip at the edge
 		},
 		Secondary = {
-			name = "Reaping Hook",
+			name = "Scythe Hook",
 			arabic = "رمية المنجل",
-			description = "ترمي المنجل، يضر 55 ويسحب العدو لك. اضربه خلال 1.5 ثانية عشان الكريتكال.",
+			description = "ترمي المنجل: 55 ضرر ويسحب العدو لين قدامك. اضربه خلال 1.5 ثانية وضربتك +50%.",
 			anim = "Throw",
 			type = "Projectile",
 			input = "press",
@@ -46,10 +46,11 @@ return {
 			chain = true,
 			hitRadius = 1.5,
 			visual = "Scythe",
-			pull = 75,
+			pull = 140,
+			pullTo = 4, -- lands this many studs in front of Hassad
 		},
 		Mobility = {
-			name = "Shadow Dash",
+			name = "Shadow Step",
 			arabic = "داش الظل",
 			description = "داش سريع لاتجاه حركتك، وما ينضرب خلاله.",
 			anim = "Lean",
@@ -62,23 +63,25 @@ return {
 			useMoveDirection = true,
 		},
 		Ability = {
-			name = "Brand Mark",
-			arabic = "الوسم",
-			description = "علّم عدو في نصف الشاشة: ياخذ ضرر أكثر بـ 20% من الكل لمدة 6 ثواني.",
-			anim = "Point",
-			type = "Buff",
+			name = "The Reaping",
+			arabic = "القطفة",
+			description = "تنقض على العدو اللي تأشر عليه (لين 12 خطوة) بضربة منجل: 60 ضرر، وإذا صحته تحت 40% الضرر ضعف. إذا قتلته ترجع القدرة على طول.",
+			anim = "Lean",
+			type = "Reap",
 			input = "press",
 			cooldown = 10,
-			target = "enemyCrosshair",
-			effect = "Mark",
-			value = 0.2,
-			duration = 6,
-			range = 45,
+			range = 12,
+			lungeTime = 0.18,
+			hitReach = 8,
+			damage = 60,
+			executeBelow = 0.4,
+			executeMult = 2,
+			lifesteal = 0.3,
 		},
 		Ultimate = {
-			name = "Scythe Whirl",
+			name = "Reaper's Whirl",
 			arabic = "دوّامة المنجل",
-			description = "تدور بالمنجل 3 ثواني: 140 ضرر بالثانية لكل اللي حولك، وتشفي نفسك بنص الضرر.",
+			description = "تدور بالمنجل 3 ثواني وتقدر تمشي: 140 ضرر بالثانية لكل اللي حولك (10 خطوات)، وترجع لك نص الضرر صحة.",
 			type = "AreaEffect",
 			input = "press",
 			at = "self",

@@ -196,6 +196,7 @@ local function spawnStatic(m)
 
 	local _, labels = billboard(rig:FindFirstChild("Head"), Vector3.new(0, 3.4, 0), { "اضرب الدمية" })
 	local burst, burstStart, last, lastHit = 0, 0, humanoid.Health, 0
+	local awaySince = nil
 	humanoid.HealthChanged:Connect(function(health)
 		if health < last then
 			local now = os.clock()
@@ -213,9 +214,13 @@ local function spawnStatic(m)
 				local span = math.max(lastHit - burstStart, 0.5)
 				labels[1].Text = string.format("الضرر %d  ·  %d بالثانية", math.floor(burst + 0.5), math.floor(burst / span + 0.5))
 			end
-			-- knocked off the pad: walk back home
-			if (root.Position - home).Magnitude > 4 and os.clock() - lastHit > 2 and humanoid.Health > 0 then
+			-- knocked off the pad: stay where the push left it for 2 seconds
+			-- (pushes without damage too), then walk back home
+			local away = (root.Position - home).Magnitude > 4
+			awaySince = if away then (awaySince or os.clock()) else nil
+			if away and os.clock() - awaySince > 2 and os.clock() - lastHit > 2 and humanoid.Health > 0 then
 				rig:PivotTo(standCFrame(rig, home, look))
+				awaySince = nil
 			end
 			task.wait(0.25)
 		end
@@ -623,7 +628,7 @@ local function spawnShooter(m)
 				nextShot = os.clock() + interval
 				local target = nearestPlayer(head.Position)
 				local targetRoot = target and CombatService.getRoot(target)
-				if targetRoot and CombatService.hasLineOfSight(head.Position, target, ENEMY, { rig }) then
+				if targetRoot and CombatService.hasLineOfSight(head.Position, target, ENEMY, { rig, workspace:FindFirstChild("KafuBarriers") }) then
 					local aim = targetRoot.Position + Vector3.new(0, 0.6, 0)
 					-- face the target, then fire with a little spread
 					local root = rig:FindFirstChild("HumanoidRootPart")
@@ -639,6 +644,7 @@ local function spawnShooter(m)
 						hitRadius = 0.6,
 						visual = "Bolt",
 						color = Color3.fromRGB(255, 110, 70),
+						damage = damage, -- what a shield in the way absorbs
 						ignore = { rig },
 						onHitUnit = function(model)
 							CombatService.damage(nil, model, damage, { team = ENEMY, ability = "دمية رامية" })

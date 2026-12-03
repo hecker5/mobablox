@@ -20,6 +20,12 @@ local VISUALS = {
 	Wave = { size = Vector3.new(10, 6, 1), shape = Enum.PartType.Block },
 	Arrow = { size = Vector3.new(0.25, 0.25, 3), shape = Enum.PartType.Block },
 	Water = { size = Vector3.new(1.3, 1.3, 1.3), shape = Enum.PartType.Ball },
+	-- A thin crescent of light sent out by a sword swing (Barq)
+	Slash = { size = Vector3.new(4.5, 0.35, 1.2), shape = Enum.PartType.Block },
+	-- A long, low wave (Barq's iaido, Ghaith's flood)
+	FlatWave = { size = Vector3.new(9, 1, 1.4), shape = Enum.PartType.Block },
+	-- A rock torn out of the ground (Sakhr)
+	Boulder = { size = Vector3.new(2.6, 2.6, 2.6), shape = Enum.PartType.Ball, spin = true, solid = true },
 }
 
 local function makeVisual(visualName: string?, color: Color3, cframe: CFrame)
@@ -33,10 +39,10 @@ local function makeVisual(visualName: string?, color: Color3, cframe: CFrame)
 	part.CastShadow = false
 	part.Shape = spec.shape
 	part.Size = spec.size
-	part.Material = Enum.Material.Neon
-	part.Color = color
+	part.Material = if spec.solid then Enum.Material.Slate else Enum.Material.Neon
+	part.Color = if spec.solid then Color3.fromRGB(150, 110, 80) else color
 	part.CFrame = cframe
-	if visualName == "Wave" then
+	if visualName == "Wave" or visualName == "FlatWave" or visualName == "Slash" then
 		part.Transparency = 0.35
 	end
 	local light = Instance.new("PointLight")
@@ -58,13 +64,13 @@ local function makeVisual(visualName: string?, color: Color3, cframe: CFrame)
 	trail.Attachment1 = a1
 	trail.Color = ColorSequence.new(color)
 	trail.LightEmission = 1
-	trail.Lifetime = if visualName == "Wave" then 0.35 else 0.2
+	trail.Lifetime = if visualName == "Wave" or visualName == "FlatWave" then 0.35 else 0.2
 	trail.Transparency = NumberSequence.new(0.3, 1)
 	trail.Parent = part
 
 	-- Particles: smoke for rockets, sparkles for magic
 	local emitter = Instance.new("ParticleEmitter")
-	if visualName == "Rocket" then
+	if visualName == "Rocket" or visualName == "Boulder" then
 		emitter.Texture = "rbxasset://textures/particles/smoke_main.dds"
 		emitter.Color = ColorSequence.new(Color3.fromRGB(120, 110, 100))
 		emitter.Size = NumberSequence.new(0.6, 2.5)
@@ -91,6 +97,7 @@ end
 -- opts = {
 --   owner: Player, team: string, origin: Vector3, direction: Vector3 (unit),
 --   speed, range, hitRadius, visual, color, pierce, ignore = { Instance },
+--   gravity: number? (studs/s^2: the shot falls in an arc, e.g. Ghaith's splash),
 --   barrierDamage: number?,
 --   onHitUnit: (model, position) -> (),
 --   onImpact: (position, directModel?) -> ()   -- called once when the projectile ends on impact
@@ -107,6 +114,7 @@ function Projectiles.fire(opts)
 		opts = opts,
 		position = opts.origin,
 		direction = opts.direction,
+		velocity = opts.direction * opts.speed,
 		travelled = 0,
 		part = part,
 		spin = spin,
@@ -128,7 +136,11 @@ end
 
 local function step(projectile, index, dt): boolean
 	local opts = projectile.opts
-	local distance = math.min(opts.speed * dt, opts.range - projectile.travelled)
+	if opts.gravity then
+		projectile.velocity -= Vector3.new(0, opts.gravity * dt, 0)
+		projectile.direction = projectile.velocity.Unit
+	end
+	local distance = math.min(projectile.velocity.Magnitude * dt, opts.range - projectile.travelled)
 	if distance <= 0 then
 		finish(projectile, index, if opts.explodeAtEnd then projectile.position else nil)
 		return true
@@ -168,6 +180,28 @@ local function step(projectile, index, dt): boolean
 			return true
 		else
 			break
+		end
+	end
+
+	-- Wide waves: units within sweepRadius of the path are hit too, while
+	-- the narrow spherecast above decides what stops the projectile
+	if opts.sweepRadius then
+		local center = projectile.position + displacement * 0.5
+		for _, unit in CombatService.unitsInRadius(center, opts.sweepRadius + distance * 0.5) do
+			if not projectile.hitModels[unit] and not table.find(opts.ignore or {}, unit) then
+				local unitRoot = CombatService.getRoot(unit)
+				local rel = unitRoot.Position - projectile.position
+				local along = math.clamp(rel:Dot(projectile.direction), 0, distance)
+				local closest = projectile.position + projectile.direction * along
+				if (unitRoot.Position - closest).Magnitude <= opts.sweepRadius then
+					projectile.hitModels[unit] = true
+					if CombatService.isEnemy(opts.team, unit) and opts.onHitUnit then
+						task.spawn(opts.onHitUnit, unit, unitRoot.Position)
+					elseif opts.onHitAlly and CombatService.isAlly(opts.team, unit) then
+						task.spawn(opts.onHitAlly, unit, unitRoot.Position)
+					end
+				end
+			end
 		end
 	end
 

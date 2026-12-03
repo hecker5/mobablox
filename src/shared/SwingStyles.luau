@@ -146,6 +146,48 @@ local STYLES = {
 		},
 	},
 
+	-- Sakhr: the third punch, a rising right hook that drives through the target
+	StoneHook = {
+		duration = 0.44,
+		hold = true,
+		active = { 0.32, 0.6 },
+		keys = {
+			{ t = 0 },
+			{ t = 0.3, ease = "inout", R = T(0, -0.4, 0.9) * P(-30, -12), L = P(60, -40), W = B(4, -28), N = B(0, 12) },
+			{ t = 0.46, ease = "linear", R = T(0, 0.3, -1.9) * P(32, -2), L = P(40, -30), W = B(-14, 16), N = B(-4, -8) },
+			{ t = 0.6, R = T(0, 0.4, -2.1) * P(42, -2), L = P(40, -30), W = B(-16, 20), N = B(-6, -10) },
+			{ t = 1, ease = "inout" },
+		},
+	},
+
+	-- Sarim (sword): the blade dragged low on the left, then cut up and across to the high right
+	RisingCut = {
+		duration = 0.6,
+		hold = true,
+		active = { 0.32, 0.58 },
+		keys = {
+			{ t = 0 },
+			{ t = 0.3, ease = "inout", R = P(-45, 45, -30), L = P(0, 30), W = B(-14, 28), N = B(-6, -10), G = G(-45) },
+			{ t = 0.46, ease = "linear", R = P(40, -30, -30), L = P(60, -10), W = B(4, -10), N = B(4, 6), G = G(-45) },
+			{ t = 0.6, R = P(75, -60, -30), L = P(80, -25), W = B(10, -20), N = B(6, 10), G = G(-45) },
+			{ t = 1, ease = "inout" },
+		},
+	},
+
+	-- Sarim (shield): the tower shield driven straight forward
+	ShieldBash = {
+		duration = 0.42,
+		hold = true,
+		active = { 0.3, 0.6 },
+		keys = {
+			{ t = 0 },
+			{ t = 0.28, ease = "inout", R = T(0, 0, 1.1) * P(-4, 4), L = P(50, -30), W = B(2, -18), N = B(0, 8) },
+			{ t = 0.44, ease = "linear", R = T(0, 0, -2.2) * P(-4, 0), L = P(40, -20), W = B(-8, 8), N = B(0, -4) },
+			{ t = 0.6, R = T(0, 0, -2.4) * P(-4, 0), L = P(40, -20), W = B(-10, 10), N = B(0, -6) },
+			{ t = 1, ease = "inout" },
+		},
+	},
+
 	-- Hassad: the scythe hooked far back on the right, then reaped in a wide flat arc
 	-- to the left (shaft and blade both hit: hitFromGrip; the tip gives the edge bonus)
 	ScytheReap = {

@@ -671,11 +671,28 @@ local function barrage(data)
 end
 
 local function dawnLight(data)
+	-- Siraj's dawn: a halo of light shafts circles him and a column rises
+	-- above his head, so the light never hides his body
 	local radius = data.radius or 22
-	local pillar = part({
+	local warm = Color3.fromRGB(255, 220, 140)
+	local column = part({
 		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(80, 6, 6),
-		Color = Color3.fromRGB(255, 220, 140),
+		Size = Vector3.new(60, 2.4, 2.4),
+		Color = warm,
+		Transparency = 0.72,
+	})
+	local shafts = {}
+	for i = 1, 6 do
+		shafts[i] = part({
+			Size = Vector3.new(0.16, 5.5, 0.16),
+			Color = warm,
+			Transparency = 0.5,
+		})
+	end
+	local halo = part({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.2, 9.5, 9.5),
+		Color = Color3.fromRGB(255, 200, 110),
 		Transparency = 0.55,
 	})
 	local disc = groundDisc(data)
@@ -686,15 +703,28 @@ local function dawnLight(data)
 	end
 	follow(data.follow, data.duration or 4, function(r, elapsed)
 		local ground = r.Position - Vector3.new(0, 2.8, 0)
-		pillar.CFrame = CFrame.new(ground + Vector3.new(0, 40, 0)) * CYLINDER_UP
-		pillar.Size = Vector3.new(80, 5 + math.sin(elapsed * 6), 5 + math.sin(elapsed * 6))
+		-- the column starts above the head
+		column.CFrame = CFrame.new(r.Position + Vector3.new(0, 34, 0)) * CYLINDER_UP
+		column.Transparency = 0.72 + 0.08 * math.sin(elapsed * 6)
+		for i, shaft in shafts do
+			local angle = elapsed * 1.6 + (i - 1) / #shafts * math.pi * 2
+			local offset = Vector3.new(math.cos(angle) * 3.6, 2.6 + 0.4 * math.sin(elapsed * 4 + i), math.sin(angle) * 3.6)
+			shaft.CFrame = CFrame.new(ground + offset)
+			shaft.Transparency = 0.5 + 0.2 * math.sin(elapsed * 7 + i)
+		end
+		halo.CFrame = CFrame.new(ground + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, -elapsed, 0) * CYLINDER_UP
 		disc.CFrame = CFrame.new(ground + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, elapsed, 0) * CYLINDER_UP
-		disc.Transparency = 0.6 + 0.15 * math.sin(elapsed * 8)
+		-- a soft warm wash on the ground, never a bright floor
+		disc.Transparency = 0.86 + 0.04 * math.sin(elapsed * 3)
 	end, function()
-		fade(pillar, 0.4)
+		fade(column, 0.4)
+		fade(halo, 0.4)
 		fade(disc, 0.4)
+		for _, shaft in shafts do
+			fade(shaft, 0.4)
+		end
 	end)
-	ring(data.position, Color3.fromRGB(255, 220, 140), radius, 0.6)
+	ring(data.position, warm, radius, 0.6)
 	Sounds.play("Ultimate", data.position, 1.3)
 end
 
@@ -738,6 +768,14 @@ handlers.Area = function(data)
 		return
 	elseif style == "Glow" then
 		dawnLight(data)
+		return
+	elseif style == "Splash" then
+		-- Ghaith's water ball bursting where it lands
+		ring(data.position, data.color, data.radius or 5, 0.35)
+		Particles.burst(data.position, "Sparks", data.color, 1.2)
+		Particles.burst(data.position, "Heal", nil, 0.8)
+		flash(data.position, data.color, 12, 0.2)
+		Sounds.play("Water", data.position, 0.7)
 		return
 	elseif style == "Spin" then
 		harvest(data)

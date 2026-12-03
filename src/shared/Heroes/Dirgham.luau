@@ -1,4 +1,5 @@
--- ضرغام: The lion. A war hammer, a dome that shields the team, and a rage that makes him a giant.
+-- ضرغام: The lion. A hunter who pounces on his prey and keeps it close: a war
+-- hammer, a dome, a roar that heals him, and a rage that makes him a giant.
 return {
 	id = "Dirgham",
 	name = "Dirgham",
@@ -10,13 +11,13 @@ return {
 	health = 600,
 	speed = 16,
 	ultCost = 2200,
-	description = "أسد الصحراء. مطرقته تهز الأرض، وزئيره يرعب الأعداء، ولما يغضب يصير عملاق.",
+	description = "أسد الصحراء. ينقض على فريسته ويخليها جنبه، وزئيره يرجّع له قوته، ولما يغضب يصير عملاق.",
 
 	abilities = {
 		Primary = {
 			name = "Hammer Slam",
 			arabic = "ضربة المطرقة",
-			description = "ضربة مطرقة من فوق: 90 ضرر، والأعداء يندفعون لورا.",
+			description = "ضربة مطرقة من فوق: 90 ضرر ودفعة خفيفة، عشان العدو يبقى جنبك.",
 			swing = "HammerSlam",
 			type = "Melee",
 			input = "repeat",
@@ -24,7 +25,7 @@ return {
 			damage = 90,
 			range = 10,
 			arc = 100,
-			knockback = 40,
+			knockback = 15,
 			hitRadius = 1.5, -- studs around the blade that count as a hit
 		},
 		Secondary = {
@@ -44,8 +45,8 @@ return {
 		},
 		Mobility = {
 			name = "Lion Pounce",
-			arabic = "وثبة الأسد",
-			description = "تثب لقدام وتنزل على الأعداء: 50 ضرر وتوقفهم ثانية.",
+			arabic = "انقضاض الأسد",
+			description = "أشّر على عدو (لين 30 خطوة) وتنقض عليه: 50 ضرر ويتوقف 0.5 ثانية. بدون هدف تثب لقدام وتضر اللي تنزل عليهم.",
 			anim = "Raise",
 			type = "Leap",
 			input = "press",
@@ -54,12 +55,15 @@ return {
 			up = 50,
 			radius = 9,
 			damage = 50,
-			stun = 1,
+			targetRange = 30,
+			pounceStun = 0.5,
+			landKnockback = 0,
+			rageCooldown = 3,
 		},
 		Ability = {
 			name = "Roar",
 			arabic = "الزئير",
-			description = "زئير يبطّئ الأعداء قدامك ويعلّمهم (+15% ضرر عليهم)، ويعطي الحلفاء حولك 75 درع.",
+			description = "زئير يبطّئ الأعداء قدامك 45% لمدة 2.5 ثانية، وكل عدو يسمعه يرجّع لك 40 صحة.",
 			anim = "Roar",
 			type = "Roar",
 			input = "press",
@@ -67,15 +71,12 @@ return {
 			range = 22,
 			arc = 70,
 			slow = { mult = 0.55, duration = 2.5 },
-			mark = { value = 0.15, duration = 4 },
-			allyShield = 75,
-			allyRadius = 16,
-			shieldDuration = 5,
+			healPerHit = 40,
 		},
 		Ultimate = {
 			name = "Lion's Fury",
 			arabic = "غضب الأسد",
-			description = "تكبر وتصير عملاق 8 ثواني: الضرر عليك أقل 50%، أسرع، ضرباتك أقوى 30% وكل ضربة تطلع موجة أرض.",
+			description = "تكبر وتصير عملاق 8 ثواني: الضرر عليك أقل 50%، أسرع، ضرباتك أقوى 30% وكل ضربة تطلع موجة أرض، والانقضاض يرجع كل 3 ثواني.",
 			anim = "Rage",
 			type = "Buff",
 			input = "press",

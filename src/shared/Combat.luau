@@ -57,6 +57,13 @@ function Combat.chargeMult(elapsed: number, chargeTime: number, minMult: number,
 	return minMult + (maxMult - minMult) * t
 end
 
+-- Time between shots of a gun that spins up (Raad): from spin.from to spin.to
+-- over spin.time seconds of continuous fire.
+function Combat.spinCooldown(spin, elapsed: number): number
+	local t = math.clamp(elapsed / spin.time, 0, 1)
+	return spin.from + (spin.to - spin.from) * t
+end
+
 -- Control point state
 function Combat.newCaptureState(teamA: string, teamB: string)
 	return {

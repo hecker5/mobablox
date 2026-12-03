@@ -196,14 +196,130 @@ movement.Dash = function(def, humanoid, root)
 	easedDash(root, humanoid, direction, speed, def.duration)
 end
 
+-- The living enemy closest to the crosshair within range (for pounces and lunges).
+local function enemyInCrosshair(range: number, maxAngle: number): Model?
+	local _, _, root = getCharacter()
+	if not root then
+		return nil
+	end
+	local origin, direction = aim()
+	local myTeam = player.Team and player.Team.Name
+	local candidates = {}
+	for _, other in Players:GetPlayers() do
+		if other ~= player and other.Character and other.Team and other.Team.Name ~= myTeam then
+			table.insert(candidates, other.Character)
+		end
+	end
+	local dummies = Workspace:FindFirstChild("KafuDummies")
+	if dummies then
+		for _, dummy in dummies:GetChildren() do
+			local team = dummy:GetAttribute("KafuTeam")
+			if dummy:IsA("Model") and team ~= nil and team ~= myTeam then
+				table.insert(candidates, dummy)
+			end
+		end
+	end
+	local best, bestAngle = nil, math.rad(maxAngle)
+	-- Only the world blocks the line of sight: another unit in the way does not
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local blockers = { player.Character }
+	for _, model in candidates do
+		table.insert(blockers, model)
+	end
+	params.FilterDescendantsInstances = blockers
+	for _, model in candidates do
+		local humanoid = model:FindFirstChildOfClass("Humanoid")
+		local targetRoot = model:FindFirstChild("HumanoidRootPart")
+		if humanoid and targetRoot and humanoid.Health > 0 and (targetRoot.Position - root.Position).Magnitude <= range then
+			local offset = targetRoot.Position - origin
+			local angle = math.acos(math.clamp(offset.Unit:Dot(direction), -1, 1))
+			if angle < bestAngle then
+				if not Workspace:Raycast(origin, offset, params) then
+					best, bestAngle = model, angle
+				end
+			end
+		end
+	end
+	return best
+end
+
+-- Velocity that throws the character onto a point, in a short arc.
+local function arcTo(root: BasePart, goal: Vector3)
+	local offset = goal - root.Position
+	local flat = Vector3.new(offset.X, 0, offset.Z)
+	local airTime = math.clamp(flat.Magnitude / 55, 0.35, 0.75)
+	local gravity = Workspace.Gravity
+	local up = offset.Y / airTime + gravity * airTime / 2
+	-- Air control would slow the jump down: hold the flat speed for the whole arc
+	local flatVelocity = flat / airTime
+	root.AssemblyLinearVelocity = flatVelocity + Vector3.new(0, up, 0)
+	local start = os.clock()
+	local connection
+	connection = RunService.Heartbeat:Connect(function()
+		if os.clock() - start >= airTime or not root.Parent then
+			connection:Disconnect()
+			return
+		end
+		local v = root.AssemblyLinearVelocity
+		root.AssemblyLinearVelocity = Vector3.new(flatVelocity.X, v.Y, flatVelocity.Z)
+	end)
+end
+
+local leapTarget = nil -- the enemy chosen for the current targeted leap
+
 movement.Leap = function(def, humanoid, root)
 	humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+	local target = leapTarget
+	leapTarget = nil
+	local targetRoot = target and target:FindFirstChild("HumanoidRootPart")
 	-- Reem leaps backward to escape
 	local direction = if def.backward then -flatCameraLook() else flatCameraLook()
 	task.defer(function()
-		root.AssemblyLinearVelocity = direction * def.forward + Vector3.new(0, def.up, 0)
+		if targetRoot then
+			-- Dirgham's pounce lands on the chosen enemy
+			local offset = targetRoot.Position - root.Position
+			local flat = Vector3.new(offset.X, 0, offset.Z)
+			local away = if flat.Magnitude > 0.1 then flat.Unit else flatCameraLook()
+			-- land in front of the prey, not on top of it
+			arcTo(root, targetRoot.Position - away * 4)
+		elseif def.distance then
+			-- A blast-off jump (Raad): air control would cut it short, so the
+			-- flat speed is held for the whole arc to cover the full distance
+			local airTime = 2 * def.up / Workspace.Gravity
+			local flatVelocity = direction * (def.distance / airTime)
+			root.AssemblyLinearVelocity = flatVelocity + Vector3.new(0, def.up, 0)
+			local start = os.clock()
+			local connection
+			connection = RunService.Heartbeat:Connect(function()
+				if os.clock() - start >= airTime or not root.Parent then
+					connection:Disconnect()
+					return
+				end
+				local v = root.AssemblyLinearVelocity
+				root.AssemblyLinearVelocity = Vector3.new(flatVelocity.X, v.Y, flatVelocity.Z)
+			end)
+		else
+			root.AssemblyLinearVelocity = direction * def.forward + Vector3.new(0, def.up, 0)
+		end
 	end)
 	fovKick = math.max(fovKick, 8)
+end
+
+-- Hassad's reaping: a fast lunge to the enemy in the crosshair
+movement.Reap = function(def, humanoid, root)
+	local target = leapTarget
+	leapTarget = nil
+	local targetRoot = target and target:FindFirstChild("HumanoidRootPart")
+	if not targetRoot then
+		return
+	end
+	local offset = targetRoot.Position - root.Position
+	local flat = Vector3.new(offset.X, 0, offset.Z)
+	local travel = math.max(0, flat.Magnitude - 3.5)
+	if travel > 0.5 then
+		easedDash(root, humanoid, flat.Unit, travel / def.lungeTime * 1.18, def.lungeTime)
+	end
 end
 
 movement.Hover = function(def, _, root)
@@ -290,11 +406,23 @@ local function tryUse(slot: string, def): boolean
 	if buffered and buffered.slot == slot then
 		buffered = nil
 	end
-	if MeleeFeel.isWeaponSwing(def) then
+	local recast = ClientState.canRecast(slot)
+	if not recast and (def.targetRange or def.type == "Reap") then
+		-- Targeted moves: the client picks the enemy, the server checks it
+		local target = enemyInCrosshair(def.targetRange or def.range, 12)
+		if def.type == "Reap" and not target then
+			return false
+		end
+		leapTarget = target
+		send(slot, "begin", { target = target })
+	elseif MeleeFeel.isWeaponSwing(def) then
 		-- The swing starts on screen now; the server follows the same blade
 		send(slot, "begin", MeleeFeel.swing(def, ClientState.hero()))
 	else
 		send(slot, "begin")
+	end
+	if recast then
+		return true
 	end
 	if slot ~= "Ultimate" then
 		ClientState.predictUse(slot, def)

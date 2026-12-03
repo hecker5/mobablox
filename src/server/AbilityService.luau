@@ -102,6 +102,16 @@ end
 
 local function primaryCooldown(state, def): number
 	local cooldown = def.cooldown or 0
+	if def.spinUp then
+		-- Heavy guns start slow and reach full speed while the trigger is held
+		local t = now()
+		if t - (state.lastShot or 0) > def.spinUp.reset then
+			state.spinStart = t
+		end
+		state.lastShot = t
+		local braced = t < (state.braceUntil or 0)
+		cooldown = if braced then def.spinUp.to else Combat.spinCooldown(def.spinUp, t - (state.spinStart or t))
+	end
 	if now() < state.fireRateUntil then
 		cooldown /= state.fireRateMult
 	end
@@ -116,6 +126,9 @@ local function consume(state, slot: string, def)
 		end
 	else
 		local cooldown = if slot == "Primary" or slot == "Secondary" then primaryCooldown(state, def) else def.cooldown
+		if def.rageCooldown and now() < (state.rageUntil or 0) then
+			cooldown = def.rageCooldown
+		end
 		state.cooldowns[slot] = now() + (cooldown or 0)
 	end
 	-- Very frequent abilities (guns) don't need a UI update every shot
@@ -184,12 +197,28 @@ local function directionFrom(ctx, from: Vector3, range: number): Vector3
 	return offset.Unit
 end
 
+-- The floor under a point. Units and barriers in the way are skipped, so a
+-- deployable aimed at an enemy's body lands at the enemy's feet.
 local function groundBelow(position: Vector3, ctx): Vector3?
-	local hit = CombatService.raycast(position, Vector3.new(0, -60, 0), ctx.team, { ctx.char }, true)
-	if hit and hit.kind == "world" then
-		return hit.position
+	local ignore = { ctx.char }
+	for _ = 1, 4 do
+		local hit = CombatService.raycast(position, Vector3.new(0, -60, 0), ctx.team, ignore, true)
+		if not hit then
+			return nil
+		end
+		if hit.kind == "world" then
+			return hit.position
+		end
+		table.insert(ignore, hit.model or hit.part)
 	end
 	return nil
+end
+
+-- Lets a slot be pressed again while something it made is still alive
+-- (Sakhr's wall detonation, ending Raad's brace early).
+local function setRecast(state, slot: string, callback)
+	state.recast[slot] = callback
+	state.player:SetAttribute("Recast" .. slot, callback ~= nil)
 end
 
 local function isGrounded(ctx): boolean
@@ -244,7 +273,12 @@ local function raiseShield(state, def, slot: string): boolean
 		color = teamColor(team),
 		health = state.shieldHealth,
 		maxHealth = def.health,
-		onDamage = function(barrier)
+		onDamage = function(barrier, blocked)
+			-- Tuwaiq: part of what the shield blocks powers his next charge
+			if def.storeBlocked and blocked > 0 then
+				state.storedDamage = math.min(def.storeBlocked.max, (state.storedDamage or 0) + blocked * def.storeBlocked.ratio)
+				state.player:SetAttribute("StoredDamage", math.floor(state.storedDamage))
+			end
 			state.shieldHealth = barrier.health
 			state.shieldLastDamage = now()
 			state.player:SetAttribute("ShieldHealth", math.floor(barrier.health))
@@ -260,7 +294,9 @@ local function raiseShield(state, def, slot: string): boolean
 				state.player:SetAttribute("Mode", state.mode)
 				WeaponModels.setForm(character:FindFirstChildOfClass("Tool"), state.mode)
 				CombatService.effect("AnimHold", { model = character, style = "Brace", on = false })
-				sendState(state, "Primary")
+				for _, heroSlot in Heroes.Slots do
+					sendState(state, heroSlot)
+				end
 			end
 			sendState(state, slot)
 			if character.Parent then
@@ -314,9 +350,10 @@ end
 -- Orb (Najma)
 ---------------------------------------------------------------------------
 
-local function createOrb(state)
+-- Orbs that fly to an ally and heal it (Najma's guiding orb and her ultimate)
+local function makeOrbPart(state, name: string): BasePart
 	local orb = Instance.new("Part")
-	orb.Name = "NajmaOrb"
+	orb.Name = name
 	orb.Shape = Enum.PartType.Ball
 	orb.Size = Vector3.new(1.6, 1.6, 1.6)
 	orb.Material = Enum.Material.Neon
@@ -339,12 +376,16 @@ local function createOrb(state)
 	sparkle.Rate = 20
 	sparkle.Speed = NumberRange.new(0.5, 1.5)
 	sparkle.Parent = orb
-	local character = state.player.Character
-	local root = CombatService.getRoot(character)
+	orb:SetAttribute("Owner", state.player.Name)
+	return orb
+end
+
+local function createOrb(state)
+	local orb = makeOrbPart(state, "NajmaOrb")
+	local root = CombatService.getRoot(state.player.Character)
 	if root then
 		orb.CFrame = root.CFrame * CFrame.new(1.8, 2.2, 0.5)
 	end
-	orb:SetAttribute("Owner", state.player.Name)
 	orb.Parent = CombatService.effectsFolder
 	state.orb = orb
 	state.orbTarget = nil
@@ -436,13 +477,21 @@ local function createBarrierDeployable(ctx, def, ground: Vector3)
 			onBreak = function()
 				deployable.alive = false
 				CombatService.effect("Erupt", { position = ground, radius = size.X / 2, color = ctx.hero.color })
+				if deployable.onGone then
+					deployable.onGone()
+				end
 			end,
 		})
 		CombatService.effect("WallUp", { part = barrier.part, position = ground, size = size, color = ctx.hero.color })
+		deployable.cframe = cframe
+		deployable.size = size
 	end
 	function deployable.destroy()
 		deployable.alive = false
 		Barriers.remove(barrier)
+		if deployable.onGone then
+			deployable.onGone()
+		end
 	end
 	task.delay(def.lifetime, function()
 		if deployable.alive then
@@ -654,6 +703,41 @@ local function weaponSwing(ctx, def, extra)
 	end
 
 	local heavy = damage > def.damage
+	local finisher = def.combo ~= nil and step == def.combo.count
+	if def.slashWave then
+		-- Barq: every cut also sends a crescent of lightning forward. It only
+		-- hurts enemies past the blade's reach (the blade itself hits closer ones).
+		local wave = if finisher and def.slashWave.finisher then def.slashWave.finisher else def.slashWave
+		local origin = ctx.root.Position + Vector3.new(0, 0.6, 0)
+		local direction = directionFrom(ctx, origin, wave.range)
+		local selfRoot = ctx.root
+		task.delay(style.duration * (style.active and style.active[1] or 0.3), function()
+			if not CombatService.isAlive(ctx.char) then
+				return
+			end
+			Projectiles.fire({
+				owner = ctx.player,
+				team = ctx.team,
+				origin = selfRoot.Position + Vector3.new(0, 0.6, 0),
+				direction = direction,
+				speed = wave.speed or 120,
+				range = wave.range,
+				hitRadius = 0.6,
+				sweepRadius = wave.width or 2.2,
+				visual = "Slash",
+				color = ctx.hero.color,
+				pierce = true,
+				damage = wave.damage,
+				ignore = { ctx.char },
+				onHitUnit = function(model)
+					local root = CombatService.getRoot(model)
+					if root and (root.Position - selfRoot.Position).Magnitude > def.range then
+						CombatService.damage(ctx.player, model, wave.damage, { ability = def.arabic })
+					end
+				end,
+			})
+		end)
+	end
 	CombatService.effect("Swing", {
 		model = ctx.char,
 		style = styleName,
@@ -711,7 +795,12 @@ local function weaponSwing(ctx, def, extra)
 			end
 			local root = CombatService.getRoot(char)
 			local from = if root then root.Position else contact
-			if def.knockback then
+			if def.launch then
+				-- Sarim's rising cut throws the target up
+				StatusService.launch(target, def.launch)
+			elseif finisher and def.combo.knockback then
+				StatusService.knockbackFrom(target, from, def.combo.knockback, 14)
+			elseif def.knockback then
 				StatusService.knockbackFrom(target, from, def.knockback, 12)
 			else
 				StatusService.shove(target, from, def.shove or Config.MeleeShove)
@@ -781,7 +870,14 @@ end
 handlers.Hitscan = function(ctx, def)
 	local state = ctx.state
 	local mult = 1
-	if def.scopeScaling then
+	local eye = now() < (state.eyeUntil or 0)
+	if def.scopeScaling and eye then
+		-- Theeb's ultimate: every shot is fully charged
+		mult = def.scopeScaling.maxMult
+		if state.scopeStart then
+			state.scopeStart = now()
+		end
+	elseif def.scopeScaling then
 		local scaling = def.scopeScaling
 		if state.scopeStart then
 			mult = Combat.chargeMult(now() - state.scopeStart, scaling.chargeTime, scaling.minMult, scaling.maxMult)
@@ -791,21 +887,31 @@ handlers.Hitscan = function(ctx, def)
 		end
 	end
 
+	local braced = now() < (state.braceUntil or 0)
 	for _ = 1, def.pellets or 1 do
-		local dir = applySpread(ctx.dir, def.spread or 0)
-		local hit = CombatService.raycast(ctx.shotStart, dir * def.range, ctx.team, { ctx.char })
-		local endPos = if hit then hit.position else ctx.shotStart + dir * def.range
-		if hit then
-			local distance = (hit.position - ctx.shotStart).Magnitude
-			local damage = Combat.falloff(def.damage * mult, distance, def.falloffStart, def.falloffEnd, def.falloffMin)
-			if hit.kind == "barrier" then
-				Barriers.damage(hit.part, damage, hit.position)
-			elseif hit.kind == "unit" then
-				if hit.isHead then
-					damage *= def.headMult or 1.5
+		local dir = applySpread(ctx.dir, if braced then 0 else def.spread or 0)
+		local ignore = { ctx.char }
+		local hit, endPos
+		-- With Theeb's ultimate the bullet goes on through bodies (not walls)
+		for _ = 1, if eye then 4 else 1 do
+			hit = CombatService.raycast(ctx.shotStart, dir * def.range, ctx.team, ignore)
+			endPos = if hit then hit.position else ctx.shotStart + dir * def.range
+			if hit then
+				local distance = (hit.position - ctx.shotStart).Magnitude
+				local damage = Combat.falloff(def.damage * mult, distance, def.falloffStart, def.falloffEnd, def.falloffMin)
+				if hit.kind == "barrier" then
+					Barriers.damage(hit.part, damage, hit.position)
+				elseif hit.kind == "unit" then
+					if hit.isHead then
+						damage *= def.headMult or 1.5
+					end
+					CombatService.damage(ctx.player, hit.model, damage, { isHead = hit.isHead, ability = def.arabic })
 				end
-				CombatService.damage(ctx.player, hit.model, damage, { isHead = hit.isHead, ability = def.arabic })
 			end
+			if not hit or hit.kind ~= "unit" then
+				break
+			end
+			table.insert(ignore, hit.model)
 		end
 		CombatService.effect("Tracer", {
 			from = ctx.muzzle,
@@ -835,19 +941,64 @@ local function applyHitEffects(ctx, def, model: Model, position: Vector3, direct
 		StatusService.slow(model, def.slow.mult, def.slow.duration)
 	end
 	if def.pull and ctx.root.Parent then
-		StatusService.pullTo(model, ctx.root.Position, def.pull)
+		-- Hassad's hook: the enemy lands just in front of him, in scythe reach
+		StatusService.pullTo(model, ctx.root.Position + flatLook(ctx.root) * (def.pullTo or 0), def.pull)
 	end
 	if def.knockback then
 		StatusService.knockbackFrom(model, position - direction * 3, def.knockback, 15)
 	end
 end
 
-handlers.Projectile = function(ctx, def)
+local function setMode(ctx, nextMode: string): boolean
+	local state = ctx.state
+	local def = state.hero.abilities.Secondary
+	if state.mode == nextMode then
+		return true
+	end
+	if nextMode == def.shieldMode then
+		if not raiseShield(state, def.shield, "Secondary") then
+			return false
+		end
+	else
+		lowerShield(state)
+	end
+	state.mode = nextMode
+	ctx.player:SetAttribute("Mode", nextMode)
+	WeaponModels.setForm(ctx.char:FindFirstChildOfClass("Tool"), nextMode)
+	CombatService.effect("AnimHold", {
+		model = ctx.char,
+		style = def.holdAnim or "Brace",
+		on = nextMode == def.shieldMode,
+	})
+	CombatService.effect("Swing", { model = ctx.char, style = "Bash", color = ctx.hero.color })
+	CombatService.effect("Sparks", { position = ctx.root.Position + ctx.root.CFrame.LookVector * 2, color = ctx.hero.color })
+	-- Each form has its own abilities: refresh every slot on the HUD
+	for _, slot in Heroes.Slots do
+		sendState(state, slot)
+	end
+	return true
+end
+
+handlers.Projectile = function(ctx, def, slot)
 	local origin = ctx.muzzle
 	if def.fromOrb and ctx.state.orb then
 		origin = ctx.state.orb.Position
 	end
 	local baseDirection = directionFrom(ctx, origin, def.range)
+	if def.flat then
+		-- Ground waves (Ghaith's flood) run level along the floor
+		local flat = Vector3.new(baseDirection.X, 0, baseDirection.Z)
+		baseDirection = if flat.Magnitude > 0.01 then flat.Unit else flatLook(ctx.root)
+		origin = ctx.root.Position
+	end
+	if def.lob then
+		-- Lobbed shots (Ghaith's splash) leave a little upward so they arc onto the target
+		baseDirection = (baseDirection + Vector3.new(0, def.lob, 0)).Unit
+	end
+	if def.forceMode and slot == "Ultimate" and ctx.state.mode ~= def.forceMode then
+		-- Sarim's wave is a sword technique: the shield goes away for it
+		setMode(ctx, def.forceMode)
+	end
 	local launchSounds = {
 		Rocket = "Rocket",
 		Spear = "Throw",
@@ -879,7 +1030,7 @@ handlers.Projectile = function(ctx, def)
 			team = ctx.team,
 			origin = origin,
 			direction = direction,
-			hitAllies = def.healAllies ~= nil,
+			hitAllies = def.healAllies ~= nil or def.splashHeal ~= nil,
 			onHitAlly = if def.healAllies
 				then function(model, position)
 					CombatService.heal(ctx.player, model, def.healAllies)
@@ -889,10 +1040,12 @@ handlers.Projectile = function(ctx, def)
 			speed = def.speed,
 			range = def.range,
 			hitRadius = def.hitRadius,
+			sweepRadius = def.sweepRadius,
+			gravity = def.gravity,
 			visual = def.visual,
 			color = ctx.hero.color,
 			pierce = def.pierce,
-			damage = def.damage,
+			damage = def.damage or def.splashDamage,
 			chainOwner = if def.chain then ctx.char else nil,
 			explodeAtEnd = def.splashRadius ~= nil,
 			ignore = { ctx.char },
@@ -900,7 +1053,18 @@ handlers.Projectile = function(ctx, def)
 				applyHitEffects(ctx, def, model, position, direction)
 			end,
 			onImpact = function(position, directModel)
-				if def.splashRadius then
+				if def.splashHeal then
+					-- Ghaith's splash: heals allies and hurts enemies where it lands
+					for _, enemy in CombatService.enemiesInRadius(ctx.team, position, def.splashRadius) do
+						CombatService.damage(ctx.player, enemy, def.splashDamage, { ability = def.arabic })
+					end
+					for _, ally in CombatService.alliesInRadius(ctx.team, position, def.splashRadius) do
+						if ally ~= ctx.char then
+							CombatService.heal(ctx.player, ally, def.splashHeal)
+						end
+					end
+					CombatService.effect("Area", { position = position, radius = def.splashRadius, duration = 0.5, color = ctx.hero.color, style = "Splash" })
+				elseif def.splashRadius then
 					for _, enemy in CombatService.enemiesInRadius(ctx.team, position, def.splashRadius) do
 						if enemy ~= directModel then
 							CombatService.damage(ctx.player, enemy, def.splashDamage or 0, { ability = def.arabic })
@@ -931,32 +1095,80 @@ handlers.Dash = function(ctx, def)
 			local position = ctx.root.Position
 			for _, enemy in CombatService.enemiesInRadius(ctx.team, position, def.endBurst.radius) do
 				CombatService.damage(ctx.player, enemy, def.endBurst.damage or 0, { ability = def.arabic })
-				StatusService.stun(enemy, def.endBurst.stun or 0.8)
+				if def.endBurst.slow then
+					StatusService.slow(enemy, def.endBurst.slow.mult, def.endBurst.slow.duration)
+				end
+				if def.endBurst.stun then
+					StatusService.stun(enemy, def.endBurst.stun)
+				end
 			end
 			CombatService.effect("Erupt", { position = position - Vector3.new(0, 2.6, 0), radius = def.endBurst.radius, color = ctx.hero.color })
 		end)
 	end
-	if def.damage or def.knockback or def.stun then
+	if def.damage or def.knockback or def.stun or def.carry then
 		local state, life = ctx.state, ctx.state.lifeId
+		-- Tuwaiq: what the shield stored is spent on this charge
+		local bonus = 0
+		if def.carry and (state.storedDamage or 0) > 0 then
+			bonus = state.storedDamage
+			state.storedDamage = 0
+			ctx.player:SetAttribute("StoredDamage", 0)
+		end
+		local forward = flatLook(ctx.root)
+		local dashSpeed = def.distance / def.duration
 		task.spawn(function()
 			local hitSet = {}
+			local carried = {} -- [enemy] = true while it is pushed along in front
 			local endTime = now() + def.duration + 0.2
+			local lastPush = 0
+			local function slamIntoWall(enemy)
+				carried[enemy] = nil
+				CombatService.damage(ctx.player, enemy, def.carry.wallDamage, { ability = def.arabic, crit = true })
+				StatusService.stun(enemy, def.carry.wallStun)
+				local enemyRoot = CombatService.getRoot(enemy)
+				if enemyRoot then
+					CombatService.effect("Shockwave", { position = enemyRoot.Position, radius = 5, color = ctx.hero.color })
+					CombatService.effect("Crit", { position = enemyRoot.Position, color = ctx.hero.color })
+				end
+			end
 			while now() < endTime and state.lifeId == life and CombatService.isAlive(ctx.char) do
 				for _, enemy in CombatService.enemiesInRadius(ctx.team, ctx.root.Position, def.hitRadius or 4.5) do
 					if not hitSet[enemy] then
 						hitSet[enemy] = true
 						if def.damage then
-							CombatService.damage(ctx.player, enemy, def.damage, { ability = def.arabic })
+							CombatService.damage(ctx.player, enemy, def.damage + bonus, { ability = def.arabic, crit = bonus > 0 })
 							local enemyRoot = CombatService.getRoot(enemy)
 							if enemyRoot then
 								CombatService.effect("Sparks", { position = enemyRoot.Position, color = ctx.hero.color })
 							end
 						end
-						if def.knockback then
+						if def.carry then
+							carried[enemy] = true
+						elseif def.knockback then
 							StatusService.impulse(enemy, flatLook(ctx.root) * def.knockback + Vector3.new(0, 18, 0))
 						end
 						if def.stun then
 							StatusService.stun(enemy, def.stun)
+						end
+					end
+				end
+				if def.carry then
+					-- Push carried enemies along with the charge; a wall in their way pins them
+					local push = now() - lastPush > 0.1
+					if push then
+						lastPush = now()
+					end
+					for enemy in carried do
+						local enemyRoot = CombatService.getRoot(enemy)
+						if not enemyRoot or not CombatService.isAlive(enemy) then
+							carried[enemy] = nil
+						else
+							local wall = CombatService.raycast(enemyRoot.Position, forward * 3.2, ctx.team, { ctx.char, enemy }, true)
+							if wall and wall.kind == "world" then
+								slamIntoWall(enemy)
+							elseif push then
+								StatusService.impulse(enemy, forward * dashSpeed + Vector3.new(0, 6, 0))
+							end
 						end
 					end
 				end
@@ -976,8 +1188,42 @@ handlers.Dash = function(ctx, def)
 	return true
 end
 
-handlers.Leap = function(ctx, def)
+-- The enemy the client chose for a targeted leap or lunge, if it is a real,
+-- living enemy roughly where the crosshair points and within range.
+local function validTarget(ctx, target, range: number): Model?
+	if typeof(target) ~= "Instance" or not target:IsA("Model") then
+		return nil
+	end
+	if not CombatService.isEnemy(ctx.team, target) or not CombatService.isAlive(target) then
+		return nil
+	end
+	local targetRoot = CombatService.getRoot(target)
+	if not targetRoot then
+		return nil
+	end
+	local offset = targetRoot.Position - ctx.root.Position
+	if offset.Magnitude > range + 4 then
+		return nil
+	end
+	local toTarget = targetRoot.Position - ctx.shotStart
+	if toTarget.Magnitude > 0.1 and toTarget.Unit:Dot(ctx.dir) < math.cos(math.rad(25)) then
+		return nil
+	end
+	return target
+end
+
+handlers.Leap = function(ctx, def, _, extra)
 	local state, life = ctx.state, ctx.state.lifeId
+	local target = if def.targetRange and extra then validTarget(ctx, extra.target, def.targetRange) else nil
+	if def.takeoffBlast then
+		-- Raad: a blast under his feet throws him up and hurts whoever is close
+		local position = ctx.root.Position
+		for _, enemy in CombatService.enemiesInRadius(ctx.team, position, def.takeoffBlast.radius) do
+			CombatService.damage(ctx.player, enemy, def.takeoffBlast.damage, { ability = def.arabic })
+			StatusService.knockbackFrom(enemy, position, 30, 20)
+		end
+		CombatService.effect("Explosion", { position = position - Vector3.new(0, 2, 0), radius = def.takeoffBlast.radius, color = ctx.hero.color })
+	end
 	if not def.damage then
 		CombatService.effect("Dash", { model = ctx.char, duration = 0.4, color = ctx.hero.color })
 	end
@@ -1006,7 +1252,20 @@ handlers.Leap = function(ctx, def)
 			if def.stun then
 				StatusService.stun(enemy, def.stun)
 			end
-			StatusService.knockbackFrom(enemy, position, 30, 25)
+			if enemy == target then
+				-- Pounced on: pinned under the hero instead of thrown away
+				StatusService.stun(enemy, def.pounceStun or 0.5)
+			elseif def.landKnockback ~= 0 then
+				StatusService.knockbackFrom(enemy, position, def.landKnockback or 30, 25)
+			end
+		end
+		if target and CombatService.isAlive(target) and not table.find(CombatService.enemiesInRadius(ctx.team, position, def.radius), target) then
+			-- Landed a little short of a moving target: still catch it close by
+			local targetRoot = CombatService.getRoot(target)
+			if targetRoot and (targetRoot.Position - position).Magnitude <= def.radius + 3 then
+				CombatService.damage(ctx.player, target, def.damage, { ability = def.arabic })
+				StatusService.stun(target, def.pounceStun or 0.5)
+			end
 		end
 		CombatService.effect("Shockwave", {
 			position = position - Vector3.new(0, 2.5, 0),
@@ -1027,34 +1286,31 @@ handlers.Glide = function(ctx, def)
 	return true
 end
 
-handlers.ModeSwitch = function(ctx, def, slot)
-	local state = ctx.state
-	local nextMode = if state.mode == def.modes[1] then def.modes[2] else def.modes[1]
-	if nextMode == def.shieldMode then
-		if not raiseShield(state, def.shield, slot) then
-			return false
-		end
-	else
-		lowerShield(state)
-	end
-	state.mode = nextMode
-	ctx.player:SetAttribute("Mode", nextMode)
-	WeaponModels.setForm(ctx.char:FindFirstChildOfClass("Tool"), nextMode)
-	CombatService.effect("AnimHold", {
-		model = ctx.char,
-		style = def.holdAnim or "Brace",
-		on = nextMode == def.shieldMode,
-	})
-	CombatService.effect("Swing", { model = ctx.char, style = "Bash", color = ctx.hero.color })
-	CombatService.effect("Sparks", { position = ctx.root.Position + ctx.root.CFrame.LookVector * 2, color = ctx.hero.color })
-	sendState(state, "Primary")
-	return true
+handlers.ModeSwitch = function(ctx, def)
+	local nextMode = if ctx.state.mode == def.modes[1] then def.modes[2] else def.modes[1]
+	return setMode(ctx, nextMode)
 end
 
-handlers.AreaEffect = function(ctx, def)
+handlers.AreaEffect = function(ctx, def, slot)
 	local state, life = ctx.state, ctx.state.lifeId
+	local fromUltimate = slot == "Ultimate"
 	local getCenter
-	if def.at == "aim" then
+	local followModel = if def.at == "self" then ctx.char else nil
+	local ally = if def.at == "allyOrAim"
+		then CombatService.findInCrosshair(ctx.team, ctx.shotStart, ctx.dir, def.maxRange or 45, true, 12, ctx.char)
+		else nil
+	if ally then
+		-- Ghaith's cloud follows the ally it was cast on
+		followModel = ally
+		local last = CombatService.getRoot(ally).Position
+		getCenter = function()
+			local allyRoot = CombatService.getRoot(ally)
+			if allyRoot and CombatService.isAlive(ally) then
+				last = allyRoot.Position
+			end
+			return last
+		end
+	elseif def.at == "aim" or def.at == "allyOrAim" then
 		local point = aimPoint(ctx, def.maxRange or 60)
 		local ground = groundBelow(point + Vector3.new(0, 3, 0), ctx) or point
 		getCenter = function()
@@ -1086,7 +1342,7 @@ handlers.AreaEffect = function(ctx, def)
 			end
 			if def.stun and not stunned[enemy] then
 				stunned[enemy] = true
-				StatusService.stun(enemy, def.stun)
+				StatusService.stun(enemy, def.stun, fromUltimate)
 			end
 			if def.slow then
 				StatusService.slow(enemy, def.slow, tick + 0.25)
@@ -1115,7 +1371,7 @@ handlers.AreaEffect = function(ctx, def)
 	local duration = def.duration or 0
 	CombatService.effect("Area", {
 		position = getCenter(),
-		follow = if def.at == "self" then ctx.char else nil,
+		follow = followModel,
 		radius = def.radius,
 		duration = math.max(duration, 0.5),
 		color = ctx.hero.color,
@@ -1130,7 +1386,7 @@ handlers.AreaEffect = function(ctx, def)
 	task.spawn(function()
 		local elapsed = 0
 		-- Aimed areas (Raad's barrage) keep going even if the caster dies
-		while elapsed < duration and (def.at == "aim" or (state.lifeId == life and CombatService.isAlive(ctx.char))) do
+		while elapsed < duration and (def.at ~= "self" or (state.lifeId == life and CombatService.isAlive(ctx.char))) do
 			apply(getCenter())
 			task.wait(tick)
 			elapsed += tick
@@ -1157,7 +1413,45 @@ handlers.Deployable = function(ctx, def, slot)
 			old.destroy()
 		end
 	end
-	table.insert(list, createDeployable(ctx, def, ground))
+	local deployable = createDeployable(ctx, def, ground)
+	table.insert(list, deployable)
+	if def.detonate and deployable.cframe then
+		-- Sakhr: press again to blow the wall forward into whoever is behind it
+		local blast = def.detonate
+		deployable.onGone = function()
+			if state.recast[slot] then
+				setRecast(state, slot, nil)
+			end
+		end
+		setRecast(state, slot, function(recastCtx)
+			if not deployable.alive then
+				return
+			end
+			local frame, size = deployable.cframe, deployable.size
+			deployable.destroy()
+			-- The blast goes away from Sakhr, whichever side of the wall he stands on
+			local side = if (recastCtx.root.Position - frame.Position):Dot(frame.LookVector) > 0 then -1 else 1
+			local push = frame.LookVector * side
+			local center = frame.Position + push * (blast.depth / 2)
+			for _, enemy in CombatService.enemiesInRadius(ctx.team, center, math.max(size.X / 2, blast.depth / 2) + 1) do
+				local enemyRoot = CombatService.getRoot(enemy)
+				local rel = enemyRoot.Position - frame.Position
+				if math.abs(rel:Dot(frame.RightVector)) <= size.X / 2 + 1.5 and rel:Dot(push) >= -1.5 and rel:Dot(push) <= blast.depth then
+					CombatService.damage(ctx.player, enemy, blast.damage, { ability = def.arabic })
+					StatusService.slow(enemy, blast.slow.mult, blast.slow.duration)
+					StatusService.knockbackFrom(enemy, frame.Position, blast.knockback or 30, 15)
+				end
+			end
+			for i = -1, 1 do
+				CombatService.effect("Erupt", {
+					position = frame.Position + frame.RightVector * (i * size.X / 3) + push * 4 - Vector3.new(0, size.Y / 2 - 0.5, 0),
+					radius = 5,
+					color = ctx.hero.color,
+				})
+			end
+			CombatService.effect("Explosion", { position = center, radius = blast.depth / 2, color = ctx.hero.color })
+		end)
+	end
 	return true
 end
 
@@ -1233,16 +1527,59 @@ handlers.Buff = function(ctx, def)
 			StatusService.immortal(target, def.duration)
 		elseif effect == "Rage" then
 			startRage(ctx, def)
+		elseif effect == "Brace" then
+			-- Raad plants the gun: no moving, less damage taken, a steady endless stream
+			local state, life = ctx.state, ctx.state.lifeId
+			state.braceUntil = now() + def.duration
+			ctx.player:SetAttribute("BraceUntil", state.braceUntil)
+			StatusService.setSpeedMod(target, "Brace", 0)
+			StatusService.damageReduction(target, def.value, def.duration)
+			local function endBrace()
+				if state.lifeId ~= life then
+					return
+				end
+				state.braceUntil = 0
+				ctx.player:SetAttribute("BraceUntil", 0)
+				if target.Parent then
+					StatusService.setSpeedMod(target, "Brace", nil)
+					target:SetAttribute("DRUntil", now())
+				end
+				setRecast(state, "Ability", nil)
+			end
+			setRecast(state, "Ability", function()
+				endBrace()
+			end)
+			task.delay(def.duration, function()
+				if state.braceUntil > 0 and now() >= state.braceUntil - 0.05 then
+					endBrace()
+				end
+			end)
+		elseif effect == "WolfEye" then
+			-- Theeb: every enemy shows through walls, shots charge at once and pierce bodies
+			StatusService.reveal(target, def.duration)
+		end
+		if def.allyValue then
+			-- Sarim's resolve also shields the allies around him
+			for _, ally in CombatService.alliesInRadius(ctx.team, ctx.root.Position, def.allyRadius) do
+				if ally ~= target then
+					StatusService.overshield(ally, def.allyValue, def.duration)
+					CombatService.effect("Buff", { model = ally, color = ctx.hero.color, duration = def.duration, kind = "Overshield" })
+				end
+			end
 		end
 		if def.ccImmune then
 			StatusService.ccImmune(target, def.duration)
 		end
-		if effect ~= "Reveal" and effect ~= "Mark" then
+		if effect ~= "Reveal" and effect ~= "Mark" and effect ~= "WolfEye" then
 			CombatService.effect("Buff", { model = target, color = ctx.hero.color, duration = def.duration, kind = effect })
 		end
 	end
-	if def.effect == "Reveal" then
+	if def.effect == "Reveal" or def.effect == "WolfEye" then
 		CombatService.effect("Reveal", { team = ctx.team, duration = def.duration })
+	end
+	if def.effect == "WolfEye" then
+		ctx.state.eyeUntil = now() + def.duration
+		ctx.player:SetAttribute("EyeUntil", ctx.state.eyeUntil)
 	end
 	return true
 end
@@ -1254,6 +1591,14 @@ handlers.Roar = function(ctx, def)
 		end
 		if def.mark then
 			StatusService.mark(enemy, def.mark.value, def.mark.duration)
+		end
+	end
+	if def.healPerHit then
+		-- Dirgham: every enemy caught by the roar gives him health back
+		local hits = #CombatService.enemiesInCone(ctx.team, ctx.head.Position, ctx.dir, def.range, def.arc, { ctx.char })
+		if hits > 0 then
+			CombatService.heal(ctx.player, ctx.char, def.healPerHit * hits, { noCredit = true })
+			CombatService.effect("HealHit", { position = ctx.root.Position, color = ctx.hero.color })
 		end
 	end
 	if def.allyShield then
@@ -1343,6 +1688,181 @@ handlers.ChainStrike = function(ctx, def)
 	return true
 end
 
+-- Sakhr's ultimate: a ring of stone pillars. Enemies inside cannot walk out
+-- (invisible fences join the pillars) but shots pass between the pillars.
+-- Breaking a pillar opens the fences on both sides of it.
+handlers.Prison = function(ctx, def)
+	local point = aimPoint(ctx, def.maxRange)
+	local center = groundBelow(point + Vector3.new(0, 3, 0), ctx)
+	if not center then
+		return false
+	end
+	for _, enemy in CombatService.enemiesInRadius(ctx.team, center, def.radius) do
+		CombatService.damage(ctx.player, enemy, def.damage, { ability = def.arabic })
+	end
+	CombatService.effect("Erupt", { position = center, radius = def.radius, color = ctx.hero.color })
+
+	local count = def.pillars
+	local pillars = {}
+	local fences = {}
+	local folder = Instance.new("Folder")
+	folder.Name = "MountainPrison"
+	folder.Parent = CombatService.effectsFolder
+	local height = def.height
+	local function corner(i)
+		local angle = (i - 1) / count * math.pi * 2
+		return center + Vector3.new(math.cos(angle) * def.radius, 0, math.sin(angle) * def.radius)
+	end
+	local function removeFence(index)
+		local fence = fences[(index - 1) % count + 1]
+		if fence then
+			fence:Destroy()
+			fences[(index - 1) % count + 1] = nil
+		end
+	end
+	for i = 1, count do
+		local base = corner(i)
+		local pillar = Barriers.createStatic({
+			team = ctx.team,
+			cframe = CFrame.lookAt(base, center) * CFrame.new(0, height / 2 - 0.5, 0),
+			size = Vector3.new(def.pillarWidth, height, def.pillarWidth),
+			shape = "Block",
+			color = Color3.fromRGB(150, 104, 72),
+			material = Enum.Material.Slate,
+			health = def.pillarHealth,
+			collide = true,
+			onBreak = function()
+				pillars[i] = nil
+				-- Fence i joins pillar i and i+1; fence i-1 joins pillar i-1 and i
+				removeFence(i)
+				removeFence(i - 1)
+				CombatService.effect("Erupt", { position = base, radius = 3, color = ctx.hero.color })
+			end,
+		})
+		pillars[i] = pillar
+		CombatService.effect("WallUp", { part = pillar.part, position = base, size = pillar.part.Size, color = ctx.hero.color })
+	end
+	for i = 1, count do
+		local a, b = corner(i), corner(i % count + 1)
+		local fence = Instance.new("Part")
+		fence.Name = "PrisonFence"
+		fence.Anchored = true
+		fence.CanCollide = true
+		fence.CanQuery = false -- bullets and abilities pass through the gaps
+		fence.CanTouch = false
+		fence.Transparency = 1
+		fence.Size = Vector3.new(1, height, (b - a).Magnitude)
+		fence.CFrame = CFrame.lookAt((a + b) / 2, (a + b) / 2 + (b - a).Unit) * CFrame.new(0, height / 2 - 0.5, 0)
+		fence.Parent = folder
+		fences[i] = fence
+	end
+	task.delay(def.duration, function()
+		for _, pillar in pillars do
+			Barriers.remove(pillar)
+		end
+		folder:Destroy()
+	end)
+	return true
+end
+
+-- Hassad's reaping: a lunge onto the enemy in the crosshair. Double damage on a
+-- weakened enemy, and a kill gives the ability straight back.
+handlers.Reap = function(ctx, def, slot, extra)
+	local target = validTarget(ctx, extra and extra.target, def.range)
+		or CombatService.findInCrosshair(ctx.team, ctx.shotStart, ctx.dir, def.range, false, 10, ctx.char)
+	if not target then
+		return false
+	end
+	local state, life = ctx.state, ctx.state.lifeId
+	CombatService.effect("Dash", { model = ctx.char, duration = def.lungeTime, color = ctx.hero.color })
+	CombatService.effect("Swing", { model = ctx.char, style = "ScytheReap", color = ctx.hero.color, heavy = true })
+	task.delay(def.lungeTime, function()
+		if state.lifeId ~= life or not CombatService.isAlive(ctx.char) or not CombatService.isAlive(target) then
+			return
+		end
+		local targetRoot = CombatService.getRoot(target)
+		if not targetRoot or (targetRoot.Position - ctx.root.Position).Magnitude > def.hitReach then
+			return
+		end
+		local humanoid = CombatService.getHumanoid(target)
+		local weak = humanoid and humanoid.Health / humanoid.MaxHealth <= def.executeBelow
+		local dealt = CombatService.damage(ctx.player, target, def.damage * (if weak then def.executeMult else 1), {
+			ability = def.arabic,
+			crit = weak,
+		})
+		if def.lifesteal and dealt > 0 then
+			CombatService.heal(ctx.player, ctx.char, dealt * def.lifesteal, { noCredit = true })
+		end
+		CombatService.effect("MeleeHit", {
+			attacker = ctx.char,
+			target = target,
+			position = targetRoot.Position,
+			from = ctx.root.Position,
+			color = ctx.hero.color,
+			crit = weak,
+			heavy = true,
+			style = "ScytheReap",
+		})
+		if not CombatService.isAlive(target) then
+			state.cooldowns[slot] = now() + 0.4
+			sendState(state, slot)
+			CombatService.effect("PerfectParry", { model = ctx.char, color = ctx.hero.color })
+		end
+	end)
+	return true
+end
+
+-- Najma's star shift: she appears beside the ally her orb is healing.
+handlers.Blink = function(ctx, def)
+	local state = ctx.state
+	local target = state.orbTarget
+	if not state.orb or not target or target == ctx.char or not CombatService.isAlive(target) then
+		return false
+	end
+	local targetRoot = CombatService.getRoot(target)
+	if not targetRoot or (targetRoot.Position - ctx.root.Position).Magnitude > def.range then
+		return false
+	end
+	local from = ctx.root.Position
+	-- Land beside the ally on the side she came from (never inside a wall behind them)
+	local back = Vector3.new(from.X - targetRoot.Position.X, 0, from.Z - targetRoot.Position.Z)
+	back = if back.Magnitude > 0.1 then back.Unit else -flatLook(targetRoot)
+	local behind = targetRoot.Position + back * 3 + Vector3.new(0, 0.5, 0)
+	local look = flatLook(ctx.root)
+	ctx.char:PivotTo(CFrame.lookAt(behind, behind + look))
+	CombatService.effect("Lightning", { from = from, to = behind, color = ctx.hero.color })
+	CombatService.effect("Sparks", { position = from, color = ctx.hero.color })
+	CombatService.effect("Sparks", { position = behind, color = ctx.hero.color })
+	return true
+end
+
+-- Najma's constellation: her orb splits and extra orbs fly to the most hurt allies.
+handlers.Constellation = function(ctx, def)
+	local state = ctx.state
+	local candidates = {}
+	for _, ally in CombatService.alliesOf(ctx.team) do
+		local humanoid = CombatService.getHumanoid(ally)
+		local root = CombatService.getRoot(ally)
+		if humanoid and root and ally ~= state.orbTarget and CombatService.isAlive(ally)
+			and (root.Position - ctx.root.Position).Magnitude <= def.range then
+			table.insert(candidates, { model = ally, fraction = humanoid.Health / humanoid.MaxHealth })
+		end
+	end
+	table.sort(candidates, function(a, b)
+		return a.fraction < b.fraction
+	end)
+	local endTime = now() + def.duration
+	for i = 1, math.min(def.orbs, #candidates) do
+		local orb = makeOrbPart(state, "NajmaStar")
+		orb.Size = Vector3.new(1.1, 1.1, 1.1)
+		orb.CFrame = CFrame.new(if state.orb then state.orb.Position else ctx.root.Position + Vector3.new(0, 3, 0))
+		orb.Parent = CombatService.effectsFolder
+		table.insert(state.extraOrbs, { part = orb, target = candidates[i].model, endTime = endTime, heal = def.healPerSecond })
+	end
+	CombatService.effect("Area", { position = ctx.root.Position, follow = ctx.char, radius = 8, duration = 0.8, color = ctx.hero.color, style = "Burst" })
+	return true
+end
+
 holdHandlers.Shield = {
 	begin = function(ctx, def, slot)
 		return raiseShield(ctx.state, def, slot)
@@ -1364,6 +1884,53 @@ holdHandlers.Beam = {
 	end,
 	finish = function(state)
 		stopBeam(state)
+	end,
+}
+
+-- Barq's iaido: hold to charge the sheathed sword, release to send a long
+-- piercing wave. The cooldown starts on release.
+holdHandlers.ChargeRelease = {
+	begin = function(ctx, def)
+		ctx.state.chargeStart = now()
+		ctx.player:SetAttribute("ChargingUntil", now() + def.chargeTime)
+		CombatService.effect("Sparks", { position = ctx.root.Position, color = ctx.hero.color })
+		return true
+	end,
+	finish = function(state, def, slot, origin, direction)
+		local started = state.chargeStart
+		state.chargeStart = nil
+		state.player:SetAttribute("ChargingUntil", 0)
+		local character = state.player.Character
+		if not started or not CombatService.isAlive(character) or StatusService.isStunned(character) then
+			return
+		end
+		local ctx = makeContext(state, origin, direction)
+		local charge = math.clamp((now() - started) / def.chargeTime, 0, 1)
+		local damage = def.minDamage + (def.maxDamage - def.minDamage) * charge
+		local start = ctx.root.Position + Vector3.new(0, 0.4, 0)
+		local dir = directionFrom(ctx, start, def.range)
+		CombatService.effect("Swing", { model = ctx.char, style = "KatanaRight", color = ctx.hero.color, heavy = charge >= 1 })
+		CombatService.effect("Launch", { position = start, color = ctx.hero.color, sound = "Heavy", model = ctx.char })
+		Projectiles.fire({
+			owner = ctx.player,
+			team = ctx.team,
+			origin = start,
+			direction = dir,
+			speed = def.speed,
+			range = def.range,
+			hitRadius = 0.6,
+			sweepRadius = def.width,
+			visual = "FlatWave",
+			color = ctx.hero.color,
+			pierce = true,
+			damage = damage,
+			ignore = { ctx.char },
+			onHitUnit = function(model, position)
+				CombatService.damage(ctx.player, model, damage, { ability = def.arabic, crit = charge >= 1 })
+				CombatService.effect("Strike", { position = position, color = ctx.hero.color })
+			end,
+		})
+		consume(state, slot, def)
 	end,
 }
 
@@ -1410,7 +1977,7 @@ end
 -- Input from clients
 ---------------------------------------------------------------------------
 
-local function endHold(state, slot: string)
+local function endHold(state, slot: string, origin, direction)
 	if not state.holding[slot] then
 		return
 	end
@@ -1421,7 +1988,10 @@ local function endHold(state, slot: string)
 	end
 	local hold = holdHandlers[def.type]
 	if hold and hold.finish then
-		hold.finish(state, def, slot)
+		local ok, err = pcall(hold.finish, state, def, slot, origin, direction)
+		if not ok then
+			warn("[KAFU] ability error:", def.name, err)
+		end
 	end
 end
 
@@ -1445,7 +2015,7 @@ local function onUseAbility(player: Player, slot, phase, origin, direction, extr
 	end
 
 	if phase == "end" then
-		endHold(state, slot)
+		endHold(state, slot, origin, direction)
 		return
 	end
 	if StatusService.isStunned(character) then
@@ -1459,6 +2029,17 @@ local function onUseAbility(player: Player, slot, phase, origin, direction, extr
 
 	local def = getAbility(state, slot)
 	if not def then
+		return
+	end
+
+	-- A second press while something from this slot is still out (wall, brace)
+	local recast = state.recast and state.recast[slot]
+	if recast and phase == "begin" then
+		setRecast(state, slot, nil)
+		local ok, err = pcall(recast, makeContext(state, origin, direction))
+		if not ok then
+			warn("[KAFU] ability error:", def.name, err)
+		end
 		return
 	end
 
@@ -1521,6 +2102,9 @@ local function onUseAbility(player: Player, slot, phase, origin, direction, extr
 		return
 	end
 	if result == false then
+		-- Nothing happened (no target, out of range): tell the client, so it
+		-- drops the cooldown it predicted and the slot can be pressed again
+		sendState(state, slot)
 		return
 	end
 
@@ -1537,7 +2121,7 @@ local function onUseAbility(player: Player, slot, phase, origin, direction, extr
 		consume(state, slot, def)
 	end
 
-	if def.ammo then
+	if def.ammo and now() >= (state.braceUntil or 0) then
 		state.ammo -= 1
 		player:SetAttribute("Ammo", state.ammo)
 		if state.ammo <= 0 then
@@ -1566,8 +2150,17 @@ function AbilityService.cleanup(state)
 		state.orb:Destroy()
 		state.orb = nil
 	end
+	for _, extra in state.extraOrbs or {} do
+		extra.part:Destroy()
+	end
+	state.extraOrbs = {}
+	for slot in state.recast or {} do
+		state.player:SetAttribute("Recast" .. slot, false)
+	end
+	state.recast = {}
 	state.orbTarget = nil
 	state.scopeStart = nil
+	state.chargeStart = nil
 end
 
 -- Called after a hero's character spawns.
@@ -1585,6 +2178,12 @@ function AbilityService.onSpawn(state)
 	state.mode = hero.defaultMode
 	state.shieldBrokenUntil = 0
 	state.shieldLastDamage = 0
+	state.storedDamage = 0
+	state.braceUntil = 0
+	state.eyeUntil = 0
+	state.rageUntil = 0
+	state.spinStart = nil
+	state.lastShot = 0
 
 	local shield = shieldDefinition(state)
 	state.shieldHealth = if shield then shield.health else nil
@@ -1603,6 +2202,10 @@ function AbilityService.onSpawn(state)
 	player:SetAttribute("FireRateMult", 1)
 	player:SetAttribute("FireRateUntil", 0)
 	player:SetAttribute("OrbTarget", "")
+	player:SetAttribute("StoredDamage", 0)
+	player:SetAttribute("BraceUntil", 0)
+	player:SetAttribute("EyeUntil", 0)
+	player:SetAttribute("ChargingUntil", 0)
 	player:SetAttribute("Ult", math.floor(state.ult))
 
 	if hero.weapon == "Orb" then
@@ -1650,10 +2253,26 @@ function AbilityService.start()
 
 	local accumulator = 0
 	RunService.Heartbeat:Connect(function(dt)
-		-- Every frame: move orbs smoothly
+		-- Every frame: move orbs smoothly; the constellation's extra orbs heal as they go
 		for _, state in PlayerState.all() do
 			if state.orb then
 				updateOrb(state, dt)
+			end
+			local extras = state.extraOrbs
+			if extras and #extras > 0 then
+				local t = now()
+				for i = #extras, 1, -1 do
+					local extra = extras[i]
+					local targetRoot = CombatService.getRoot(extra.target)
+					if t >= extra.endTime or not targetRoot or not CombatService.isAlive(extra.target) then
+						extra.part:Destroy()
+						table.remove(extras, i)
+					else
+						local goal = targetRoot.Position + Vector3.new(0, 4 + math.sin(os.clock() * 3 + i) * 0.3, 0)
+						extra.part.CFrame = CFrame.new(extra.part.Position:Lerp(goal, math.clamp(dt * 8, 0, 1)))
+						CombatService.heal(state.player, extra.target, extra.heal * dt)
+					end
+				end
 			end
 		end
 

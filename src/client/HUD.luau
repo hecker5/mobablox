@@ -72,6 +72,20 @@ local refs = {}
 -- Build
 ---------------------------------------------------------------------------
 
+-- Heroes with two forms (Sarim) show the form's own icon when it has one,
+-- e.g. "ShieldMobility" while the shield is up.
+local function iconSlot(heroId: string?, slot: string): string
+	local mode = ClientState.mode()
+	if mode and mode ~= "" then
+		local hero = heroId and Heroes.get(heroId)
+		local formSlot = mode .. slot
+		if hero and hero.defaultMode ~= mode and UIAssets.icon(heroId, formSlot) then
+			return formSlot
+		end
+	end
+	return slot
+end
+
 local function buildCrosshair()
 	local holder = create("Frame", {
 		Name = "Crosshair",
@@ -908,12 +922,15 @@ local function updatePlayer(t: number, dt: number)
 		local def = ClientState.ability(slot)
 		ui.cell.Visible = def ~= nil
 		if def then
-			UIKit.setIcon(ui.icon, heroId, if slot == "Primary" and ClientState.mode() == "Shield" then "ShieldPrimary" else slot)
+			UIKit.setIcon(ui.icon, heroId, iconSlot(heroId, slot))
 			ui.name.Text = def.arabic or def.name
 			local remaining = ClientState.readyAt(slot) - t
 			local charges = ClientState.charges(slot, def)
-			local blocked = if charges then charges <= 0 else remaining > 0.05
-			local cooling = remaining > 0.05
+			-- Something from this slot is still out (Sakhr's wall, Raad's brace):
+			-- the button is live again for the second press
+			local recast = ClientState.canRecast(slot)
+			local blocked = not recast and (if charges then charges <= 0 else remaining > 0.05)
+			local cooling = not recast and remaining > 0.05
 			local total = math.max(def.cooldown or 1, 0.1)
 			ui.overlay.Size = UDim2.fromScale(1, if blocked then math.clamp(remaining / total, 0, 1) else 0)
 			ui.cooldown.Text = if cooling and (blocked or charges ~= nil)
@@ -931,6 +948,16 @@ local function updatePlayer(t: number, dt: number)
 			elseif blocked then
 				ui.stroke.Color = UIKit.EDGE
 				ui.stroke.Transparency = 0.2
+			end
+			if recast then
+				local glow = (math.sin(os.clock() * 6) + 1) * 0.5
+				ui.stroke.Color = UIKit.GOLD_HOT
+				ui.stroke.Transparency = 0.05 + glow * 0.35
+				ui.stroke.Thickness = 3
+				ui.wasRecast = true
+			elseif ui.wasRecast then
+				ui.wasRecast = false
+				ui.stroke.Thickness = 2
 			end
 			ui.wasBlocked = blocked
 		end
@@ -960,7 +987,7 @@ local function updatePlayer(t: number, dt: number)
 
 	-- Primary + ammo
 	local primary = ClientState.ability("Primary")
-	UIKit.setIcon(refs.primaryIcon, heroId, if ClientState.mode() == "Shield" then "ShieldPrimary" else "Primary")
+	UIKit.setIcon(refs.primaryIcon, heroId, iconSlot(heroId, "Primary"))
 	refs.primaryIcon.Visible = primary ~= nil
 	refs.primaryName.Text = if primary then "LMB · " .. (primary.arabic or primary.name) else ""
 	local maxAmmo = player:GetAttribute("MaxAmmo") or -1

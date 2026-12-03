@@ -1,4 +1,4 @@
--- ذيب: Sniper. Charged scoped shots, traps, and a wall-hack ultimate.
+-- ذيب: Sniper. A trap guards his back, and his eye misses nothing.
 return {
 	id = "Theeb",
 	name = "Theeb",
@@ -10,7 +10,7 @@ return {
 	health = 200,
 	speed = 18,
 	ultCost = 1800,
-	description = "عين الذيب ما تغفل. قناص من بعيد، ويحط فخاخ للي يقرب منه.",
+	description = "صياد من بعيد. فخه يحمي ظهره، وعينه ما يفوتها شي.",
 
 	abilities = {
 		Primary = {
@@ -55,7 +55,7 @@ return {
 		Ability = {
 			name = "Wolf Trap",
 			arabic = "الفخ",
-			description = "تحط فخ بالأرض: أول عدو يدوسه ياخذ 30 ضرر ويتوقف 1.5 ثانية وينكشف لفريقك.",
+			description = "تحط فخ بالأرض وين ما تأشر (حتى لو أشّرت على عدو أو جدار، ينزل تحت): أول عدو يدوسه ياخذ 30 ضرر ويتوقف 0.8 ثانية وينكشف لفريقك 4 ثواني.",
 			type = "Deployable",
 			anim = "Place",
 			input = "press",
@@ -65,18 +65,18 @@ return {
 			lifetime = 60,
 			triggerRadius = 3.5,
 			damage = 30,
-			stun = 1.5,
+			stun = 0.8,
 			reveal = 4,
 			max = 1,
 		},
 		Ultimate = {
 			name = "Wolf's Eye",
 			arabic = "عين الذيب",
-			description = "تكشف كل الأعداء خلف الجدران لفريقك كله لمدة 8 ثواني.",
+			description = "8 ثواني: كل الأعداء ينكشفون خلف الجدران لفريقك، وطلقاتك بالزوم تتشحن على طول وتخترق الأعداء (مو الجدران).",
 			type = "Buff",
 			input = "press",
 			target = "allEnemies",
-			effect = "Reveal",
+			effect = "WolfEye",
 			anim = "Raise",
 			duration = 8,
 		},

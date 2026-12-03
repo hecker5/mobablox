@@ -120,6 +120,10 @@ function ScopeUI.start()
 			return
 		end
 		local charge = math.clamp((os.clock() - scopedSince) / chargeTime, 0, 1)
+		-- Wolf's Eye: every scoped shot is fully charged
+		if workspace:GetServerTimeNow() < (player:GetAttribute("EyeUntil") or 0) then
+			charge = 1
+		end
 		chargeFill.Size = UDim2.fromScale(charge, 1)
 		if charge >= 1 then
 			chargeFill.BackgroundColor3 = Color3.fromRGB(255, 220, 90)

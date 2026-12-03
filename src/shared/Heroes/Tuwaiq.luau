@@ -1,4 +1,5 @@
--- طويق: Tank with a spear and a big shield. Holds the front line.
+-- طويق: Tank with a spear and a big shield. Holds the front line; what the
+-- shield blocks powers his charge, and the charge pins enemies to walls.
 return {
 	id = "Tuwaiq",
 	name = "Tuwaiq",
@@ -10,19 +11,19 @@ return {
 	health = 550,
 	speed = 16.5,
 	ultCost = 2000,
-	description = "ثابت مثل جبل طويق. يرفع درعه قدام فريقه ويطعن برمحه.",
+	description = "ثابت مثل جبل طويق. يمسك الخط بدرعه، والضرب اللي يصده يقوّي اندفاعته.",
 
 	abilities = {
 		Primary = {
 			name = "Spear Thrust",
 			arabic = "طعنة الرمح",
-			description = "يطعن برمحه قدامه، ويضر 70 لمدى 11 خطوة.",
+			description = "طعنة طويلة قدامه: 70 ضرر لمدى 13 خطوة.",
 			swing = "SpearThrust",
 			type = "Melee",
 			input = "repeat",
 			cooldown = 0.9,
 			damage = 70,
-			range = 11,
+			range = 13,
 			arc = 40,
 			hitRadius = 0.9, -- studs around the blade that count as a hit
 			hitFromGrip = true, -- the whole spear hits, not only the tip
@@ -30,7 +31,7 @@ return {
 		Secondary = {
 			name = "Mountain Shield",
 			arabic = "درع الجبل",
-			description = "امسك الزر عشان ترفع درع كبير قدامك يصد الطلقات (صحته 1200). ينزل ويتعبى لحاله، وإذا انكسر يتعطل 5 ثواني.",
+			description = "امسك الزر عشان ترفع درع يصد الطلقات (صحته 1200). عُشر الضرر اللي يصده ينضاف لاندفاعتك الجاية (لين +60).",
 			type = "Shield",
 			anim = "Brace",
 			input = "hold",
@@ -41,11 +42,12 @@ return {
 			size = Vector3.new(10.5, 9.5, 0.6),
 			distance = 3.5,
 			speedMult = 0.75,
+			storeBlocked = { ratio = 0.1, max = 60 },
 		},
 		Mobility = {
 			name = "Shield Charge",
 			arabic = "اندفاع الدرع",
-			description = "تندفع قدام وتدفع الأعداء اللي تصدمهم وتضرهم 40.",
+			description = "تندفع 28 خطوة وتشيل الأعداء قدامك: 40 ضرر + اللي خزّنه الدرع. إذا صدمتهم بجدار: 40 ضرر زيادة ويتوقفون 0.8 ثانية.",
 			type = "Dash",
 			anim = "Lean",
 			input = "press",
@@ -54,12 +56,12 @@ return {
 			duration = 0.55,
 			damage = 40,
 			hitRadius = 5,
-			knockback = 70,
+			carry = { wallDamage = 40, wallStun = 0.8 },
 		},
 		Ability = {
-			name = "Spear Throw",
-			arabic = "رمية الرمح",
-			description = "ترمي رمح يضر 60 ويوقف العدو 0.8 ثانية.",
+			name = "Javelin Throw",
+			arabic = "رمية الحربة",
+			description = "ترمي حربة من اللي على ظهرك: تخترق الأعداء، تضر 60 وتبطّئهم 40% لمدة 1.5 ثانية.",
 			type = "Projectile",
 			input = "press",
 			cooldown = 9,
@@ -69,19 +71,20 @@ return {
 			hitRadius = 1,
 			visual = "Spear",
 			anim = "Throw",
-			stun = 0.8,
+			pierce = true,
+			slow = { mult = 0.6, duration = 1.5 },
 		},
 		Ultimate = {
 			name = "Tuwaiq Quake",
 			arabic = "زلزال طويق",
-			description = "تضرب الأرض: 80 ضرر لكل الأعداء حولك (16 خطوة) وتوقفهم ثانيتين.",
+			description = "تضرب الأرض: 80 ضرر لكل الأعداء حولك (16 خطوة) وتوقفهم 1.5 ثانية.",
 			type = "AreaEffect",
 			input = "press",
 			at = "self",
 			radius = 16,
 			duration = 0,
 			damagePerTick = 80,
-			stun = 2,
+			stun = 1.5,
 			visual = "Shockwave",
 			anim = "Slam",
 		},

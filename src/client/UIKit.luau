@@ -115,6 +115,8 @@ local FALLBACK_GLYPH = {
 	Ability = "✦",
 	Ultimate = "★",
 	ShieldPrimary = "◆",
+	ShieldMobility = "»",
+	ShieldAbility = "✦",
 }
 
 -- An ImageLabel showing an ability icon, or a text glyph if there is no image.

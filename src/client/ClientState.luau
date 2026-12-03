@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Combat = require(Shared.Combat)
 local Heroes = require(Shared.Heroes)
 local Remotes = require(Shared.Remotes)
 
@@ -15,6 +16,7 @@ local ClientState = {}
 local serverReadyAt = {} -- from the server
 local localReadyAt = {} -- local prediction (rapid-fire abilities the server doesn't report every time)
 local charges = {}
+local spin = { start = 0, last = 0 } -- spin-up guns (Raad)
 
 function ClientState.now(): number
 	return Workspace:GetServerTimeNow()
@@ -47,9 +49,17 @@ function ClientState.charges(slot: string, def): number?
 	return charges[slot] or def.charges
 end
 
+-- True while a second press of the slot does something (Sakhr's wall, Raad's brace)
+function ClientState.canRecast(slot: string): boolean
+	return player:GetAttribute("Recast" .. slot) == true
+end
+
 function ClientState.isReady(slot: string, def): boolean
 	if not def then
 		return false
+	end
+	if ClientState.canRecast(slot) then
+		return true
 	end
 	local t = ClientState.now()
 	if def.charges then
@@ -76,7 +86,25 @@ function ClientState.predictUse(slot: string, def)
 		end
 		return
 	end
+	if ClientState.canRecast(slot) then
+		return
+	end
 	local cooldown = def.cooldown or 0
+	if def.spinUp then
+		-- Same spin-up rule as the server
+		if t - spin.last > def.spinUp.reset then
+			spin.start = t
+		end
+		spin.last = t
+		local braced = t < (player:GetAttribute("BraceUntil") or 0)
+		cooldown = if braced then def.spinUp.to else Combat.spinCooldown(def.spinUp, t - spin.start)
+	end
+	if def.rageCooldown then
+		local character = player.Character
+		if character and t < (character:GetAttribute("RageUntil") or 0) then
+			cooldown = def.rageCooldown
+		end
+	end
 	if slot == "Primary" or slot == "Secondary" then
 		cooldown /= ClientState.fireRateMult()
 	end

@@ -1,4 +1,5 @@
--- برق: Fast katana assassin. Two dashes that refresh on kills.
+-- برق: The fastest hero. One strong dash, and every katana swing sends out
+-- a lightning wave.
 return {
 	id = "Barq",
 	name = "Barq",
@@ -10,13 +11,13 @@ return {
 	health = 200,
 	speed = 20,
 	ultCost = 1800,
-	description = "أسرع من البرق. داشات متتالية، وكل قتلة ترجع له الداش.",
+	description = "أسرع واحد في اللعبة. كل ضربة كتانا تطلق موجة برق، وداشه يقطع اللي يعدي فيهم.",
 
 	abilities = {
 		Primary = {
-			name = "Katana Combo",
-			arabic = "سلسلة الكتانا",
-			description = "3 ضربات: يمين، يسار، وطعنة (50، 50، 85). من ورا ظهر العدو الضربة كريتكال +50%. لازم تلف وراهم!",
+			name = "Lightning Chain",
+			arabic = "سلسلة البرق",
+			description = "3 ضربات كتانا (50، 50، 85)، وكل ضربة تطلق موجة برق قدامك: 30 ضرر لين 14 خطوة، والطعنة الثالثة 45 لين 22 خطوة.",
 			swings = { "KatanaRight", "KatanaLeft", "KatanaThrust" },
 			type = "Melee",
 			input = "repeat",
@@ -25,7 +26,7 @@ return {
 			range = 8,
 			arc = 80,
 			combo = { count = 3, finisher = 85, window = 1.2 },
-			backstab = 0.5,
+			slashWave = { damage = 30, range = 14, speed = 120, width = 2, finisher = { damage = 45, range = 22 } },
 			hitRadius = 1.0, -- studs around the blade that count as a hit
 		},
 		Secondary = {
@@ -43,9 +44,9 @@ return {
 			perfectParry = { window = 2, mult = 2, refundSlot = "Mobility" },
 		},
 		Mobility = {
-			name = "Flash Step",
+			name = "Lightning Step",
 			arabic = "خطوة البرق",
-			description = "داشين ورا بعض، وتقدر تداش لفوق إذا تشوف لفوق. ترجع لك الداشات كاملة مع كل قتلة.",
+			description = "داش بشحنتين لاتجاه حركتك (تقدر تداش لفوق)، ويضر كل عدو تعدي من خلاله 40. ترجع الشحنات كاملة مع كل قتلة.",
 			anim = "Lean",
 			allowVertical = true,
 			type = "Dash",
@@ -56,18 +57,23 @@ return {
 			distance = 28,
 			duration = 0.22,
 			useMoveDirection = true,
+			damage = 40,
+			hitRadius = 4,
 		},
 		Ability = {
-			name = "Piercing Dash",
-			arabic = "داش الاختراق",
-			description = "داش يخترق الأعداء ويضر كل واحد تمر فيه 90.",
-			type = "Dash",
-			input = "press",
+			name = "Iaido Flash",
+			arabic = "السلّة",
+			description = "امسك E وانت تشحن السيف في غمده (لين ثانية)، وفك: موجة برق أفقية طويلة تخترق الأعداء. 60 ضرر، و140 إذا شحنتها كاملة.",
+			anim = "Block",
+			type = "ChargeRelease",
+			input = "hold",
 			cooldown = 8,
-			distance = 24,
-			duration = 0.3,
-			damage = 90,
-			hitRadius = 4.5,
+			chargeTime = 1,
+			minDamage = 60,
+			maxDamage = 140,
+			range = 35,
+			speed = 140,
+			width = 3,
 		},
 		Ultimate = {
 			name = "Thousand Cuts",
