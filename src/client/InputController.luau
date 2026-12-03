@@ -306,20 +306,165 @@ movement.Leap = function(def, humanoid, root)
 	fovKick = math.max(fovKick, 8)
 end
 
--- Hassad's reaping: a fast lunge to the enemy in the crosshair
-movement.Reap = function(def, humanoid, root)
-	local target = leapTarget
-	leapTarget = nil
-	local targetRoot = target and target:FindFirstChild("HumanoidRootPart")
-	if not targetRoot then
+-- Hassad's reaping circles: a very short step forward right after each circle
+movement.Sweep = function(def, humanoid, root)
+	task.delay(0.08, function()
+		if root.Parent then
+			local direction = if humanoid.MoveDirection.Magnitude > 0.1 then humanoid.MoveDirection.Unit else flatCameraLook()
+			easedDash(root, humanoid, direction, def.step / def.stepTime * 1.18, def.stepTime)
+		end
+	end)
+end
+
+-- Hassad's step: part of his weight is carried while it lasts, so he runs and
+-- jumps light. Ends early when the server clears StepUntil (his circle strike).
+movement.Buff = function(def, _, root)
+	if not def.gravityScale then
 		return
 	end
-	local offset = targetRoot.Position - root.Position
-	local flat = Vector3.new(offset.X, 0, offset.Z)
-	local travel = math.max(0, flat.Magnitude - 3.5)
-	if travel > 0.5 then
-		easedDash(root, humanoid, flat.Unit, travel / def.lungeTime * 1.18, def.lungeTime)
+	local character = root.Parent
+	local force = Instance.new("VectorForce")
+	force.Name = "KafuFloat"
+	force.Attachment0 = attachmentOf(root)
+	force.RelativeTo = Enum.ActuatorRelativeTo.World
+	force.ApplyAtCenterOfMass = true
+	force.Parent = root
+	local started = os.clock()
+	local connection
+	connection = RunService.Heartbeat:Connect(function()
+		local stepUntil = character and character:GetAttribute("StepUntil") or 0
+		local ended = os.clock() - started > 0.3 and stepUntil < ClientState.now()
+		if os.clock() - started >= def.duration or ended or not root.Parent then
+			connection:Disconnect()
+			force:Destroy()
+			return
+		end
+		force.Force = Vector3.new(0, root.AssemblyMass * Workspace.Gravity * (1 - def.gravityScale), 0)
+	end)
+end
+
+-- Hassad's plunge: rise, hang in the air while aiming, then dive onto the crosshair.
+local plunge = nil -- { def, lift, diveAt } while hanging in the air
+
+local function plungeTarget(def, root): Vector3
+	local origin, direction = aim()
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { player.Character, Workspace:FindFirstChild("KafuEffects") }
+	local hit = Workspace:Raycast(origin, direction * (def.maxRange + 30), params)
+	local point = if hit then hit.Position else origin + direction * (def.maxRange + 30)
+	-- No farther than maxRange from where he hangs (measured flat)
+	local flat = Vector3.new(point.X - root.Position.X, 0, point.Z - root.Position.Z)
+	if flat.Magnitude > def.maxRange then
+		point = Vector3.new(root.Position.X, point.Y, root.Position.Z) + flat.Unit * def.maxRange
 	end
+	-- Always land on the ground, never on top of a body: look straight down past characters
+	local ignore = { player.Character, Workspace:FindFirstChild("KafuEffects") }
+	for _ = 1, 4 do
+		params.FilterDescendantsInstances = ignore
+		local down = Workspace:Raycast(point + Vector3.new(0, 12, 0), Vector3.new(0, -200, 0), params)
+		if not down then
+			break
+		end
+		local model = down.Instance:FindFirstAncestorOfClass("Model")
+		if model and model:FindFirstChildOfClass("Humanoid") then
+			table.insert(ignore, model)
+		else
+			point = down.Position
+			break
+		end
+	end
+	return point
+end
+
+local function plungeDive()
+	local current = plunge
+	if not current then
+		return
+	end
+	plunge = nil
+	if current.lift then
+		current.lift:Destroy()
+	end
+	local _, humanoid, root = getCharacter()
+	send("Ultimate", "begin") -- the server's second press: the dive
+	if not root then
+		return
+	end
+	local def = current.def
+	local target = plungeTarget(def, root)
+	-- Stop just short of the spot so he lands beside a target, not inside it
+	local flat = Vector3.new(target.X - root.Position.X, 0, target.Z - root.Position.Z)
+	if flat.Magnitude > 3 then
+		target -= flat.Unit * 2.5
+	end
+	local goal = target + Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)
+	local offset = goal - root.Position
+	if offset.Magnitude < 1 then
+		return
+	end
+	local duration = math.clamp(offset.Magnitude / def.diveSpeed, 0.12, 0.7)
+	pushVelocity(root, offset / duration, duration)
+	fovKick = math.max(fovKick, 14)
+	task.delay(duration, function()
+		-- Land on the spot: drop the dive's momentum so he does not skid on
+		if root.Parent then
+			local v = root.AssemblyLinearVelocity
+			root.AssemblyLinearVelocity = Vector3.new(0, math.min(v.Y, 0), 0)
+		end
+	end)
+end
+
+movement.Plunge = function(def, humanoid, root)
+	humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+	local lift = Instance.new("LinearVelocity")
+	lift.Name = "KafuLift"
+	lift.Attachment0 = attachmentOf(root)
+	lift.RelativeTo = Enum.ActuatorRelativeTo.World
+	lift.VelocityConstraintMode = Enum.VelocityConstraintMode.Line
+	lift.LineDirection = Vector3.yAxis
+	lift.LineVelocity = def.rise / 0.3
+	lift.MaxForce = 1e6
+	lift.Parent = root
+	-- A landing circle on the ground so he can see where the dive will hit
+	local hero = ClientState.hero()
+	local color = hero and hero.color or Color3.new(1, 1, 1)
+	local marker = Instance.new("Part")
+	marker.Name = "KafuPlungeMarker"
+	marker.Shape = Enum.PartType.Cylinder
+	marker.Size = Vector3.new(0.15, def.radius * 2, def.radius * 2)
+	marker.Color = color
+	marker.Material = Enum.Material.Neon
+	marker.Transparency = 0.82
+	marker.Anchored = true
+	marker.CanCollide = false
+	marker.CanQuery = false
+	marker.CanTouch = false
+	marker.CastShadow = false
+	marker.Parent = Workspace.CurrentCamera
+	local current = { def = def, lift = lift, marker = marker }
+	plunge = current
+	fovKick = math.max(fovKick, 10)
+	local follow
+	follow = RunService.RenderStepped:Connect(function()
+		if plunge ~= current or not root.Parent then
+			follow:Disconnect()
+			marker:Destroy()
+			return
+		end
+		local spot = plungeTarget(def, root)
+		marker.CFrame = CFrame.new(spot + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	end)
+	task.delay(0.3, function()
+		if plunge == current and lift.Parent then
+			lift.LineVelocity = 0 -- hang in the air; he can still drift sideways
+		end
+	end)
+	task.delay(def.float, function()
+		if plunge == current then
+			plungeDive()
+		end
+	end)
 end
 
 movement.Hover = function(def, _, root)
@@ -392,6 +537,18 @@ local function tryUse(slot: string, def): boolean
 		-- Barq's shade cannot attack
 		return false
 	end
+	local recast = ClientState.canRecast(slot)
+	if recast then
+		-- A second press of something still out (Sakhr's wall, Hassad's circles)
+		send(slot, "begin")
+		if def.type == "Sweep" then
+			local _, humanoid, root = getCharacter()
+			if humanoid then
+				movement.Sweep(def, humanoid, root)
+			end
+		end
+		return true
+	end
 	if slot == "Ultimate" then
 		if (player:GetAttribute("Ult") or 0) < 100 then
 			return false
@@ -411,13 +568,9 @@ local function tryUse(slot: string, def): boolean
 	if buffered and buffered.slot == slot then
 		buffered = nil
 	end
-	local recast = ClientState.canRecast(slot)
-	if not recast and (def.targetRange or def.type == "Reap") then
+	if def.targetRange then
 		-- Targeted moves: the client picks the enemy, the server checks it
-		local target = enemyInCrosshair(def.targetRange or def.range, 12)
-		if def.type == "Reap" and not target then
-			return false
-		end
+		local target = enemyInCrosshair(def.targetRange, 12)
 		leapTarget = target
 		send(slot, "begin", { target = target })
 	elseif MeleeFeel.isWeaponSwing(def) then
@@ -425,9 +578,6 @@ local function tryUse(slot: string, def): boolean
 		send(slot, "begin", MeleeFeel.swing(def, ClientState.hero()))
 	else
 		send(slot, "begin")
-	end
-	if recast then
-		return true
 	end
 	if slot ~= "Ultimate" then
 		ClientState.predictUse(slot, def)
@@ -447,6 +597,11 @@ end
 
 local function press(slot: string)
 	if not canAct() then
+		return
+	end
+	if plunge and (slot == "Primary" or slot == "Ultimate") then
+		-- Hanging in the air in Hassad's plunge: dive now
+		plungeDive()
 		return
 	end
 	if slot == "Reload" then
@@ -571,6 +726,7 @@ function InputController.start(options)
 	local function onCharacter(character)
 		table.clear(held)
 		buffered = nil
+		plunge = nil
 		setScoped(false)
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		local root = character:WaitForChild("HumanoidRootPart", 10)

@@ -747,6 +747,77 @@ local function harvest(data)
 	end)
 end
 
+-- Hassad's circle of the scythe: the blade spins him round and a dark ring
+-- sweeps out to the edge of the hit area.
+local function reapCircle(data)
+	local model = data.follow
+	local duration = data.duration or 0.35
+	if model then
+		WeaponAnimator.spin(model, duration, data.color)
+	end
+	local position = data.position
+	ring(position, data.color, data.radius, duration + 0.1, if data.heavy then 0.7 else 0.4)
+	ring(position, Color3.fromRGB(30, 20, 40), data.radius * 0.8, duration, 0.25)
+	local blade = part({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.2, data.radius * 2, data.radius * 2),
+		CFrame = CFrame.new(position + Vector3.new(0, 1.6, 0)) * CYLINDER_UP,
+		Color = data.color,
+		Material = Enum.Material.ForceField,
+		Transparency = 0.2,
+	})
+	fade(blade, duration + 0.1)
+	for i = 1, if data.heavy then 10 else 6 do
+		local angle = i / (if data.heavy then 10 else 6) * math.pi * 2
+		Particles.burst(position + Vector3.new(math.cos(angle) * data.radius * 0.8, 1.5, math.sin(angle) * data.radius * 0.8), "Dark", data.color, 0.4)
+	end
+	Sounds.play(if data.heavy then "Heavy" else "Slash", position, if data.heavy then 0.8 else 1)
+	if data.heavy then
+		flash(position, data.color, data.radius * 1.5, 0.25)
+		CameraShake.shake(0.4, position, 30)
+	end
+end
+
+-- Hassad's poison pool: a sick green puddle that bubbles, then dries up.
+local function poisonPool(data)
+	local duration = data.duration or 3
+	local disc = part({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.2, data.radius * 2, data.radius * 2),
+		CFrame = CFrame.new(data.position + Vector3.new(0, 0.12, 0)) * CYLINDER_UP,
+		Color = data.color,
+		Material = Enum.Material.Neon,
+		Transparency = 0.55,
+	})
+	local rim = part({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.25, data.radius * 2 + 0.6, data.radius * 2 + 0.6),
+		CFrame = CFrame.new(data.position + Vector3.new(0, 0.08, 0)) * CYLINDER_UP,
+		Color = Color3.fromRGB(40, 70, 30),
+		Transparency = 0.35,
+	})
+	local started = os.clock()
+	local connection
+	connection = RunService.RenderStepped:Connect(function()
+		local elapsed = os.clock() - started
+		if elapsed > duration then
+			connection:Disconnect()
+			fade(disc, 0.4)
+			fade(rim, 0.4)
+			return
+		end
+		disc.Transparency = 0.5 + 0.12 * math.sin(elapsed * 6)
+	end)
+	for i = 0, math.floor(duration / 0.25) do
+		task.delay(i * 0.25, function()
+			local r = math.sqrt(math.random()) * data.radius * 0.9
+			local a = math.random() * math.pi * 2
+			Particles.burst(data.position + Vector3.new(math.cos(a) * r, 0.4, math.sin(a) * r), "Heal", data.color, 0.35)
+		end)
+	end
+	Sounds.play("Water", data.position, 0.6)
+end
+
 handlers.Area = function(data)
 	local style = data.style
 	if style and areaStyles[style] then
@@ -779,6 +850,12 @@ handlers.Area = function(data)
 		return
 	elseif style == "Spin" then
 		harvest(data)
+		return
+	elseif style == "Reap" then
+		reapCircle(data)
+		return
+	elseif style == "PoisonPool" then
+		poisonPool(data)
 		return
 	end
 	-- Default: a glowing disc
@@ -854,6 +931,68 @@ handlers.Dash = function(data)
 			end)
 		end
 		Sounds.play("Slash", root.Position, 1.1)
+	end
+end
+
+-- Hassad's hurl: he dissolves into dark smoke and forms again where the scythe fell
+handlers.ShadowTravel = function(data)
+	Particles.burst(data.from, "Dark", data.color, 1.4)
+	Particles.burst(data.to, "Dark", data.color, 1.4)
+	ring(data.to - Vector3.new(0, 2.6, 0), data.color, 5, 0.35)
+	flash(data.to, data.color, 14, 0.2)
+	local beam = part({
+		Size = Vector3.new(0.3, 0.3, (data.to - data.from).Magnitude),
+		CFrame = CFrame.lookAt((data.from + data.to) / 2, data.to),
+		Color = data.color,
+		Material = Enum.Material.Neon,
+		Transparency = 0.4,
+	})
+	fade(beam, 0.3, { Size = Vector3.new(0.05, 0.05, beam.Size.Z) })
+	if data.model and data.model.Parent then
+		afterimage(data.model, data.color)
+	end
+	Sounds.play("Whoosh", data.to, 0.7)
+end
+
+-- Hassad's plunge: rising trail, hanging cloak of smoke, the dive streak, the slam
+handlers.Plunge = function(data)
+	local model = data.model
+	local root = rootOf(model)
+	if data.phase == "rise" then
+		if not root then
+			return
+		end
+		Particles.burst(root.Position - Vector3.new(0, 2.5, 0), "Dust", nil, 0.8)
+		Particles.attach(root, "Dark", data.color, data.duration or 2, 35)
+		local halo = part({
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.2, 7, 7),
+			Color = data.color,
+			Transparency = 0.35,
+		})
+		follow(model, data.duration or 2, function(r, elapsed)
+			if (model:GetAttribute("PlungeUntil") or 0) <= 0 and elapsed > 0.2 then
+				halo.Transparency = 1
+				return
+			end
+			halo.CFrame = CFrame.new(r.Position - Vector3.new(0, 3.2, 0)) * CFrame.Angles(0, elapsed * 3, 0) * CYLINDER_UP
+		end, function()
+			halo:Destroy()
+		end)
+		Sounds.play("Ultimate", root.Position, 0.8)
+	elseif data.phase == "dive" then
+		if root then
+			handlers.Dash({ model = model, duration = 0.35, color = data.color })
+		end
+	elseif data.phase == "slam" then
+		local position = data.position
+		handlers.Shockwave({ position = position, radius = data.radius, color = data.color })
+		ring(position, Color3.fromRGB(30, 20, 40), data.radius, 0.5, 0.8)
+		flash(position, data.color, data.radius * 2, 0.3)
+		Particles.burst(position + Vector3.new(0, 1, 0), "Dark", data.color, 2.5)
+		Particles.burst(position, "Dust", nil, 1.5)
+		Sounds.play("Explosion", position, 0.7)
+		CameraShake.shake(0.9, position, 60)
 	end
 end
 
@@ -1112,6 +1251,58 @@ handlers.Buff = function(data)
 		end
 		Particles.burst(root.Position - Vector3.new(0, 2.5, 0), "Dust", nil, 0.5)
 		Sounds.play("Whoosh", root.Position, 1.2)
+	elseif kind == "ReaperStep" then
+		-- Hassad's step: a dark venom trail and drifting wisps until the empowered strike lands
+		local a0 = Instance.new("Attachment")
+		a0.Position = Vector3.new(0, 0.8, 0)
+		a0.Parent = root
+		local a1 = Instance.new("Attachment")
+		a1.Position = Vector3.new(0, -2, 0)
+		a1.Parent = root
+		local trail = Instance.new("Trail")
+		trail.Attachment0 = a0
+		trail.Attachment1 = a1
+		trail.Color = ColorSequence.new(data.color, Color3.fromRGB(20, 30, 20))
+		trail.LightEmission = 0.6
+		trail.Lifetime = 0.4
+		trail.Transparency = NumberSequence.new(0.35, 1)
+		trail.Parent = root
+		local glow = Instance.new("Highlight")
+		glow.FillColor = Color3.fromRGB(15, 25, 15)
+		glow.FillTransparency = 0.7
+		glow.OutlineColor = data.color
+		glow.OutlineTransparency = 0.25
+		glow.DepthMode = Enum.HighlightDepthMode.Occluded
+		glow.Parent = model
+		Particles.burst(root.Position - Vector3.new(0, 2.5, 0), "Dark", Color3.fromRGB(20, 30, 20), 1)
+		Sounds.play("Whoosh", root.Position, 0.8)
+		local lastWisp, ended = 0, false
+		follow(model, duration, function(r, elapsed)
+			if ended then
+				return
+			end
+			-- The server clears StepUntil when the empowered strike is used
+			if elapsed > 0.2 and (model:GetAttribute("StepUntil") or 0) == 0 then
+				ended = true
+				trail.Enabled = false
+				glow:Destroy()
+				return
+			end
+			if elapsed - lastWisp > 0.3 then
+				lastWisp = elapsed
+				Particles.burst(r.Position - Vector3.new(0, 1.5, 0), "Dark", data.color, 0.35)
+				if r.AssemblyLinearVelocity.Magnitude > 8 then
+					afterimage(model, data.color)
+				end
+			end
+		end, function()
+			if glow.Parent then
+				glow:Destroy()
+			end
+			for _, item in { trail, a0, a1 } do
+				Debris:AddItem(item, 0.5)
+			end
+		end)
 	else
 		highlight(model, data.color, duration, 0.75)
 	end
@@ -1141,6 +1332,15 @@ handlers.Status = function(data)
 		return
 	end
 	local duration = data.duration or 1
+	if data.kind == "Poison" then
+		-- Hassad's poison: a sick green tint and drops rising off the body
+		local root = rootOf(model)
+		highlight(model, Color3.fromRGB(110, 220, 80), duration, 0.75)
+		if root then
+			Particles.attach(root, "Heal", Color3.fromRGB(120, 230, 90), duration, 14)
+		end
+		return
+	end
 	if data.kind == "Mark" then
 		local billboard = Instance.new("BillboardGui")
 		billboard.Size = UDim2.fromOffset(46, 46)

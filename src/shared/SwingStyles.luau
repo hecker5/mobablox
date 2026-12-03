@@ -202,6 +202,19 @@ local STYLES = {
 			{ t = 1, ease = "inout" },
 		},
 	},
+	-- Hassad's return cut: the same reap mirrored, from the left back to the right
+	ScytheReapBack = {
+		duration = 0.5,
+		hold = true,
+		active = { 0.3, 0.6 },
+		keys = {
+			{ t = 0 },
+			{ t = 0.28, ease = "inout", R = P(10, 75), L = P(50, 35), W = B(4, 30), N = B(0, -14), G = G(-60) },
+			{ t = 0.5, ease = "linear", R = P(-10, -80), L = P(40, -40), W = B(-8, -34), N = B(0, 14), G = G(-60) },
+			{ t = 0.64, R = P(-14, -90), L = P(35, -45), W = B(-10, -40), N = B(0, 18), G = G(-60) },
+			{ t = 1, ease = "inout" },
+		},
+	},
 
 	-- Barq: three katana cuts (right-to-left, left-to-right, a finishing thrust)
 	KatanaRight = {

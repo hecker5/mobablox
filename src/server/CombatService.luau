@@ -465,7 +465,7 @@ function CombatService.damage(attacker: Player?, target: Model, amount: number, 
 		HitMarker:FireClient(attacker, {
 			amount = math.floor(dealt + 0.5),
 			position = if root then root.Position + Vector3.new(0, 2.5, 0) else nil,
-			kind = if info.crit then "crit" elseif info.isHead then "head" else "damage",
+			kind = if info.crit then "crit" elseif info.isHead then "head" elseif info.poison then "poison" else "damage",
 			killed = newHealth <= 0,
 		})
 	end
@@ -475,6 +475,12 @@ function CombatService.damage(attacker: Player?, target: Model, amount: number, 
 		handleKill(attacker, target, info)
 	else
 		humanoid.Health = newHealth
+	end
+	-- Heroes that live on stolen health (Hassad): a share of everything they deal
+	local attackerState = attacker and PlayerState.get(attacker)
+	local lifesteal = attackerState and attackerState.hero and attackerState.hero.lifesteal
+	if lifesteal and attacker.Character and attacker.Character ~= target then
+		CombatService.heal(attacker, attacker.Character, dealt * lifesteal, { noCredit = true })
 	end
 	return dealt
 end

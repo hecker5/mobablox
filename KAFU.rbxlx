@@ -938,8 +938,8 @@ return {
 		},
 	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000007"><Properties><string name="Name">Hassad</string><ProtectedString name="Source"><![CDATA[-- حصّاد: The reaper. Hooks his prey in, reaps it, and finishes the weak.
--- Lives on the health he steals.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000007"><Properties><string name="Name">Hassad</string><ProtectedString name="Source"><![CDATA[-- حصّاد: The reaper. Poisoned scythe blades from afar, circles of the scythe up
+-- close, and a plunge from the sky. Lives on the health he steals.
 return {
 	id = "Hassad",
 	name = "Hassad",
@@ -948,89 +948,93 @@ return {
 	order = 1,
 	weapon = "Scythe",
 	color = Color3.fromRGB(170, 60, 220),
+	poisonColor = Color3.fromRGB(120, 230, 90),
 	health = 250,
 	speed = 19,
 	ultCost = 1700,
-	description = "الحاصد. يسحب فريسته بالمنجل، يحصدها، ويخلّص على الضعيف. يعيش على الصحة اللي يسرقها.",
+	lifesteal = 0.3, -- every bit of damage he deals (poison too) heals him 30%
+	description = "الحاصد. يرمي نصال منجل مسمومة، يدور بالمنجل على اللي يقربون، وينقض من السما. ترجع له 30% من كل ضرره صحة.",
 
 	abilities = {
 		Primary = {
-			name = "Scythe Reap",
-			arabic = "ضربة المنجل",
-			description = "ضربة واسعة: 75 ضرر وترجع لك 30% صحة. رأس النصل يضر أكثر (105)، وبعد ما تسحب عدو بالمنجل ضربتك عليه +50%.",
-			swing = "ScytheReap",
-			type = "Melee",
+			name = "Venom Reap",
+			arabic = "حصاد السم",
+			description = "ضربة يمين وبعدها يسار، وكل ضربة ترمي نصل منجل يمشي لين 70 خطوة: 30 ضرر وسم سريع (8 ضربات صغيرة، 40 كلها).",
+			type = "Projectile",
 			input = "repeat",
-			cooldown = 0.75,
-			damage = 75,
-			range = 9,
-			arc = 100,
-			lifesteal = 0.3,
-			edgeBonus = { from = 0.65, mult = 1.4 },
-			followUp = { mult = 1.5 },
-			hitRadius = 1.1, -- studs around the blade that count as a hit
-			hitFromGrip = true, -- the shaft hits up close, the blade tip at the edge
+			cooldown = 0.6,
+			swings = { "ScytheReap", "ScytheReapBack" },
+			fireDelay = 0.16, -- the blade leaves at the strike of the swing
+			damage = 30,
+			speed = 65,
+			range = 70,
+			hitRadius = 1.2,
+			visual = "Slash",
+			scale = 1.45,
+			rolls = { -14, 14 },
+			poison = { ticks = 8, interval = 0.15, damage = 5 },
 		},
 		Secondary = {
-			name = "Scythe Hook",
-			arabic = "رمية المنجل",
-			description = "ترمي المنجل: 55 ضرر ويسحب العدو لين قدامك. اضربه خلال 1.5 ثانية وضربتك +50%.",
+			name = "Reaping Circles",
+			arabic = "دوائر الحصاد",
+			description = "ضربة دايرية حولك (9 خطوات) وبعدها خطوة قصيرة لقدام. تعيدها لين 3 مرات خلال 3 ثواني، والثالثة أكبر (13) وأقوى: 45، 45، 70.",
+			type = "Sweep",
+			input = "press",
+			cooldown = 7,
+			window = 3,
+			stages = {
+				{ radius = 9, damage = 45 },
+				{ radius = 9, damage = 45 },
+				{ radius = 13, damage = 70 },
+			},
+			step = 6,
+			stepTime = 0.14,
+		},
+		Mobility = {
+			name = "Reaper's Step",
+			arabic = "خطوة الحاصد",
+			description = "3 ثواني تسرع 45% وحركتك تصير خفيفة (تنط أعلى وتنزل على مهلك). أول LMB فيها يصير دايرة حولك: 70 ضرر وتوقيف 0.8 ثانية.",
+			anim = "Lean",
+			type = "Buff",
+			input = "press",
+			cooldown = 8,
+			target = "self",
+			effect = "ReaperStep",
+			duration = 3,
+			speedMult = 1.45,
+			gravityScale = 0.6, -- the client carries part of his weight while it lasts
+			empowered = { radius = 9, damage = 70, stun = 0.8 },
+		},
+		Ability = {
+			name = "Scythe Hurl",
+			arabic = "قذفة المنجل",
+			description = "ترمي المنجل بعيد (40 خطوة): 50 ضرر للي يصيده، وتنتقل على طول للمكان اللي طاح فيه.",
 			anim = "Throw",
 			type = "Projectile",
 			input = "press",
-			cooldown = 7,
-			damage = 55,
-			speed = 120,
-			range = 35,
-			enablesFollowUp = 1.5,
-			chain = true,
-			hitRadius = 1.5,
+			cooldown = 9,
+			damage = 50,
+			speed = 85,
+			range = 40,
+			hitRadius = 1.4,
 			visual = "Scythe",
-			pull = 140,
-			pullTo = 4, -- lands this many studs in front of Hassad
-		},
-		Mobility = {
-			name = "Shadow Step",
-			arabic = "داش الظل",
-			description = "داش سريع لاتجاه حركتك، وما ينضرب خلاله.",
-			anim = "Lean",
-			type = "Dash",
-			input = "press",
-			cooldown = 5,
-			distance = 30,
-			duration = 0.25,
-			invulnerable = true,
-			useMoveDirection = true,
-		},
-		Ability = {
-			name = "The Reaping",
-			arabic = "القطفة",
-			description = "تنقض على العدو اللي تأشر عليه (لين 12 خطوة) بضربة منجل: 60 ضرر، وإذا صحته تحت 40% الضرر ضعف. إذا قتلته ترجع القدرة على طول.",
-			anim = "Lean",
-			type = "Reap",
-			input = "press",
-			cooldown = 10,
-			range = 12,
-			lungeTime = 0.18,
-			hitReach = 8,
-			damage = 60,
-			executeBelow = 0.4,
-			executeMult = 2,
-			lifesteal = 0.3,
+			scale = 1.4,
+			teleportOnImpact = true,
 		},
 		Ultimate = {
-			name = "Reaper's Whirl",
-			arabic = "دوّامة المنجل",
-			description = "تدور بالمنجل 3 ثواني وتقدر تمشي: 140 ضرر بالثانية لكل اللي حولك (10 خطوات)، وترجع لك نص الضرر صحة.",
-			type = "AreaEffect",
+			name = "Reaper's Plunge",
+			arabic = "انقضاض الحاصد",
+			description = "تنط عالي وتطفو لين ثانيتين وانت تختار وين تنزل (LMB أو Q تنقض، وبعد ثانيتين تنقض لحالك): دايرة 14 خطوة، 150 ضرر وتوقيف ثانية، وتخلي بركة سم 3 ثواني.",
+			type = "Plunge",
 			input = "press",
-			at = "self",
-			radius = 10,
-			duration = 3,
-			tick = 0.25,
-			damagePerTick = 35,
-			lifesteal = 0.5,
-			visual = "Spin",
+			rise = 22,
+			float = 2,
+			maxRange = 45,
+			diveSpeed = 150,
+			radius = 14,
+			damage = 150,
+			stun = 1,
+			pool = { duration = 3, radius = 12, tick = 0.5, damage = 10 },
 		},
 	},
 }
@@ -4780,6 +4784,19 @@ local STYLES = {
 			{ t = 0.28, ease = "inout", R = P(10, -85), L = P(50, -40), W = B(4, -32), N = B(0, 16), G = G(-60) },
 			{ t = 0.5, ease = "linear", R = P(-10, 70), L = P(40, 30), W = B(-8, 34), N = B(0, -14), G = G(-60) },
 			{ t = 0.64, R = P(-14, 85), L = P(35, 40), W = B(-10, 40), N = B(0, -18), G = G(-60) },
+			{ t = 1, ease = "inout" },
+		},
+	},
+	-- Hassad's return cut: the same reap mirrored, from the left back to the right
+	ScytheReapBack = {
+		duration = 0.5,
+		hold = true,
+		active = { 0.3, 0.6 },
+		keys = {
+			{ t = 0 },
+			{ t = 0.28, ease = "inout", R = P(10, 75), L = P(50, 35), W = B(4, 30), N = B(0, -14), G = G(-60) },
+			{ t = 0.5, ease = "linear", R = P(-10, -80), L = P(40, -40), W = B(-8, -34), N = B(0, 14), G = G(-60) },
+			{ t = 0.64, R = P(-14, -90), L = P(35, -45), W = B(-10, -40), N = B(0, 18), G = G(-60) },
 			{ t = 1, ease = "inout" },
 		},
 	},
@@ -88193,6 +88210,7 @@ local function makeContext(state, origin, direction)
 
 	return {
 		state = state,
+		lifeId = state.lifeId, -- the life this ability was used in
 		player = state.player,
 		hero = state.hero,
 		char = character,
@@ -88643,6 +88661,7 @@ local handlers = {}
 local holdHandlers = {}
 local startRage -- defined below (used by Buff)
 local fireCounterWave -- defined below (used by Buff)
+local fireProjectiles, teleportTo, reaperCircle, endReaperStep -- defined below (Hassad)
 local reviveHandler = nil -- set by HeroService: (player, team, position) -> number revived
 
 function AbilityService.setReviveHandler(callback)
@@ -89009,6 +89028,9 @@ local function applyHitEffects(ctx, def, model: Model, position: Vector3, direct
 	if def.knockback then
 		StatusService.knockbackFrom(model, position - direction * 3, def.knockback, 15)
 	end
+	if def.poison then
+		StatusService.poison(model, ctx.player, def.poison, def.arabic)
+	end
 end
 
 local function setMode(ctx, nextMode: string): boolean
@@ -89042,6 +89064,10 @@ local function setMode(ctx, nextMode: string): boolean
 end
 
 handlers.Projectile = function(ctx, def, slot)
+	if slot == "Primary" and now() < (ctx.state.stepUntil or 0) then
+		-- Hassad's step: the first attack becomes a circle of the scythe around him
+		return reaperCircle(ctx)
+	end
 	local origin = ctx.muzzle
 	if def.fromOrb and ctx.state.orb then
 		origin = ctx.state.orb.Position
@@ -89071,13 +89097,43 @@ handlers.Projectile = function(ctx, def, slot)
 		Arrow = "Bow",
 		Water = "Water",
 	}
+	-- Alternating throws (Hassad's right and left reaps): each has its own swing and tilt
+	local anim, roll = def.anim, nil
+	if def.swings then
+		local step = (ctx.state.throwStep or 0) % #def.swings + 1
+		if now() - (ctx.state.lastThrow or 0) > 1.2 then
+			step = 1
+		end
+		ctx.state.throwStep = step
+		ctx.state.lastThrow = now()
+		anim = def.swings[step]
+		roll = if def.rolls and def.rolls[step] then math.rad(def.rolls[step]) else nil
+	end
 	CombatService.effect("Launch", {
 		position = origin,
 		color = ctx.hero.color,
 		sound = launchSounds[def.visual or ""] or "Throw",
 		model = ctx.char,
-		anim = def.anim,
+		anim = anim,
 	})
+	if def.fireDelay then
+		-- The projectile leaves at the strike of the swing, from where the hero is then
+		local state, life = ctx.state, ctx.state.lifeId
+		task.delay(def.fireDelay, function()
+			if state.lifeId == life and CombatService.isAlive(ctx.char) then
+				local start = ctx.root.Position + Vector3.new(0, 0.8, 0)
+				local direction = directionFrom(ctx, start, def.range)
+				fireProjectiles(ctx, def, start, direction, roll)
+			end
+		end)
+		return true
+	end
+	fireProjectiles(ctx, def, origin, baseDirection, roll)
+	return true
+end
+
+-- Fires one projectile ability's shots (several in a fan when def.count > 1).
+fireProjectiles = function(ctx, def, origin: Vector3, baseDirection: Vector3, roll: number?)
 	local count = def.count or 1
 	for index = 1, count do
 		local direction = baseDirection
@@ -89105,16 +89161,22 @@ handlers.Projectile = function(ctx, def, slot)
 			sweepRadius = def.sweepRadius,
 			gravity = def.gravity,
 			visual = def.visual,
+			scale = def.scale,
+			roll = roll,
+			spinSpeed = def.spinSpeed,
 			color = ctx.hero.color,
 			pierce = def.pierce,
 			damage = def.damage or def.splashDamage,
 			chainOwner = if def.chain then ctx.char else nil,
-			explodeAtEnd = def.splashRadius ~= nil,
+			explodeAtEnd = def.splashRadius ~= nil or def.teleportOnImpact == true,
 			ignore = { ctx.char },
 			onHitUnit = function(model, position)
 				applyHitEffects(ctx, def, model, position, direction)
 			end,
 			onImpact = function(position, directModel)
+				if def.teleportOnImpact then
+					teleportTo(ctx, position, direction)
+				end
 				if def.splashHeal then
 					-- Ghaith's splash: heals allies and hurts enemies where it lands
 					for _, enemy in CombatService.enemiesInRadius(ctx.team, position, def.splashRadius) do
@@ -89137,7 +89199,60 @@ handlers.Projectile = function(ctx, def, slot)
 			end,
 		})
 	end
+end
+
+-- Hassad's hurl: he appears where his scythe came down, facing the way it flew.
+teleportTo = function(ctx, position: Vector3, direction: Vector3)
+	if ctx.state.lifeId ~= ctx.lifeId or not CombatService.isAlive(ctx.char) then
+		return
+	end
+	local flat = Vector3.new(direction.X, 0, direction.Z)
+	flat = if flat.Magnitude > 0.01 then flat.Unit else flatLook(ctx.root)
+	-- Stand just short of the impact (never inside the wall it hit), on the floor
+	local spot = position - flat * 2.5
+	local ground = groundBelow(spot + Vector3.new(0, 4, 0), ctx)
+	local humanoid = ctx.char:FindFirstChildOfClass("Humanoid")
+	local standHeight = ctx.root.Size.Y / 2 + (if humanoid then humanoid.HipHeight else 2)
+	local destination = if ground then ground + Vector3.new(0, standHeight + 0.2, 0) else spot
+	local from = ctx.root.Position
+	ctx.char:PivotTo(CFrame.lookAt(destination, destination + flat))
+	ctx.root.AssemblyLinearVelocity = Vector3.zero
+	CombatService.effect("ShadowTravel", { from = from, to = destination, model = ctx.char, color = ctx.hero.color })
+end
+
+-- Hassad's step strike: one wide circle of the scythe that stuns, and the step ends.
+reaperCircle = function(ctx)
+	local state = ctx.state
+	local stepDef = getAbility(state, "Mobility")
+	local strike = stepDef and stepDef.empowered
+	endReaperStep(state)
+	if not strike then
+		return true
+	end
+	local center = ctx.root.Position
+	for _, enemy in CombatService.enemiesInRadius(ctx.team, center, strike.radius) do
+		CombatService.damage(ctx.player, enemy, strike.damage, { ability = stepDef.arabic, crit = true })
+		StatusService.stun(enemy, strike.stun)
+	end
+	CombatService.effect("Area", {
+		position = center - Vector3.new(0, 2.6, 0),
+		follow = ctx.char,
+		radius = strike.radius,
+		duration = 0.45,
+		color = ctx.hero.color,
+		style = "Reap",
+		heavy = true,
+	})
 	return true
+end
+
+endReaperStep = function(state)
+	state.stepUntil = 0
+	local character = state.player.Character
+	if character then
+		character:SetAttribute("StepUntil", 0)
+		StatusService.setSpeedMod(character, "ReaperStep", nil)
+	end
 end
 
 handlers.Dash = function(ctx, def)
@@ -89661,6 +89776,18 @@ handlers.Buff = function(ctx, def)
 					StatusService.setSpeedMod(target, "Shade", nil)
 				end
 			end)
+		elseif effect == "ReaperStep" then
+			-- Hassad: fast and light on his feet; the first LMB becomes a circle strike
+			local state, life = ctx.state, ctx.state.lifeId
+			local untilTime = now() + def.duration
+			state.stepUntil = untilTime
+			target:SetAttribute("StepUntil", untilTime)
+			StatusService.setSpeedMod(target, "ReaperStep", def.speedMult)
+			task.delay(def.duration, function()
+				if state.lifeId == life and state.stepUntil == untilTime then
+					endReaperStep(state)
+				end
+			end)
 		elseif effect == "WolfEye" then
 			-- Theeb: every enemy shows through walls, shots charge at once and pierce bodies
 			StatusService.reveal(target, def.duration)
@@ -89872,48 +89999,122 @@ handlers.Prison = function(ctx, def)
 	return true
 end
 
--- Hassad's reaping: a lunge onto the enemy in the crosshair. Double damage on a
--- weakened enemy, and a kill gives the ability straight back.
-handlers.Reap = function(ctx, def, slot, extra)
-	local target = validTarget(ctx, extra and extra.target, def.range)
-		or CombatService.findInCrosshair(ctx.team, ctx.shotStart, ctx.dir, def.range, false, 10, ctx.char)
-	if not target then
-		return false
+-- Hassad's reaping circles: a circle of the scythe around him, then a short
+-- step forward (the client moves him). Press again within the window for the
+-- next circle; the third is wider and stronger. The cooldown starts on the first.
+handlers.Sweep = function(ctx, def, slot)
+	local state = ctx.state
+	local chain = {}
+	state.sweepChain = chain
+	local function circle(circleCtx, stage: number)
+		local spec = def.stages[stage]
+		local center = circleCtx.root.Position
+		for _, enemy in CombatService.enemiesInRadius(circleCtx.team, center, spec.radius) do
+			CombatService.damage(circleCtx.player, enemy, spec.damage, { ability = def.arabic, crit = stage == #def.stages })
+			local enemyRoot = CombatService.getRoot(enemy)
+			if enemyRoot then
+				CombatService.effect("Sparks", { position = enemyRoot.Position, color = circleCtx.hero.color })
+			end
+		end
+		CombatService.effect("Area", {
+			position = center - Vector3.new(0, 2.6, 0),
+			follow = circleCtx.char,
+			radius = spec.radius,
+			duration = 0.35,
+			color = circleCtx.hero.color,
+			style = "Reap",
+			heavy = stage == #def.stages,
+		})
+		if stage < #def.stages then
+			setRecast(state, slot, function(nextCtx)
+				if state.sweepChain == chain and CombatService.isAlive(nextCtx.char) then
+					circle(nextCtx, stage + 1)
+				end
+			end)
+		end
 	end
+	circle(ctx, 1)
+	task.delay(def.window, function()
+		if state.sweepChain == chain then
+			state.sweepChain = nil
+			if state.recast[slot] then
+				setRecast(state, slot, nil)
+			end
+		end
+	end)
+	return true
+end
+
+-- Hassad's plunge: he leaps up and hangs in the air (the client holds him there)
+-- until he dives with LMB or Q, or by himself after def.float seconds. Where he
+-- lands: a stunning blow and a pool of poison.
+handlers.Plunge = function(ctx, def, slot)
 	local state, life = ctx.state, ctx.state.lifeId
-	CombatService.effect("Dash", { model = ctx.char, duration = def.lungeTime, color = ctx.hero.color })
-	CombatService.effect("Swing", { model = ctx.char, style = "ScytheReap", color = ctx.hero.color, heavy = true })
-	task.delay(def.lungeTime, function()
-		if state.lifeId ~= life or not CombatService.isAlive(ctx.char) or not CombatService.isAlive(target) then
+	local plunge = { dived = false }
+	state.plunge = plunge
+	ctx.char:SetAttribute("PlungeUntil", now() + def.float)
+	CombatService.effect("Plunge", { model = ctx.char, phase = "rise", duration = def.float, color = ctx.hero.color })
+
+	local function slam()
+		local position = ctx.root.Position
+		local ground = groundBelow(position, ctx) or (position - Vector3.new(0, 3, 0))
+		CombatService.effect("Anim", { model = ctx.char, style = "Slam" })
+		for _, enemy in CombatService.enemiesInRadius(ctx.team, position, def.radius) do
+			CombatService.damage(ctx.player, enemy, def.damage, { ability = def.arabic, crit = true })
+			StatusService.stun(enemy, def.stun, true)
+		end
+		CombatService.effect("Plunge", { model = ctx.char, phase = "slam", position = ground, radius = def.radius, color = ctx.hero.color })
+		local pool = def.pool
+		CombatService.effect("Area", {
+			position = ground,
+			radius = pool.radius,
+			duration = pool.duration,
+			color = ctx.hero.poisonColor or ctx.hero.color,
+			style = "PoisonPool",
+		})
+		task.spawn(function()
+			local elapsed = 0
+			while elapsed < pool.duration do
+				task.wait(pool.tick)
+				elapsed += pool.tick
+				for _, enemy in CombatService.enemiesInRadius(ctx.team, ground + Vector3.new(0, 2.5, 0), pool.radius) do
+					CombatService.damage(ctx.player, enemy, pool.damage, { ability = def.arabic, poison = true })
+				end
+			end
+		end)
+	end
+
+	local function dive()
+		if plunge.dived then
 			return
 		end
-		local targetRoot = CombatService.getRoot(target)
-		if not targetRoot or (targetRoot.Position - ctx.root.Position).Magnitude > def.hitReach then
-			return
-		end
-		local humanoid = CombatService.getHumanoid(target)
-		local weak = humanoid and humanoid.Health / humanoid.MaxHealth <= def.executeBelow
-		local dealt = CombatService.damage(ctx.player, target, def.damage * (if weak then def.executeMult else 1), {
-			ability = def.arabic,
-			crit = weak,
-		})
-		if def.lifesteal and dealt > 0 then
-			CombatService.heal(ctx.player, ctx.char, dealt * def.lifesteal, { noCredit = true })
-		end
-		CombatService.effect("MeleeHit", {
-			attacker = ctx.char,
-			target = target,
-			position = targetRoot.Position,
-			from = ctx.root.Position,
-			color = ctx.hero.color,
-			crit = weak,
-			heavy = true,
-			style = "ScytheReap",
-		})
-		if not CombatService.isAlive(target) then
-			state.cooldowns[slot] = now() + 0.4
-			sendState(state, slot)
-			CombatService.effect("PerfectParry", { model = ctx.char, color = ctx.hero.color })
+		plunge.dived = true
+		setRecast(state, slot, nil)
+		ctx.char:SetAttribute("PlungeUntil", 0)
+		CombatService.effect("Plunge", { model = ctx.char, phase = "dive", color = ctx.hero.color })
+		task.spawn(function()
+			-- Wait for the client's dive to reach the ground (or give up after a moment)
+			task.wait(0.12)
+			local start = now()
+			while now() - start < 1.5 and state.lifeId == life and CombatService.isAlive(ctx.char) do
+				if isGrounded(ctx) then
+					break
+				end
+				task.wait()
+			end
+			if state.lifeId == life and CombatService.isAlive(ctx.char) then
+				slam()
+			end
+		end)
+	end
+
+	setRecast(state, slot, function()
+		dive()
+	end)
+	-- The client dives by itself when the float ends; this is the fallback
+	task.delay(def.float + 0.4, function()
+		if state.lifeId == life and state.plunge == plunge then
+			dive()
 		end
 	end)
 	return true
@@ -90247,6 +90448,10 @@ function AbilityService.onSpawn(state)
 	state.eyeUntil = 0
 	state.rageUntil = 0
 	state.shadeUntil = 0
+	state.stepUntil = 0
+	state.sweepChain = nil
+	state.plunge = nil
+	state.throwStep = 0
 	state.counterArmed = false
 	state.spinStart = nil
 	state.lastShot = 0
@@ -91047,7 +91252,7 @@ function CombatService.damage(attacker: Player?, target: Model, amount: number, 
 		HitMarker:FireClient(attacker, {
 			amount = math.floor(dealt + 0.5),
 			position = if root then root.Position + Vector3.new(0, 2.5, 0) else nil,
-			kind = if info.crit then "crit" elseif info.isHead then "head" else "damage",
+			kind = if info.crit then "crit" elseif info.isHead then "head" elseif info.poison then "poison" else "damage",
 			killed = newHealth <= 0,
 		})
 	end
@@ -91057,6 +91262,12 @@ function CombatService.damage(attacker: Player?, target: Model, amount: number, 
 		handleKill(attacker, target, info)
 	else
 		humanoid.Health = newHealth
+	end
+	-- Heroes that live on stolen health (Hassad): a share of everything they deal
+	local attackerState = attacker and PlayerState.get(attacker)
+	local lifesteal = attackerState and attackerState.hero and attackerState.hero.lifesteal
+	if lifesteal and attacker.Character and attacker.Character ~= target then
+		CombatService.heal(attacker, attacker.Character, dealt * lifesteal, { noCredit = true })
 	end
 	return dealt
 end
@@ -93690,6 +93901,33 @@ function StatusService.pullTo(model: Model, toPos: Vector3, maxSpeed: number)
 	StatusService.impulse(model, flat.Unit * speed + Vector3.new(0, up, 0))
 end
 
+-- Poison (Hassad): many small hits close together. Hitting a poisoned target
+-- again starts its poison over instead of stacking a second one.
+local poisons = setmetatable({}, { __mode = "k" }) -- [model] = { [attacker] = token }
+function StatusService.poison(model: Model, attacker: Player?, spec, abilityName: string?)
+	local byAttacker = poisons[model]
+	if not byAttacker then
+		byAttacker = {}
+		poisons[model] = byAttacker
+	end
+	local key = attacker or "world"
+	local token = {}
+	byAttacker[key] = token
+	CombatService.effect("Status", { model = model, kind = "Poison", duration = spec.ticks * spec.interval })
+	task.spawn(function()
+		for _ = 1, spec.ticks do
+			task.wait(spec.interval)
+			if byAttacker[key] ~= token or not CombatService.isAlive(model) then
+				return
+			end
+			CombatService.damage(attacker, model, spec.damage, { ability = abilityName, poison = true })
+		end
+		if byAttacker[key] == token then
+			byAttacker[key] = nil
+		end
+	end)
+end
+
 function StatusService.addHealOverTime(healer: Player?, target: Model, perSecond: number, duration: number)
 	table.insert(hots, {
 		healer = healer,
@@ -96176,6 +96414,77 @@ local function harvest(data)
 	end)
 end
 
+-- Hassad's circle of the scythe: the blade spins him round and a dark ring
+-- sweeps out to the edge of the hit area.
+local function reapCircle(data)
+	local model = data.follow
+	local duration = data.duration or 0.35
+	if model then
+		WeaponAnimator.spin(model, duration, data.color)
+	end
+	local position = data.position
+	ring(position, data.color, data.radius, duration + 0.1, if data.heavy then 0.7 else 0.4)
+	ring(position, Color3.fromRGB(30, 20, 40), data.radius * 0.8, duration, 0.25)
+	local blade = part({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.2, data.radius * 2, data.radius * 2),
+		CFrame = CFrame.new(position + Vector3.new(0, 1.6, 0)) * CYLINDER_UP,
+		Color = data.color,
+		Material = Enum.Material.ForceField,
+		Transparency = 0.2,
+	})
+	fade(blade, duration + 0.1)
+	for i = 1, if data.heavy then 10 else 6 do
+		local angle = i / (if data.heavy then 10 else 6) * math.pi * 2
+		Particles.burst(position + Vector3.new(math.cos(angle) * data.radius * 0.8, 1.5, math.sin(angle) * data.radius * 0.8), "Dark", data.color, 0.4)
+	end
+	Sounds.play(if data.heavy then "Heavy" else "Slash", position, if data.heavy then 0.8 else 1)
+	if data.heavy then
+		flash(position, data.color, data.radius * 1.5, 0.25)
+		CameraShake.shake(0.4, position, 30)
+	end
+end
+
+-- Hassad's poison pool: a sick green puddle that bubbles, then dries up.
+local function poisonPool(data)
+	local duration = data.duration or 3
+	local disc = part({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.2, data.radius * 2, data.radius * 2),
+		CFrame = CFrame.new(data.position + Vector3.new(0, 0.12, 0)) * CYLINDER_UP,
+		Color = data.color,
+		Material = Enum.Material.Neon,
+		Transparency = 0.55,
+	})
+	local rim = part({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.25, data.radius * 2 + 0.6, data.radius * 2 + 0.6),
+		CFrame = CFrame.new(data.position + Vector3.new(0, 0.08, 0)) * CYLINDER_UP,
+		Color = Color3.fromRGB(40, 70, 30),
+		Transparency = 0.35,
+	})
+	local started = os.clock()
+	local connection
+	connection = RunService.RenderStepped:Connect(function()
+		local elapsed = os.clock() - started
+		if elapsed > duration then
+			connection:Disconnect()
+			fade(disc, 0.4)
+			fade(rim, 0.4)
+			return
+		end
+		disc.Transparency = 0.5 + 0.12 * math.sin(elapsed * 6)
+	end)
+	for i = 0, math.floor(duration / 0.25) do
+		task.delay(i * 0.25, function()
+			local r = math.sqrt(math.random()) * data.radius * 0.9
+			local a = math.random() * math.pi * 2
+			Particles.burst(data.position + Vector3.new(math.cos(a) * r, 0.4, math.sin(a) * r), "Heal", data.color, 0.35)
+		end)
+	end
+	Sounds.play("Water", data.position, 0.6)
+end
+
 handlers.Area = function(data)
 	local style = data.style
 	if style and areaStyles[style] then
@@ -96208,6 +96517,12 @@ handlers.Area = function(data)
 		return
 	elseif style == "Spin" then
 		harvest(data)
+		return
+	elseif style == "Reap" then
+		reapCircle(data)
+		return
+	elseif style == "PoisonPool" then
+		poisonPool(data)
 		return
 	end
 	-- Default: a glowing disc
@@ -96283,6 +96598,68 @@ handlers.Dash = function(data)
 			end)
 		end
 		Sounds.play("Slash", root.Position, 1.1)
+	end
+end
+
+-- Hassad's hurl: he dissolves into dark smoke and forms again where the scythe fell
+handlers.ShadowTravel = function(data)
+	Particles.burst(data.from, "Dark", data.color, 1.4)
+	Particles.burst(data.to, "Dark", data.color, 1.4)
+	ring(data.to - Vector3.new(0, 2.6, 0), data.color, 5, 0.35)
+	flash(data.to, data.color, 14, 0.2)
+	local beam = part({
+		Size = Vector3.new(0.3, 0.3, (data.to - data.from).Magnitude),
+		CFrame = CFrame.lookAt((data.from + data.to) / 2, data.to),
+		Color = data.color,
+		Material = Enum.Material.Neon,
+		Transparency = 0.4,
+	})
+	fade(beam, 0.3, { Size = Vector3.new(0.05, 0.05, beam.Size.Z) })
+	if data.model and data.model.Parent then
+		afterimage(data.model, data.color)
+	end
+	Sounds.play("Whoosh", data.to, 0.7)
+end
+
+-- Hassad's plunge: rising trail, hanging cloak of smoke, the dive streak, the slam
+handlers.Plunge = function(data)
+	local model = data.model
+	local root = rootOf(model)
+	if data.phase == "rise" then
+		if not root then
+			return
+		end
+		Particles.burst(root.Position - Vector3.new(0, 2.5, 0), "Dust", nil, 0.8)
+		Particles.attach(root, "Dark", data.color, data.duration or 2, 35)
+		local halo = part({
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.2, 7, 7),
+			Color = data.color,
+			Transparency = 0.35,
+		})
+		follow(model, data.duration or 2, function(r, elapsed)
+			if (model:GetAttribute("PlungeUntil") or 0) <= 0 and elapsed > 0.2 then
+				halo.Transparency = 1
+				return
+			end
+			halo.CFrame = CFrame.new(r.Position - Vector3.new(0, 3.2, 0)) * CFrame.Angles(0, elapsed * 3, 0) * CYLINDER_UP
+		end, function()
+			halo:Destroy()
+		end)
+		Sounds.play("Ultimate", root.Position, 0.8)
+	elseif data.phase == "dive" then
+		if root then
+			handlers.Dash({ model = model, duration = 0.35, color = data.color })
+		end
+	elseif data.phase == "slam" then
+		local position = data.position
+		handlers.Shockwave({ position = position, radius = data.radius, color = data.color })
+		ring(position, Color3.fromRGB(30, 20, 40), data.radius, 0.5, 0.8)
+		flash(position, data.color, data.radius * 2, 0.3)
+		Particles.burst(position + Vector3.new(0, 1, 0), "Dark", data.color, 2.5)
+		Particles.burst(position, "Dust", nil, 1.5)
+		Sounds.play("Explosion", position, 0.7)
+		CameraShake.shake(0.9, position, 60)
 	end
 end
 
@@ -96541,6 +96918,58 @@ handlers.Buff = function(data)
 		end
 		Particles.burst(root.Position - Vector3.new(0, 2.5, 0), "Dust", nil, 0.5)
 		Sounds.play("Whoosh", root.Position, 1.2)
+	elseif kind == "ReaperStep" then
+		-- Hassad's step: a dark venom trail and drifting wisps until the empowered strike lands
+		local a0 = Instance.new("Attachment")
+		a0.Position = Vector3.new(0, 0.8, 0)
+		a0.Parent = root
+		local a1 = Instance.new("Attachment")
+		a1.Position = Vector3.new(0, -2, 0)
+		a1.Parent = root
+		local trail = Instance.new("Trail")
+		trail.Attachment0 = a0
+		trail.Attachment1 = a1
+		trail.Color = ColorSequence.new(data.color, Color3.fromRGB(20, 30, 20))
+		trail.LightEmission = 0.6
+		trail.Lifetime = 0.4
+		trail.Transparency = NumberSequence.new(0.35, 1)
+		trail.Parent = root
+		local glow = Instance.new("Highlight")
+		glow.FillColor = Color3.fromRGB(15, 25, 15)
+		glow.FillTransparency = 0.7
+		glow.OutlineColor = data.color
+		glow.OutlineTransparency = 0.25
+		glow.DepthMode = Enum.HighlightDepthMode.Occluded
+		glow.Parent = model
+		Particles.burst(root.Position - Vector3.new(0, 2.5, 0), "Dark", Color3.fromRGB(20, 30, 20), 1)
+		Sounds.play("Whoosh", root.Position, 0.8)
+		local lastWisp, ended = 0, false
+		follow(model, duration, function(r, elapsed)
+			if ended then
+				return
+			end
+			-- The server clears StepUntil when the empowered strike is used
+			if elapsed > 0.2 and (model:GetAttribute("StepUntil") or 0) == 0 then
+				ended = true
+				trail.Enabled = false
+				glow:Destroy()
+				return
+			end
+			if elapsed - lastWisp > 0.3 then
+				lastWisp = elapsed
+				Particles.burst(r.Position - Vector3.new(0, 1.5, 0), "Dark", data.color, 0.35)
+				if r.AssemblyLinearVelocity.Magnitude > 8 then
+					afterimage(model, data.color)
+				end
+			end
+		end, function()
+			if glow.Parent then
+				glow:Destroy()
+			end
+			for _, item in { trail, a0, a1 } do
+				Debris:AddItem(item, 0.5)
+			end
+		end)
 	else
 		highlight(model, data.color, duration, 0.75)
 	end
@@ -96570,6 +96999,15 @@ handlers.Status = function(data)
 		return
 	end
 	local duration = data.duration or 1
+	if data.kind == "Poison" then
+		-- Hassad's poison: a sick green tint and drops rising off the body
+		local root = rootOf(model)
+		highlight(model, Color3.fromRGB(110, 220, 80), duration, 0.75)
+		if root then
+			Particles.attach(root, "Heal", Color3.fromRGB(120, 230, 90), duration, 14)
+		end
+		return
+	end
 	if data.kind == "Mark" then
 		local billboard = Instance.new("BillboardGui")
 		billboard.Size = UDim2.fromOffset(46, 46)
@@ -97683,22 +98121,27 @@ end
 local function showHitMarker(data)
 	local marker = refs.hitMarker
 	local crit = data.kind == "crit"
+	local poison = data.kind == "poison"
 	local color = if data.killed then Color3.fromRGB(255, 70, 70)
 		elseif crit then Color3.fromRGB(255, 200, 40)
 		elseif data.kind == "head" then Color3.fromRGB(255, 220, 80)
+		elseif poison then Color3.fromRGB(130, 235, 100)
 		else WHITE
-	marker.Size = if crit then UDim2.fromOffset(48, 48) else UDim2.fromOffset(34, 34)
-	for _, bar in marker:GetChildren() do
-		bar.BackgroundColor3 = color
-	end
-	marker.Visible = true
-	local token = (marker:GetAttribute("Token") or 0) + 1
-	marker:SetAttribute("Token", token)
-	task.delay(0.12, function()
-		if marker:GetAttribute("Token") == token then
-			marker.Visible = false
+	-- Poison ticks only show their small numbers, not the crosshair marker
+	if not poison then
+		marker.Size = if crit then UDim2.fromOffset(48, 48) else UDim2.fromOffset(34, 34)
+		for _, bar in marker:GetChildren() do
+			bar.BackgroundColor3 = color
 		end
-	end)
+		marker.Visible = true
+		local token = (marker:GetAttribute("Token") or 0) + 1
+		marker:SetAttribute("Token", token)
+		task.delay(0.12, function()
+			if marker:GetAttribute("Token") == token then
+				marker.Visible = false
+			end
+		end)
+	end
 
 	if data.position then
 		local anchor = Instance.new("Part")
@@ -97710,7 +98153,7 @@ local function showHitMarker(data)
 		anchor.CFrame = CFrame.new(data.position + Vector3.new((math.random() - 0.5) * 2, 0, (math.random() - 0.5) * 2))
 		anchor.Parent = Workspace
 		local billboard = create("BillboardGui", {
-			Size = if crit then UDim2.fromOffset(130, 50) else UDim2.fromOffset(90, 34),
+			Size = if crit then UDim2.fromOffset(130, 50) elseif poison then UDim2.fromOffset(60, 24) else UDim2.fromOffset(90, 34),
 			AlwaysOnTop = true,
 			Adornee = anchor,
 			Parent = anchor,
@@ -98666,20 +99109,165 @@ movement.Leap = function(def, humanoid, root)
 	fovKick = math.max(fovKick, 8)
 end
 
--- Hassad's reaping: a fast lunge to the enemy in the crosshair
-movement.Reap = function(def, humanoid, root)
-	local target = leapTarget
-	leapTarget = nil
-	local targetRoot = target and target:FindFirstChild("HumanoidRootPart")
-	if not targetRoot then
+-- Hassad's reaping circles: a very short step forward right after each circle
+movement.Sweep = function(def, humanoid, root)
+	task.delay(0.08, function()
+		if root.Parent then
+			local direction = if humanoid.MoveDirection.Magnitude > 0.1 then humanoid.MoveDirection.Unit else flatCameraLook()
+			easedDash(root, humanoid, direction, def.step / def.stepTime * 1.18, def.stepTime)
+		end
+	end)
+end
+
+-- Hassad's step: part of his weight is carried while it lasts, so he runs and
+-- jumps light. Ends early when the server clears StepUntil (his circle strike).
+movement.Buff = function(def, _, root)
+	if not def.gravityScale then
 		return
 	end
-	local offset = targetRoot.Position - root.Position
-	local flat = Vector3.new(offset.X, 0, offset.Z)
-	local travel = math.max(0, flat.Magnitude - 3.5)
-	if travel > 0.5 then
-		easedDash(root, humanoid, flat.Unit, travel / def.lungeTime * 1.18, def.lungeTime)
+	local character = root.Parent
+	local force = Instance.new("VectorForce")
+	force.Name = "KafuFloat"
+	force.Attachment0 = attachmentOf(root)
+	force.RelativeTo = Enum.ActuatorRelativeTo.World
+	force.ApplyAtCenterOfMass = true
+	force.Parent = root
+	local started = os.clock()
+	local connection
+	connection = RunService.Heartbeat:Connect(function()
+		local stepUntil = character and character:GetAttribute("StepUntil") or 0
+		local ended = os.clock() - started > 0.3 and stepUntil < ClientState.now()
+		if os.clock() - started >= def.duration or ended or not root.Parent then
+			connection:Disconnect()
+			force:Destroy()
+			return
+		end
+		force.Force = Vector3.new(0, root.AssemblyMass * Workspace.Gravity * (1 - def.gravityScale), 0)
+	end)
+end
+
+-- Hassad's plunge: rise, hang in the air while aiming, then dive onto the crosshair.
+local plunge = nil -- { def, lift, diveAt } while hanging in the air
+
+local function plungeTarget(def, root): Vector3
+	local origin, direction = aim()
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { player.Character, Workspace:FindFirstChild("KafuEffects") }
+	local hit = Workspace:Raycast(origin, direction * (def.maxRange + 30), params)
+	local point = if hit then hit.Position else origin + direction * (def.maxRange + 30)
+	-- No farther than maxRange from where he hangs (measured flat)
+	local flat = Vector3.new(point.X - root.Position.X, 0, point.Z - root.Position.Z)
+	if flat.Magnitude > def.maxRange then
+		point = Vector3.new(root.Position.X, point.Y, root.Position.Z) + flat.Unit * def.maxRange
 	end
+	-- Always land on the ground, never on top of a body: look straight down past characters
+	local ignore = { player.Character, Workspace:FindFirstChild("KafuEffects") }
+	for _ = 1, 4 do
+		params.FilterDescendantsInstances = ignore
+		local down = Workspace:Raycast(point + Vector3.new(0, 12, 0), Vector3.new(0, -200, 0), params)
+		if not down then
+			break
+		end
+		local model = down.Instance:FindFirstAncestorOfClass("Model")
+		if model and model:FindFirstChildOfClass("Humanoid") then
+			table.insert(ignore, model)
+		else
+			point = down.Position
+			break
+		end
+	end
+	return point
+end
+
+local function plungeDive()
+	local current = plunge
+	if not current then
+		return
+	end
+	plunge = nil
+	if current.lift then
+		current.lift:Destroy()
+	end
+	local _, humanoid, root = getCharacter()
+	send("Ultimate", "begin") -- the server's second press: the dive
+	if not root then
+		return
+	end
+	local def = current.def
+	local target = plungeTarget(def, root)
+	-- Stop just short of the spot so he lands beside a target, not inside it
+	local flat = Vector3.new(target.X - root.Position.X, 0, target.Z - root.Position.Z)
+	if flat.Magnitude > 3 then
+		target -= flat.Unit * 2.5
+	end
+	local goal = target + Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)
+	local offset = goal - root.Position
+	if offset.Magnitude < 1 then
+		return
+	end
+	local duration = math.clamp(offset.Magnitude / def.diveSpeed, 0.12, 0.7)
+	pushVelocity(root, offset / duration, duration)
+	fovKick = math.max(fovKick, 14)
+	task.delay(duration, function()
+		-- Land on the spot: drop the dive's momentum so he does not skid on
+		if root.Parent then
+			local v = root.AssemblyLinearVelocity
+			root.AssemblyLinearVelocity = Vector3.new(0, math.min(v.Y, 0), 0)
+		end
+	end)
+end
+
+movement.Plunge = function(def, humanoid, root)
+	humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+	local lift = Instance.new("LinearVelocity")
+	lift.Name = "KafuLift"
+	lift.Attachment0 = attachmentOf(root)
+	lift.RelativeTo = Enum.ActuatorRelativeTo.World
+	lift.VelocityConstraintMode = Enum.VelocityConstraintMode.Line
+	lift.LineDirection = Vector3.yAxis
+	lift.LineVelocity = def.rise / 0.3
+	lift.MaxForce = 1e6
+	lift.Parent = root
+	-- A landing circle on the ground so he can see where the dive will hit
+	local hero = ClientState.hero()
+	local color = hero and hero.color or Color3.new(1, 1, 1)
+	local marker = Instance.new("Part")
+	marker.Name = "KafuPlungeMarker"
+	marker.Shape = Enum.PartType.Cylinder
+	marker.Size = Vector3.new(0.15, def.radius * 2, def.radius * 2)
+	marker.Color = color
+	marker.Material = Enum.Material.Neon
+	marker.Transparency = 0.82
+	marker.Anchored = true
+	marker.CanCollide = false
+	marker.CanQuery = false
+	marker.CanTouch = false
+	marker.CastShadow = false
+	marker.Parent = Workspace.CurrentCamera
+	local current = { def = def, lift = lift, marker = marker }
+	plunge = current
+	fovKick = math.max(fovKick, 10)
+	local follow
+	follow = RunService.RenderStepped:Connect(function()
+		if plunge ~= current or not root.Parent then
+			follow:Disconnect()
+			marker:Destroy()
+			return
+		end
+		local spot = plungeTarget(def, root)
+		marker.CFrame = CFrame.new(spot + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	end)
+	task.delay(0.3, function()
+		if plunge == current and lift.Parent then
+			lift.LineVelocity = 0 -- hang in the air; he can still drift sideways
+		end
+	end)
+	task.delay(def.float, function()
+		if plunge == current then
+			plungeDive()
+		end
+	end)
 end
 
 movement.Hover = function(def, _, root)
@@ -98752,6 +99340,18 @@ local function tryUse(slot: string, def): boolean
 		-- Barq's shade cannot attack
 		return false
 	end
+	local recast = ClientState.canRecast(slot)
+	if recast then
+		-- A second press of something still out (Sakhr's wall, Hassad's circles)
+		send(slot, "begin")
+		if def.type == "Sweep" then
+			local _, humanoid, root = getCharacter()
+			if humanoid then
+				movement.Sweep(def, humanoid, root)
+			end
+		end
+		return true
+	end
 	if slot == "Ultimate" then
 		if (player:GetAttribute("Ult") or 0) < 100 then
 			return false
@@ -98771,13 +99371,9 @@ local function tryUse(slot: string, def): boolean
 	if buffered and buffered.slot == slot then
 		buffered = nil
 	end
-	local recast = ClientState.canRecast(slot)
-	if not recast and (def.targetRange or def.type == "Reap") then
+	if def.targetRange then
 		-- Targeted moves: the client picks the enemy, the server checks it
-		local target = enemyInCrosshair(def.targetRange or def.range, 12)
-		if def.type == "Reap" and not target then
-			return false
-		end
+		local target = enemyInCrosshair(def.targetRange, 12)
 		leapTarget = target
 		send(slot, "begin", { target = target })
 	elseif MeleeFeel.isWeaponSwing(def) then
@@ -98785,9 +99381,6 @@ local function tryUse(slot: string, def): boolean
 		send(slot, "begin", MeleeFeel.swing(def, ClientState.hero()))
 	else
 		send(slot, "begin")
-	end
-	if recast then
-		return true
 	end
 	if slot ~= "Ultimate" then
 		ClientState.predictUse(slot, def)
@@ -98807,6 +99400,11 @@ end
 
 local function press(slot: string)
 	if not canAct() then
+		return
+	end
+	if plunge and (slot == "Primary" or slot == "Ultimate") then
+		-- Hanging in the air in Hassad's plunge: dive now
+		plungeDive()
 		return
 	end
 	if slot == "Reload" then
@@ -98931,6 +99529,7 @@ function InputController.start(options)
 	local function onCharacter(character)
 		table.clear(held)
 		buffered = nil
+		plunge = nil
 		setScoped(false)
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		local root = character:WaitForChild("HumanoidRootPart", 10)

@@ -716,22 +716,27 @@ end
 local function showHitMarker(data)
 	local marker = refs.hitMarker
 	local crit = data.kind == "crit"
+	local poison = data.kind == "poison"
 	local color = if data.killed then Color3.fromRGB(255, 70, 70)
 		elseif crit then Color3.fromRGB(255, 200, 40)
 		elseif data.kind == "head" then Color3.fromRGB(255, 220, 80)
+		elseif poison then Color3.fromRGB(130, 235, 100)
 		else WHITE
-	marker.Size = if crit then UDim2.fromOffset(48, 48) else UDim2.fromOffset(34, 34)
-	for _, bar in marker:GetChildren() do
-		bar.BackgroundColor3 = color
-	end
-	marker.Visible = true
-	local token = (marker:GetAttribute("Token") or 0) + 1
-	marker:SetAttribute("Token", token)
-	task.delay(0.12, function()
-		if marker:GetAttribute("Token") == token then
-			marker.Visible = false
+	-- Poison ticks only show their small numbers, not the crosshair marker
+	if not poison then
+		marker.Size = if crit then UDim2.fromOffset(48, 48) else UDim2.fromOffset(34, 34)
+		for _, bar in marker:GetChildren() do
+			bar.BackgroundColor3 = color
 		end
-	end)
+		marker.Visible = true
+		local token = (marker:GetAttribute("Token") or 0) + 1
+		marker:SetAttribute("Token", token)
+		task.delay(0.12, function()
+			if marker:GetAttribute("Token") == token then
+				marker.Visible = false
+			end
+		end)
+	end
 
 	if data.position then
 		local anchor = Instance.new("Part")
@@ -743,7 +748,7 @@ local function showHitMarker(data)
 		anchor.CFrame = CFrame.new(data.position + Vector3.new((math.random() - 0.5) * 2, 0, (math.random() - 0.5) * 2))
 		anchor.Parent = Workspace
 		local billboard = create("BillboardGui", {
-			Size = if crit then UDim2.fromOffset(130, 50) else UDim2.fromOffset(90, 34),
+			Size = if crit then UDim2.fromOffset(130, 50) elseif poison then UDim2.fromOffset(60, 24) else UDim2.fromOffset(90, 34),
 			AlwaysOnTop = true,
 			Adornee = anchor,
 			Parent = anchor,

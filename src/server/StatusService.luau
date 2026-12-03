@@ -309,6 +309,33 @@ function StatusService.pullTo(model: Model, toPos: Vector3, maxSpeed: number)
 	StatusService.impulse(model, flat.Unit * speed + Vector3.new(0, up, 0))
 end
 
+-- Poison (Hassad): many small hits close together. Hitting a poisoned target
+-- again starts its poison over instead of stacking a second one.
+local poisons = setmetatable({}, { __mode = "k" }) -- [model] = { [attacker] = token }
+function StatusService.poison(model: Model, attacker: Player?, spec, abilityName: string?)
+	local byAttacker = poisons[model]
+	if not byAttacker then
+		byAttacker = {}
+		poisons[model] = byAttacker
+	end
+	local key = attacker or "world"
+	local token = {}
+	byAttacker[key] = token
+	CombatService.effect("Status", { model = model, kind = "Poison", duration = spec.ticks * spec.interval })
+	task.spawn(function()
+		for _ = 1, spec.ticks do
+			task.wait(spec.interval)
+			if byAttacker[key] ~= token or not CombatService.isAlive(model) then
+				return
+			end
+			CombatService.damage(attacker, model, spec.damage, { ability = abilityName, poison = true })
+		end
+		if byAttacker[key] == token then
+			byAttacker[key] = nil
+		end
+	end)
+end
+
 function StatusService.addHealOverTime(healer: Player?, target: Model, perSecond: number, duration: number)
 	table.insert(hots, {
 		healer = healer,
