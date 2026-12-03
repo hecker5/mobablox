@@ -11,6 +11,7 @@
 | 3a | Normalize + R15 split (classify) | ✅ | Tripo GLB → `work/hassad_v2_stage1.blend` (turned to face −Y, 6.4 studs, decimated 2M→150k). `tools/blender/heroes/hassad_v2.py` `classify()` gives every face a part (15 R15 + Cloak + Flaps). Joints in `J`. |
 | 3b | Build: decimate, cut, cap, pose arms | ✅ | `cut()` decimates the whole mesh to 32k first (per-part decimation tore the chest), head/hands weighted, then cuts at part borders and caps small flat joint loops (2.5k tris). Tripo UVs kept (re-packing shattered into slivers; Tripo gives ~100 texels/stud at 1K, face included). `assemble()` swings the arms to 10° from down around the shoulders and moves the body axis to y=0. Saved `work/hassad_v2_stage2.blend`. |
 | 3c | Scythe weapon | ✅ | `scythe()`: flat blade slab from the traced outline (triangle_fill), round shaft loft, violet glow strips (Neon) on both blade faces + shaft. 2,100 tris. Markers Grip / TrailA (blade tip) / TrailB (heel). |
+| 5 | Studio import + KafuSetup | ✅ | File → Import 3D of `Hassad_v2/Hassad.fbx`, `KafuSetup` fitError **0.00075**, 15 body + 2 accessories + 2 weapon parts, all textured (importer uploaded the color + scythe maps). Play test on the training map passed (see report). Saved, `extract_assets.py`, `build_place.py`. |
 | 4 | Previews + FBX export | ✅ | `export()` → `assets/export/Hassad_v2/` ; `previews()` → `assets/export/previews/Hassad_v2_*.png`. Blend: `work/hassad_v2_final.blend` (not in git). |
 
 Credits: images 6.5, 3D 18 (of 60) → **24.5 total**.
