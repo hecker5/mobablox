@@ -99598,7 +99598,7 @@ local function buildHeader()
 		Name = "TitleBanner",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromOffset(VIRTUAL_W / 2, 18),
-		Size = UDim2.fromOffset(540, 66),
+		Size = UDim2.fromOffset(780, 78),
 		BackgroundColor3 = PANEL_FILL,
 		BackgroundTransparency = 0.1,
 		Parent = canvas,
@@ -99615,7 +99615,7 @@ local function buildHeader()
 		Text = "اختيار البطل",
 		Font = UIKit.FONT_BLACK,
 		TextScaled = false,
-		TextSize = 36,
+		TextSize = 48,
 		TextColor3 = UIKit.INK,
 		Parent = banner,
 	})
@@ -99661,7 +99661,7 @@ local function buildLeftShowcase()
 
 	showcaseRefs.name = label({
 		Position = UDim2.fromOffset(0, 0),
-		Size = UDim2.fromOffset(296, 86),
+		Size = UDim2.fromOffset(296, 118),
 		Text = "",
 		Font = UIKit.FONT_BLACK,
 		TextColor3 = UIKit.GOLD_HOT,
@@ -99672,7 +99672,7 @@ local function buildLeftShowcase()
 
 	local rolePill = create("Frame", {
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, 98),
+		Position = UDim2.new(1, 0, 0, 130),
 		Size = UDim2.fromOffset(206, 44),
 		BackgroundColor3 = PANEL_FILL,
 		BackgroundTransparency = 0.15,
@@ -99689,9 +99689,9 @@ local function buildLeftShowcase()
 		Parent = rolePill,
 	})
 
-	showcaseRefs.levelBadge = makeHexBadge(infoCol, 64, UDim2.fromOffset(0, 166), Vector2.new(0, 0), 24, 5)
+	showcaseRefs.levelBadge = makeHexBadge(infoCol, 64, UDim2.fromOffset(0, 198), Vector2.new(0, 0), 24, 5)
 	label({
-		Position = UDim2.fromOffset(74, 180),
+		Position = UDim2.fromOffset(74, 212),
 		Size = UDim2.fromOffset(222, 34),
 		Text = "مستوى البطل",
 		TextScaled = false,
@@ -99702,7 +99702,7 @@ local function buildLeftShowcase()
 	})
 
 	local heroXpTrack = create("Frame", {
-		Position = UDim2.fromOffset(0, 244),
+		Position = UDim2.fromOffset(0, 276),
 		Size = UDim2.fromOffset(296, 12),
 		BackgroundColor3 = XP_TRACK,
 		BorderSizePixel = 0,
@@ -99718,7 +99718,7 @@ local function buildLeftShowcase()
 		create("UIGradient", { Color = ColorSequence.new(XP_COLOR, XP_COLOR_HI) }),
 	})
 	showcaseRefs.xpText = label({
-		Position = UDim2.fromOffset(0, 262),
+		Position = UDim2.fromOffset(0, 294),
 		Size = UDim2.fromOffset(296, 24),
 		Text = "0 / 1,000",
 		TextScaled = false,
@@ -99727,11 +99727,11 @@ local function buildLeftShowcase()
 		Parent = infoCol,
 	})
 
-	makeSaduStrip(infoCol, 296, UDim2.fromOffset(0, 304), Vector2.new(0, 0), 9)
+	makeSaduStrip(infoCol, 296, UDim2.fromOffset(0, 336), Vector2.new(0, 0), 9)
 
 	showcaseRefs.desc = label({
-		Position = UDim2.fromOffset(0, 330),
-		Size = UDim2.fromOffset(296, 170),
+		Position = UDim2.fromOffset(0, 362),
+		Size = UDim2.fromOffset(296, 160),
 		Text = "",
 		Font = Enum.Font.GothamMedium,
 		TextScaled = false,
@@ -99745,7 +99745,7 @@ local function buildLeftShowcase()
 
 	local healthPill = create("Frame", {
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, 512),
+		Position = UDim2.new(1, 0, 0, 532),
 		Size = UDim2.fromOffset(156, 34),
 		BackgroundColor3 = PANEL_FILL,
 		BackgroundTransparency = 0.2,
@@ -99762,8 +99762,8 @@ local function buildLeftShowcase()
 
 	local pickHolder = create("Frame", {
 		Name = "PickHolder",
-		Position = UDim2.fromOffset(0, 574),
-		Size = UDim2.fromOffset(296, 76),
+		Position = UDim2.fromOffset(0, 594),
+		Size = UDim2.fromOffset(296, 80),
 		BackgroundTransparency = 1,
 		Parent = infoCol,
 	})
@@ -99786,7 +99786,7 @@ local function buildLeftShowcase()
 		AutoButtonColor = false,
 		Text = "اختر",
 		Font = UIKit.FONT_BLACK,
-		TextSize = 46,
+		TextSize = 52,
 		-- dark ink on the gold plate (select_B): white with a stroke washed out on gold
 		TextColor3 = Color3.fromRGB(48, 26, 8),
 		TextStrokeTransparency = 1,
@@ -99989,12 +99989,12 @@ local function buildHeroCard(parent: Instance, hero, order: number)
 	label({
 		Name = "HeroName",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -22),
-		Size = UDim2.new(1, -16, 0, 26),
+		Position = UDim2.new(0.5, 0, 1, -18),
+		Size = UDim2.new(1, -16, 0, 34),
 		Text = hero.arabic,
-		Font = UIKit.FONT,
+		Font = UIKit.FONT_BLACK,
 		TextScaled = false,
-		TextSize = 20,
+		TextSize = 27,
 		TextColor3 = UIKit.INK,
 		TextStrokeTransparency = 0.45,
 		ZIndex = 6,
@@ -100024,7 +100024,7 @@ local function buildHeroCard(parent: Instance, hero, order: number)
 		Name = "TakenOverlay",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = Color3.fromRGB(12, 8, 10),
-		BackgroundTransparency = 0.45,
+		BackgroundTransparency = 0.3,
 		Visible = false,
 		ZIndex = 8,
 		Parent = button,
@@ -100036,8 +100036,10 @@ local function buildHeroCard(parent: Instance, hero, order: number)
 		Text = "مأخوذ",
 		Font = UIKit.FONT_BLACK,
 		TextScaled = false,
-		TextSize = 26,
+		TextSize = 34,
 		TextColor3 = TAKEN_RED,
+		TextStrokeColor3 = Color3.fromRGB(20, 8, 8),
+		TextStrokeTransparency = 0.2,
 		ZIndex = 9,
 		Parent = takenOverlay,
 	})
@@ -100142,7 +100144,7 @@ local function buildRosterGrid()
 		})
 
 		local roleHeader = create("Frame", {
-			Size = UDim2.fromOffset(244, 52),
+			Size = UDim2.fromOffset(244, 60),
 			BackgroundColor3 = PANEL_FILL,
 			BackgroundTransparency = 0.12,
 			Parent = roleCol,
@@ -100152,18 +100154,18 @@ local function buildRosterGrid()
 			Text = roleInfo.glyph .. "  " .. roleInfo.title,
 			Font = UIKit.FONT_BLACK,
 			TextScaled = false,
-			TextSize = 26,
+			TextSize = 34,
 			TextColor3 = UIKit.INK,
 			Parent = roleHeader,
 		})
 
 		label({
-			Position = UDim2.fromOffset(0, 66),
+			Position = UDim2.fromOffset(0, 76),
 			Size = UDim2.fromOffset(244, 152),
 			Text = roleInfo.description,
-			Font = Enum.Font.Gotham,
+			Font = Enum.Font.GothamMedium,
 			TextScaled = false,
-			TextSize = 18,
+			TextSize = 21,
 			TextWrapped = true,
 			TextColor3 = CREAM_SOFT,
 			TextXAlignment = Enum.TextXAlignment.Right,

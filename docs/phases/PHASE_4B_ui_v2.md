@@ -28,6 +28,7 @@ Done = all four parts tested in Play, build + commit + push, and a short Saudi-A
 - Part 2 done: health/damage/heal/shield x10 in all 12 heroes + Config, dummies, shooters, bleed, ult (`Config.UltPerHealth` 0.1), MVP score; rebalance: tanks 4500-5000, Sakhr punches 450/700, Reem heal arrow 450, Najma 600/s, Ghaith splash heal 300; descriptions updated. Tested in Play.
 - Part 3 done: HUD v2 - `SegmentBar` (250 HP chips, white fill + glow, red trail, pale-blue shield), overhead bars red/turquoise with names, `DamageNumbers` stacks (white / gold crit burst / purple poison column merged / green heal), heal markers sent from `CombatService.heal`, training dummy labels moved under the feet. Tested in Play.
 - Part 4 done: hero select (`a8d1f5e`, select_B) play-tested; fixed the "اختر" text (dark ink on gold, bigger) and the 3D hero framing (whole body in frame). Tested in Play.
+- Part 4 polish: bigger title, hero name, card names, role headers and descriptions toward select_B; clearer "مأخوذ" overlay; back button, pick, and taken state tested in Play. Data contract (`HeroLevel_<id>`, `HeroXP_<id>`, `HeroXPMax_<id>`, `Account*`) unchanged.
 
 ## التقرير (Phase 4b)
 
@@ -42,7 +43,16 @@ Done = all four parts tested in Play, build + commit + push, and a short Saudi-A
    - أرقام الضرر تتكدّس: الأبيض عادي، والذهبي الكبير مع انفجار للكريت والهيدشوت، والبنفسجي الصغير للسم بعمود جانبي، والأخضر "+" للعلاج. الضربات السريعة تندمج في رقم واحد.
    - لوحة الدمية نزلت تحت رجولها عشان ما تغطي الأرقام.
    - الصور: `4_hud_panel_trail_shield.jpg`، `5_numbers_stack_crit.jpg`، `6_ally_bars_heal.jpg`، `7_hud_full_dummy_label.jpg`.
-4. **اختيار البطل** (`a8d1f5e` + `54e33a7`): الشاشة حسب select_B. فيها صور الأبطال الحقيقية، وشارة المستوى وخط الـXP، وصفوف حسب الدور، والبطل المختار كبير على اليسار. صلّحت نص زر "اختر" (صار غامق وواضح على الذهبي) وتأطير الموديل (الجسم كامل). الصورة: `8_hero_select.jpg`.
+4. **اختيار البطل**: الأساس سوّاه Gemini (`a8d1f5e`)، وأنا راجعته على select_B وجرّبته في Play وكمّلته.
+   - **الموجود من Gemini:** صور الأبطال الحقيقية، وشارة المستوى وخط الـXP، والصفوف حسب الدور، والبطل المختار كبير على اليسار.
+   - **تعديلاتي:**
+     - زر "اختر" صار غامق وواضح على الذهبي.
+     - الموديل يبان كامل في الإطار.
+     - كبّرت العنوان واسم البطل وأسماء الكروت وعناوين الأدوار وأوصافها.
+     - علامة "مأخوذ" صارت أوضح.
+   - **اللي تجرّب:** زر العودة يرجّعك للقائمة، و"اختر" يختار البطل ويسبّنك، وحالة "مأخوذ" شغّالة (جرّبتها بإظهارها يدوي لأن التجربة لاعب واحد بس).
+   - **بيانات التقدّم:** مستوى البطل والحساب يُقرأ من سمات اللاعب (`HeroLevel_<id>`، `HeroXP_<id>`، `HeroXPMax_<id>`، `AccountLevel`، `AccountXP`، `AccountXPMax`)، وإذا ما فيه شي يطلع مستوى 1 وشريط فاضي.
+   - الصورة: `8_hero_select.jpg`.
 
 **جدول التوازن (قبل ← بعد):**
 
@@ -66,4 +76,5 @@ Done = all four parts tested in Play, build + commit + push, and a short Saudi-A
 - جداول الأبطال في `GAME_DESIGN.md` لسا فيها الأرقام القديمة (×1).
 - علامات المسافات في ميدان الرماية مكتوب عليها 10/20/30/50، والمسافة الحقيقية صارت ×1.5.
 - موديلات الأبطال في شاشة الاختيار لسا البلوكات المؤقتة، وراح تتحسن مع موديلات v2 (حصّاد شغّال عليه).
+- خلفية شاشة الاختيار لسا تدرّج غامق دافي، والمرجع فيه منظر قلعة وقت الغروب. نحتاج صورة خلفية بدون شخصيات، والرفع على روبلوكس يحتاجك أنت.
 - StyLua و selene مو مثبّتين على الجهاز، فالتنسيق بالتابات يدوي.
