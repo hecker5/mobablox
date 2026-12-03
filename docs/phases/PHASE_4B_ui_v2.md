@@ -22,3 +22,6 @@ Owner's notes, 2026-12-03. Runs AFTER Phase 6b (same Studio, same hero files). O
 - The reference's names and pictures are placeholders: use our 12 heroes. No locks yet (the shop is deferred); hero level and XP read from player data if it exists, else level 1 and an empty bar.
 
 Done = all four parts tested in Play, build + commit + push, and a short Saudi-Arabic report with screenshots appended here.
+
+## Progress (resume points)
+- Part 1 done `237a3b1`: map x1.5 (`TrainingMap.SCALE`), boundary walls, return-to-spawn. Tested in Play.
