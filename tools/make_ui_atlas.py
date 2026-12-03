@@ -23,6 +23,8 @@ CELL = 256
 GRID = 4  # 4x4 cells of 256 = 1024 (the largest size Roblox keeps)
 HEROES = ["Tuwaiq", "Sarim", "Dirgham", "Sakhr", "Hassad", "Barq", "Raad", "Theeb", "Siraj", "Najma", "Ghaith", "Reem"]
 SLOTS = ["Primary", "Secondary", "Mobility", "Ability", "Ultimate"]
+# Sarim's shield form has its own icons for the slots it changes
+FORM_SLOTS = ["ShieldPrimary", "ShieldMobility", "ShieldAbility"]
 
 
 def pack(name, items):
@@ -42,7 +44,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     icons = []
     for hero in HEROES:
-        for slot in SLOTS + (["ShieldPrimary"] if hero == "Sarim" else []):
+        for slot in SLOTS + (FORM_SLOTS if hero == "Sarim" else []):
             path = os.path.join(UI, "icons", f"{hero}_{slot}.png")
             if os.path.exists(path):
                 icons.append(((hero, slot), path))
@@ -85,7 +87,7 @@ def main():
     lines += ["}", "", "-- Icons[heroId][slot]", "UIAssets.Icons = {"]
     for hero in HEROES:
         lines.append(f"\t{hero} = {{")
-        for slot in SLOTS + ["ShieldPrimary"]:
+        for slot in SLOTS + FORM_SLOTS:
             if (hero, slot) in icon_cells:
                 lines.append(f"\t\t{slot} = {cell(icon_cells[(hero, slot)])},")
         lines.append("\t},")
