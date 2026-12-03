@@ -71,14 +71,14 @@ return {
 		Ability = {
 			name = "Lightning Shade",
 			arabic = "طيف البرق",
-			description = "تصير طيف 2.5 ثانية: ما ينضرك شي، وتسرع 40%، بس ما تقدر تهاجم.",
+			description = "تصير طيف 3.5 ثانية: ما ينضرك شي، وتسرع 40%، بس ما تقدر تهاجم.",
 			anim = "Lean",
 			type = "Buff",
 			input = "press",
 			cooldown = 12,
 			target = "self",
 			effect = "Shade",
-			duration = 2.5,
+			duration = 3.5,
 			speedMult = 1.4,
 		},
 		Ultimate = {
