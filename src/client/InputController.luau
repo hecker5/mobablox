@@ -45,7 +45,7 @@ local MOUSE_SLOTS = {
 local DEFAULT_FOV = 70
 local SHOULDER_OFFSET = Vector3.new(2.2, 1.3, 0)
 local SCOPED_OFFSET = Vector3.zero -- first person while scoped
-local SCOPE_SENSITIVITY = 0.45
+local SCOPE_BLEND_TIME = 0.15 -- seconds for the view to move into the eye when scoping
 local SLIDE_OFFSET = Vector3.new(2.2, -0.2, 0)
 
 local slideUntil = 0
@@ -55,6 +55,8 @@ local held = {} -- [slot] = true
 local buffered = nil -- { slot, def, at }: a melee click that came a little before the swing was ready
 local lastUpdate = {}
 local scoped = false
+local scopedAt = 0
+local scopeFrom = nil -- where the camera was when the scope opened
 local menuOpen = function()
 	return false
 end
@@ -82,11 +84,11 @@ local function isStunned(character): boolean
 	return (character:GetAttribute("StunnedUntil") or 0) > ClientState.now()
 end
 
+-- The crosshair ray. Uses the camera without its shake or recoil kick, so a
+-- shot always goes where the player is really aiming.
 local function aim()
-	local camera = Workspace.CurrentCamera
-	local viewport = camera.ViewportSize
-	local ray = camera:ViewportPointToRay(viewport.X / 2, viewport.Y / 2)
-	return ray.Origin, ray.Direction
+	local view = CameraShake.cleanCFrame()
+	return view.Position, view.LookVector
 end
 
 local function send(slot: string, phase: string, extra)
@@ -95,7 +97,7 @@ local function send(slot: string, phase: string, extra)
 end
 
 local function flatCameraLook(): Vector3
-	local look = Workspace.CurrentCamera.CFrame.LookVector
+	local look = CameraShake.cleanCFrame().LookVector
 	local flat = Vector3.new(look.X, 0, look.Z)
 	return if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
 end
@@ -508,14 +510,27 @@ local function setScoped(value: boolean, def)
 		return
 	end
 	scoped = value
+	scopedAt = os.clock()
 	local camera = Workspace.CurrentCamera
+	scopeFrom = if value then CameraShake.cleanCFrame().Position else nil
 	if fovTween then
 		fovTween:Cancel()
 	end
 	local goal = if value then (def and def.fov or 30) else DEFAULT_FOV
 	fovTween = TweenService:Create(camera, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = goal })
 	fovTween:Play()
-	UserInputService.MouseDeltaSensitivity = if value then SCOPE_SENSITIVITY else 1
+	if not value then
+		UserInputService.MouseDeltaSensitivity = 1
+		-- Show his body and rifle again (the scope hid them)
+		local character = player.Character
+		if character then
+			for _, item in character:GetDescendants() do
+				if item:IsA("BasePart") or item:IsA("Decal") then
+					item.LocalTransparencyModifier = 0
+				end
+			end
+		end
+	end
 	if value then
 		normalZoom = { player.CameraMinZoomDistance, player.CameraMaxZoomDistance }
 		player.CameraMinZoomDistance = 0.5
@@ -783,7 +798,25 @@ function InputController.start(options)
 		UserInputService.MouseIconEnabled = false
 		humanoid.AutoRotate = false
 		local offset = if scoped then SCOPED_OFFSET elseif os.clock() < slideUntil then SLIDE_OFFSET else SHOULDER_OFFSET
-		humanoid.CameraOffset = humanoid.CameraOffset:Lerp(offset, 0.25)
+		humanoid.CameraOffset = if scoped then offset else humanoid.CameraOffset:Lerp(offset, 0.25)
+		local camera = Workspace.CurrentCamera
+		if scoped then
+			-- Into the eye quickly and on a straight line (the camera's own zoom would
+			-- slide through the body from over the shoulder for a third of a second)
+			local alpha = math.clamp((os.clock() - scopedAt) / SCOPE_BLEND_TIME, 0, 1)
+			alpha = 1 - (1 - alpha) ^ 3
+			local eye = camera.Focus.Position
+			camera.CFrame = camera.CFrame.Rotation + (scopeFrom or eye):Lerp(eye, alpha)
+			-- His own body and rifle stay out of the lens
+			for _, item in character:GetDescendants() do
+				if item:IsA("BasePart") or item:IsA("Decal") then
+					item.LocalTransparencyModifier = 1
+				end
+			end
+			-- The mouse turns the view by the same amount on screen at every zoom
+			local fovRatio = math.tan(math.rad(camera.FieldOfView / 2)) / math.tan(math.rad(DEFAULT_FOV / 2))
+			UserInputService.MouseDeltaSensitivity = fovRatio
+		end
 		-- Dash field-of-view kick that fades out
 		if not scoped and (not fovTween or fovTween.PlaybackState ~= Enum.PlaybackState.Playing) then
 			Workspace.CurrentCamera.FieldOfView = DEFAULT_FOV + fovKick

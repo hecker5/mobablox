@@ -95602,7 +95602,13 @@ function BarrierView.start()
 end
 
 return BarrierView
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000047"><Properties><string name="Name">CameraShake</string><ProtectedString name="Source"><![CDATA[-- Small camera shake for explosions, ultimates and heavy hits.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000047"><Properties><string name="Name">CameraShake</string><ProtectedString name="Source"><![CDATA[-- Small camera shake for explosions, ultimates and heavy hits, and a short
+-- recoil kick for heavy guns.
+--
+-- Both are only visual: the offset is taken off again before Roblox's camera
+-- updates the next frame. (The camera reads its own look direction back from
+-- Camera.CFrame, so an offset left in place would push the aim a little every
+-- time something shook it.) Code that aims should use CameraShake.cleanCFrame().
 
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -95610,6 +95616,8 @@ local Workspace = game:GetService("Workspace")
 local CameraShake = {}
 
 local intensity = 0
+local kick = 0 -- recoil pitch in degrees, springs back to 0
+local applied = CFrame.identity -- the offset on the camera right now
 
 -- amount ~ 0.3 (light) to 1.5 (heavy). With a position, it fades with distance.
 function CameraShake.shake(amount: number, position: Vector3?, radius: number?)
@@ -95621,18 +95629,50 @@ function CameraShake.shake(amount: number, position: Vector3?, radius: number?)
 	intensity = math.max(intensity, amount)
 end
 
+-- A gun's recoil: the view tips up by `degrees` and settles back on target.
+function CameraShake.kick(degrees: number)
+	kick = math.max(kick, degrees)
+end
+
+-- The camera without the current shake or kick: where the player is really aiming.
+function CameraShake.cleanCFrame(): CFrame
+	return Workspace.CurrentCamera.CFrame * applied:Inverse()
+end
+
 function CameraShake.start()
-	-- Runs after the camera (and after the shoulder camera code) so the offset is applied on top
+	-- Before the camera updates: take last frame's offset off again
+	RunService:BindToRenderStep("KafuCameraShakeUndo", Enum.RenderPriority.Camera.Value - 1, function()
+		if applied ~= CFrame.identity then
+			local camera = Workspace.CurrentCamera
+			camera.CFrame *= applied:Inverse()
+			applied = CFrame.identity
+		end
+	end)
+	-- After the camera (and the shoulder camera code): put this frame's offset on
 	RunService:BindToRenderStep("KafuCameraShake", Enum.RenderPriority.Camera.Value + 5, function(dt)
 		if intensity < 0.01 then
 			intensity = 0
+		end
+		if kick < 0.01 then
+			kick = 0
+		end
+		if intensity == 0 and kick == 0 then
 			return
 		end
+		local offset = CFrame.identity
+		if intensity > 0 then
+			local t = os.clock() * 40
+			local angle = math.rad(intensity * 1.6)
+			offset = CFrame.Angles(math.noise(t, 0) * angle, math.noise(0, t) * angle, math.noise(t, t) * angle * 0.5)
+			intensity *= math.exp(-dt * 7)
+		end
+		if kick > 0 then
+			offset = CFrame.Angles(math.rad(kick), 0, 0) * offset
+			kick *= math.exp(-dt * 14)
+		end
 		local camera = Workspace.CurrentCamera
-		local t = os.clock() * 40
-		local angle = math.rad(intensity * 1.6)
-		camera.CFrame *= CFrame.Angles(math.noise(t, 0) * angle, math.noise(0, t) * angle, math.noise(t, t) * angle * 0.5)
-		intensity *= math.exp(-dt * 7)
+		camera.CFrame *= offset
+		applied = offset
 	end)
 end
 
@@ -96242,8 +96282,13 @@ handlers.Tracer = function(data)
 		WeaponAnimator.play(data.model, data.anim)
 	end
 	if data.model == player.Character and width > 0.2 then
-		-- Lighter kick while scoped so you can follow up
-		CameraShake.shake(if ScopeUI.isScoped() then 0.2 else 0.6)
+		-- A heavy rifle: the view tips up and settles back on target (never moves the aim)
+		if ScopeUI.isScoped() then
+			CameraShake.kick(0.8)
+		else
+			CameraShake.kick(1.6)
+			CameraShake.shake(0.25)
+		end
 	end
 end
 
@@ -99002,7 +99047,7 @@ local MOUSE_SLOTS = {
 local DEFAULT_FOV = 70
 local SHOULDER_OFFSET = Vector3.new(2.2, 1.3, 0)
 local SCOPED_OFFSET = Vector3.zero -- first person while scoped
-local SCOPE_SENSITIVITY = 0.45
+local SCOPE_BLEND_TIME = 0.15 -- seconds for the view to move into the eye when scoping
 local SLIDE_OFFSET = Vector3.new(2.2, -0.2, 0)
 
 local slideUntil = 0
@@ -99012,6 +99057,8 @@ local held = {} -- [slot] = true
 local buffered = nil -- { slot, def, at }: a melee click that came a little before the swing was ready
 local lastUpdate = {}
 local scoped = false
+local scopedAt = 0
+local scopeFrom = nil -- where the camera was when the scope opened
 local menuOpen = function()
 	return false
 end
@@ -99039,11 +99086,11 @@ local function isStunned(character): boolean
 	return (character:GetAttribute("StunnedUntil") or 0) > ClientState.now()
 end
 
+-- The crosshair ray. Uses the camera without its shake or recoil kick, so a
+-- shot always goes where the player is really aiming.
 local function aim()
-	local camera = Workspace.CurrentCamera
-	local viewport = camera.ViewportSize
-	local ray = camera:ViewportPointToRay(viewport.X / 2, viewport.Y / 2)
-	return ray.Origin, ray.Direction
+	local view = CameraShake.cleanCFrame()
+	return view.Position, view.LookVector
 end
 
 local function send(slot: string, phase: string, extra)
@@ -99052,7 +99099,7 @@ local function send(slot: string, phase: string, extra)
 end
 
 local function flatCameraLook(): Vector3
-	local look = Workspace.CurrentCamera.CFrame.LookVector
+	local look = CameraShake.cleanCFrame().LookVector
 	local flat = Vector3.new(look.X, 0, look.Z)
 	return if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
 end
@@ -99465,14 +99512,27 @@ local function setScoped(value: boolean, def)
 		return
 	end
 	scoped = value
+	scopedAt = os.clock()
 	local camera = Workspace.CurrentCamera
+	scopeFrom = if value then CameraShake.cleanCFrame().Position else nil
 	if fovTween then
 		fovTween:Cancel()
 	end
 	local goal = if value then (def and def.fov or 30) else DEFAULT_FOV
 	fovTween = TweenService:Create(camera, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = goal })
 	fovTween:Play()
-	UserInputService.MouseDeltaSensitivity = if value then SCOPE_SENSITIVITY else 1
+	if not value then
+		UserInputService.MouseDeltaSensitivity = 1
+		-- Show his body and rifle again (the scope hid them)
+		local character = player.Character
+		if character then
+			for _, item in character:GetDescendants() do
+				if item:IsA("BasePart") or item:IsA("Decal") then
+					item.LocalTransparencyModifier = 0
+				end
+			end
+		end
+	end
 	if value then
 		normalZoom = { player.CameraMinZoomDistance, player.CameraMaxZoomDistance }
 		player.CameraMinZoomDistance = 0.5
@@ -99740,7 +99800,25 @@ function InputController.start(options)
 		UserInputService.MouseIconEnabled = false
 		humanoid.AutoRotate = false
 		local offset = if scoped then SCOPED_OFFSET elseif os.clock() < slideUntil then SLIDE_OFFSET else SHOULDER_OFFSET
-		humanoid.CameraOffset = humanoid.CameraOffset:Lerp(offset, 0.25)
+		humanoid.CameraOffset = if scoped then offset else humanoid.CameraOffset:Lerp(offset, 0.25)
+		local camera = Workspace.CurrentCamera
+		if scoped then
+			-- Into the eye quickly and on a straight line (the camera's own zoom would
+			-- slide through the body from over the shoulder for a third of a second)
+			local alpha = math.clamp((os.clock() - scopedAt) / SCOPE_BLEND_TIME, 0, 1)
+			alpha = 1 - (1 - alpha) ^ 3
+			local eye = camera.Focus.Position
+			camera.CFrame = camera.CFrame.Rotation + (scopeFrom or eye):Lerp(eye, alpha)
+			-- His own body and rifle stay out of the lens
+			for _, item in character:GetDescendants() do
+				if item:IsA("BasePart") or item:IsA("Decal") then
+					item.LocalTransparencyModifier = 1
+				end
+			end
+			-- The mouse turns the view by the same amount on screen at every zoom
+			local fovRatio = math.tan(math.rad(camera.FieldOfView / 2)) / math.tan(math.rad(DEFAULT_FOV / 2))
+			UserInputService.MouseDeltaSensitivity = fovRatio
+		end
 		-- Dash field-of-view kick that fades out
 		if not scoped and (not fovTween or fovTween.PlaybackState ~= Enum.PlaybackState.Playing) then
 			Workspace.CurrentCamera.FieldOfView = DEFAULT_FOV + fovKick

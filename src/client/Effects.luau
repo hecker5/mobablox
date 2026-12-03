@@ -471,8 +471,13 @@ handlers.Tracer = function(data)
 		WeaponAnimator.play(data.model, data.anim)
 	end
 	if data.model == player.Character and width > 0.2 then
-		-- Lighter kick while scoped so you can follow up
-		CameraShake.shake(if ScopeUI.isScoped() then 0.2 else 0.6)
+		-- A heavy rifle: the view tips up and settles back on target (never moves the aim)
+		if ScopeUI.isScoped() then
+			CameraShake.kick(0.8)
+		else
+			CameraShake.kick(1.6)
+			CameraShake.shake(0.25)
+		end
 	end
 end
 
