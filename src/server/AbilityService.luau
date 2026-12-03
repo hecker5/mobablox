@@ -1239,6 +1239,17 @@ handlers.Leap = function(ctx, def, _, extra)
 		if state.lifeId ~= life or not CombatService.isAlive(ctx.char) then
 			return
 		end
+		if def.afterSpeed then
+			-- Reem: a burst of speed on landing to get away
+			local character, boost = ctx.char, def.afterSpeed
+			StatusService.setSpeedMod(character, "LeapBoost", boost.mult)
+			CombatService.effect("Buff", { model = character, color = ctx.hero.color, duration = boost.duration, kind = "Speed" })
+			task.delay(boost.duration, function()
+				if state.lifeId == life and character.Parent then
+					StatusService.setSpeedMod(character, "LeapBoost", nil)
+				end
+			end)
+		end
 		if not def.damage then
 			return
 		end

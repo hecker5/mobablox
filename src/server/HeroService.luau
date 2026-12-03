@@ -250,6 +250,13 @@ local function applyHero(player: Player, character: Model)
 	end
 	equipWeapon(character, humanoid, hero, player)
 	attachOffhand(character, hero)
+	-- Dressing the model can reset the walk speed to Roblox's 16: apply the hero's again
+	StatusService.recompute(character)
+	task.delay(0.5, function()
+		if character.Parent then
+			StatusService.recompute(character)
+		end
+	end)
 
 	player:SetAttribute("RespawnAt", 0)
 	AbilityService.onSpawn(state)

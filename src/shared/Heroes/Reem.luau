@@ -47,14 +47,15 @@ return {
 		Mobility = {
 			name = "Gazelle Leap",
 			arabic = "قفزة الغزال",
-			description = "قفزة لورا عشان تهرب من الخطر.",
+			description = "قفزة عالية لورا 35 خطوة، وبعدها تسرع 40% لمدة 2.5 ثانية عشان تبعد عن الخطر.",
 			anim = "Lean",
 			type = "Leap",
 			input = "press",
 			cooldown = 7,
-			forward = 45,
-			up = 45,
+			distance = 35,
+			up = 58,
 			backward = true,
+			afterSpeed = { mult = 1.4, duration = 2.5 },
 		},
 		Ability = {
 			name = "Guardian Arrow",

@@ -1010,6 +1010,35 @@ handlers.Buff = function(data)
 			Particles.attach(handle, "Embers", Color3.fromRGB(255, 200, 60), duration, 25)
 		end
 		Sounds.play("Magic", root.Position, 1.2)
+	elseif kind == "Speed" then
+		-- A speed burst: a light streak behind the hero and faint ghost steps
+		local a0 = Instance.new("Attachment")
+		a0.Position = Vector3.new(0, 1, 0)
+		a0.Parent = root
+		local a1 = Instance.new("Attachment")
+		a1.Position = Vector3.new(0, -1.6, 0)
+		a1.Parent = root
+		local trail = Instance.new("Trail")
+		trail.Attachment0 = a0
+		trail.Attachment1 = a1
+		trail.Color = ColorSequence.new(data.color)
+		trail.LightEmission = 1
+		trail.Lifetime = 0.25
+		trail.Transparency = NumberSequence.new(0.45, 1)
+		trail.Parent = root
+		for _, item in { trail, a0, a1 } do
+			Debris:AddItem(item, duration)
+		end
+		local steps = math.floor(duration / 0.3)
+		for i = 1, steps do
+			task.delay(i * 0.3, function()
+				if model.Parent and root.AssemblyLinearVelocity.Magnitude > 8 then
+					afterimage(model, data.color)
+				end
+			end)
+		end
+		Particles.burst(root.Position - Vector3.new(0, 2.5, 0), "Dust", nil, 0.5)
+		Sounds.play("Whoosh", root.Position, 1.2)
 	else
 		highlight(model, data.color, duration, 0.75)
 	end
