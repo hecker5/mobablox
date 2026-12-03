@@ -17,6 +17,8 @@ local UIAssets = require(Shared.UIAssets)
 
 local ClientState = require(script.Parent.ClientState)
 local ScopeUI = require(script.Parent.ScopeUI)
+local DamageNumbers = require(script.Parent.DamageNumbers)
+local SegmentBar = require(script.Parent.SegmentBar)
 local UIKit = require(script.Parent.UIKit)
 
 local HUD = {}
@@ -227,110 +229,156 @@ local function buildTopBar()
 	})
 end
 
-local HP_PER_SEGMENT = 250
-local BAR_WIDTH = 340
+local HP_PER_SEGMENT = 250 -- one chip of the player bar
+local BAR_WIDTH = 470
+local PORTRAIT = 112
 
--- Bottom left: portrait, hero name, segmented health with overshield, barrier.
+-- Bottom left (HUD v2, hud_B): round portrait in a gold ring, a dark plate with the big
+-- "current / max" number, and a long segmented bar (white chips with a soft glow, a red
+-- trail for recent damage, pale-blue shield chips at the end). Tanks' barrier sits under it.
 local function buildHealth()
 	local panel = create("Frame", {
 		Name = "Health",
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 28, 1, -28),
-		Size = UDim2.fromOffset(96 + 14 + BAR_WIDTH, 96),
+		Position = UDim2.new(0, 26, 1, -24),
+		Size = UDim2.fromOffset(PORTRAIT + 18 + BAR_WIDTH + 30, PORTRAIT),
 		BackgroundTransparency = 1,
 		Parent = gui,
 	})
-	refs.portrait = UIKit.portrait(panel, UDim2.fromOffset(96, 96), UDim2.fromOffset(0, 0), nil, 12)
-	refs.portraitStroke = UIKit.stroke(UIKit.GOLD, 2, 0.2)
+	-- The plate behind the number and bar: dark glass that fades out to the right,
+	-- gold hairlines top and bottom, a Sadu band under it
+	local plate = create("Frame", {
+		Name = "Plate",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, PORTRAIT * 0.5, 0.5, 4),
+		Size = UDim2.new(1, -PORTRAIT * 0.5, 0, 84),
+		BackgroundColor3 = UIKit.SLATE,
+		BackgroundTransparency = 0.12,
+		BorderSizePixel = 0,
+		Parent = panel,
+	}, {
+		UIKit.corner(10),
+		create("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0),
+				NumberSequenceKeypoint.new(0.8, 0.08),
+				NumberSequenceKeypoint.new(1, 0.55),
+			}),
+		}),
+	})
+	for _, y in { 0, 1 } do
+		create("Frame", {
+			AnchorPoint = Vector2.new(0, y),
+			Position = UDim2.new(0, PORTRAIT * 0.5, y, 0),
+			Size = UDim2.new(1, -PORTRAIT * 0.5 - 22, 0, 1),
+			BackgroundColor3 = UIKit.GOLD,
+			BackgroundTransparency = 0.25,
+			BorderSizePixel = 0,
+			Parent = plate,
+		}, {
+			create("UIGradient", {
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 0),
+					NumberSequenceKeypoint.new(0.85, 0.1),
+					NumberSequenceKeypoint.new(1, 1),
+				}),
+			}),
+		})
+	end
+	UIKit.saduStrip(panel, UDim2.new(0, PORTRAIT * 0.62, 1, 6), BAR_WIDTH * 0.62)
+
+	-- Round portrait with a gold ring (team colour on the inner ring)
+	local ring = create("Frame", {
+		Name = "Ring",
+		Size = UDim2.fromOffset(PORTRAIT, PORTRAIT),
+		BackgroundColor3 = UIKit.OUTLINE,
+		BorderSizePixel = 0,
+		ZIndex = 2,
+		Parent = panel,
+	}, { UIKit.corner(PORTRAIT), UIKit.stroke(UIKit.GOLD, 3, 0) })
+	refs.portrait = UIKit.portrait(
+		ring,
+		UDim2.fromOffset(PORTRAIT - 10, PORTRAIT - 10),
+		UDim2.fromScale(0.5, 0.5),
+		Vector2.new(0.5, 0.5),
+		PORTRAIT
+	)
+	refs.portraitStroke = UIKit.stroke(UIKit.GOLD, 2, 0.1)
 	refs.portraitStroke.Parent = refs.portrait
 
 	local right = create("Frame", {
-		Position = UDim2.fromOffset(110, 0),
+		Position = UDim2.fromOffset(PORTRAIT + 18, 0),
 		Size = UDim2.new(0, BAR_WIDTH, 1, 0),
 		BackgroundTransparency = 1,
 		Parent = panel,
 	})
-	refs.heroName = UIKit.label({
-		Position = UDim2.fromOffset(0, 6),
-		Size = UDim2.new(0.6, 0, 0, 24),
+	-- "1850 / 2200": big current health, smaller max
+	refs.healthText = UIKit.label({
+		Position = UDim2.fromOffset(0, 14),
+		Size = UDim2.fromOffset(150, 42),
 		Text = "",
+		Font = UIKit.FONT_BLACK,
+		TextScaled = false,
+		TextSize = 40,
 		TextXAlignment = Enum.TextXAlignment.Left,
+		TextStrokeTransparency = 0.55,
+		Parent = right,
+	})
+	refs.healthMax = UIKit.label({
+		Position = UDim2.fromOffset(150, 27),
+		Size = UDim2.fromOffset(110, 24),
+		Text = "",
+		TextScaled = false,
+		TextSize = 22,
 		TextColor3 = UIKit.INK,
+		TextTransparency = 0.15,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = right,
+	})
+	refs.heroName = UIKit.label({
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -4, 0, 24),
+		Size = UDim2.fromOffset(200, 18),
+		Text = "",
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextColor3 = UIKit.GOLD,
+		TextTransparency = 0.1,
 		Font = UIKit.FONT_BLACK,
 		Parent = right,
 	})
 	refs.heroRole = UIKit.label({
-		Position = UDim2.fromOffset(0, 30),
-		Size = UDim2.new(0.6, 0, 0, 14),
-		Text = "",
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = UIKit.MUTED,
-		Parent = right,
-	})
-	-- Big health number on the right, "/ max" smaller
-	refs.healthText = UIKit.label({
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -54, 0, 10),
-		Size = UDim2.fromOffset(110, 34),
+		Position = UDim2.new(1, -4, 0, 42),
+		Size = UDim2.fromOffset(200, 12),
 		Text = "",
-		Font = UIKit.FONT_BLACK,
 		TextXAlignment = Enum.TextXAlignment.Right,
-		Parent = right,
-	})
-	refs.healthMax = UIKit.label({
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, 22),
-		Size = UDim2.fromOffset(52, 18),
-		Text = "",
 		TextColor3 = UIKit.MUTED,
-		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = right,
 	})
 
-	local bar = create("Frame", {
-		Name = "Bar",
-		Position = UDim2.fromOffset(0, 50),
-		Size = UDim2.fromOffset(BAR_WIDTH, 20),
-		BackgroundColor3 = Color3.fromRGB(12, 11, 14),
-		BackgroundTransparency = 0.25,
-		BorderSizePixel = 0,
-		ClipsDescendants = true,
-		Parent = right,
-	}, { UIKit.corner(4), UIKit.stroke(Color3.new(0, 0, 0), 1, 0.4) })
-	-- Recent damage shows as a red chunk that drains after a moment
-	refs.healthLag = create("Frame", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = UIKit.LOW,
-		BackgroundTransparency = 0.15,
-		BorderSizePixel = 0,
-		Parent = bar,
+	refs.healthBar = SegmentBar.new({
+		name = "Bar",
+		parent = right,
+		position = UDim2.fromOffset(0, 60),
+		size = UDim2.fromOffset(BAR_WIDTH, 26),
+		gap = 4,
+		radius = 5,
+		step = function(total)
+			-- 1 chip = 250 health; very large totals (tank + big overshield) double up
+			return if total > 40 * HP_PER_SEGMENT then HP_PER_SEGMENT * 2 else HP_PER_SEGMENT
+		end,
+		fill = UIKit.HEALTH,
+		trail = UIKit.TRAIL,
+		shield = UIKit.SHIELD,
+		glow = true,
+		outline = UIKit.OUTLINE,
+		outlineTransparency = 0.2,
 	})
-	refs.healthFill = create("Frame", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = UIKit.HEALTH,
-		BorderSizePixel = 0,
-		ZIndex = 2,
-		Parent = bar,
-	}, {
-		create("UIGradient", {
-			Rotation = 90,
-			Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(200, 196, 190)),
-		}),
-	})
-	refs.overshieldFill = create("Frame", {
-		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = UIKit.OVERSHIELD,
-		BorderSizePixel = 0,
-		ZIndex = 2,
-		Parent = bar,
-	})
-	refs.ticks = create("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3, Parent = bar })
-	refs.healthBar = bar
 
 	-- Barrier (tanks): thinner blue bar under the health
 	local shieldBack = create("Frame", {
-		Position = UDim2.fromOffset(0, 76),
-		Size = UDim2.fromOffset(BAR_WIDTH * 0.7, 10),
+		Position = UDim2.fromOffset(0, 92),
+		Size = UDim2.fromOffset(BAR_WIDTH * 0.6, 7),
 		BackgroundColor3 = Color3.fromRGB(12, 11, 14),
 		BackgroundTransparency = 0.25,
 		BorderSizePixel = 0,
@@ -347,36 +395,12 @@ local function buildHealth()
 	refs.shieldText = UIKit.label({
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(1, 8, 0.5, 0),
-		Size = UDim2.fromOffset(100, 14),
+		Size = UDim2.fromOffset(110, 13),
 		Text = "",
 		TextColor3 = UIKit.BARRIER,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = shieldBack,
 	})
-end
-
--- Thin dark lines every 25 HP (Overwatch-style segments)
-local function rebuildTicks(total: number)
-	if refs.tickTotal == total then
-		return
-	end
-	refs.tickTotal = total
-	refs.ticks:ClearAllChildren()
-	local count = math.floor((total - 1) / HP_PER_SEGMENT)
-	if count > 60 then
-		return
-	end
-	for i = 1, count do
-		create("Frame", {
-			Position = UDim2.new(i * HP_PER_SEGMENT / total, -1, 0, 0),
-			Size = UDim2.new(0, 2, 1, 0),
-			BackgroundColor3 = Color3.fromRGB(12, 11, 14),
-			BackgroundTransparency = 0.15,
-			BorderSizePixel = 0,
-			ZIndex = 3,
-			Parent = refs.ticks,
-		})
-	end
 end
 
 local SLOT_SIZE = 72
@@ -736,13 +760,13 @@ end
 local function showHitMarker(data)
 	local marker = refs.hitMarker
 	local crit = data.kind == "crit"
-	local poison = data.kind == "poison"
+	local poison = data.kind == "poison" or data.kind == "heal"
 	local color = if data.killed then Color3.fromRGB(255, 70, 70)
 		elseif crit then Color3.fromRGB(255, 200, 40)
 		elseif data.kind == "head" then Color3.fromRGB(255, 220, 80)
 		elseif poison then Color3.fromRGB(130, 235, 100)
 		else WHITE
-	-- Poison ticks only show their small numbers, not the crosshair marker
+	-- Poison ticks and heals only show their numbers, not the crosshair marker
 	if not poison then
 		marker.Size = if crit then UDim2.fromOffset(48, 48) else UDim2.fromOffset(34, 34)
 		for _, bar in marker:GetChildren() do
@@ -758,34 +782,7 @@ local function showHitMarker(data)
 		end)
 	end
 
-	if data.position then
-		local anchor = Instance.new("Part")
-		anchor.Anchored = true
-		anchor.CanCollide = false
-		anchor.CanQuery = false
-		anchor.Transparency = 1
-		anchor.Size = Vector3.one * 0.2
-		anchor.CFrame = CFrame.new(data.position + Vector3.new((math.random() - 0.5) * 2, 0, (math.random() - 0.5) * 2))
-		anchor.Parent = Workspace
-		local billboard = create("BillboardGui", {
-			Size = if crit then UDim2.fromOffset(130, 50) elseif poison then UDim2.fromOffset(60, 24) else UDim2.fromOffset(90, 34),
-			AlwaysOnTop = true,
-			Adornee = anchor,
-			Parent = anchor,
-		})
-		local text = label({
-			Size = UDim2.fromScale(1, 1),
-			Text = if crit then tostring(data.amount) .. "!" else tostring(data.amount),
-			TextColor3 = color,
-			TextStrokeTransparency = 0.2,
-			Parent = billboard,
-		})
-		TweenService:Create(anchor, TweenInfo.new(0.7), { CFrame = anchor.CFrame + Vector3.new(0, 3, 0) }):Play()
-		TweenService:Create(text, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-		task.delay(0.75, function()
-			anchor:Destroy()
-		end)
-	end
+	DamageNumbers.show(data)
 end
 
 ---------------------------------------------------------------------------
@@ -909,33 +906,18 @@ local function updatePlayer(t: number, dt: number)
 		if character and (character:GetAttribute("OvershieldUntil") or 0) > t then
 			overshield = character:GetAttribute("Overshield") or 0
 		end
-		-- With overshield the bar holds health + overshield, so nothing gets cut off
-		local total = math.max(max, health + overshield)
-		local healthScale = health / total
-		refs.healthFill.Size = UDim2.fromScale(healthScale, 1)
-		refs.overshieldFill.Position = UDim2.fromScale(healthScale, 0)
-		refs.overshieldFill.Size = UDim2.fromScale(overshield / total, 1)
-		rebuildTicks(math.floor(total + 0.5))
-
-		-- Red chunk drains toward the current health after a short pause
-		local lag = refs.lagValue or healthScale
-		if healthScale >= lag then
-			lag = healthScale
-			refs.lagHoldUntil = t + 0.45
-		elseif t > (refs.lagHoldUntil or 0) then
-			lag = math.max(healthScale, lag - dt * 0.9)
-		end
-		refs.lagValue = lag
-		refs.healthLag.Size = UDim2.fromScale(lag, 1)
-
+		refs.healthBar:set(health, max, overshield, dt)
 		local low = health / max < 0.35
-		refs.healthFill.BackgroundColor3 = if low then UIKit.LOW else UIKit.HEALTH
+		refs.healthBar:setColors(if low then UIKit.LOW:Lerp(UIKit.HEALTH, 0.25) else UIKit.HEALTH)
 		refs.healthText.Text = tostring(math.ceil(health + overshield))
 		refs.healthText.TextColor3 = if low
 			then UIKit.LOW:Lerp(UIKit.WHITE, (math.sin(os.clock() * 8) + 1) * 0.25)
-			elseif overshield > 0 then UIKit.OVERSHIELD
+			elseif overshield > 0 then UIKit.SHIELD
 			else UIKit.INK
 		refs.healthMax.Text = "/ " .. math.floor(max)
+		refs.healthMax.Position = UDim2.fromOffset(refs.healthText.TextBounds.X + 8, 30)
+	else
+		refs.healthBar:reset()
 	end
 
 	-- Barrier
@@ -1062,6 +1044,7 @@ function HUD.start()
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = player:WaitForChild("PlayerGui"),
 	})
+	DamageNumbers.start()
 	buildCrosshair()
 	buildTopBar()
 	buildHealth()

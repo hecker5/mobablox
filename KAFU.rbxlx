@@ -91273,6 +91273,7 @@ function CombatService.damage(attacker: Player?, target: Model, amount: number, 
 		local root = CombatService.getRoot(target)
 		HitMarker:FireClient(attacker, {
 			amount = math.floor(dealt + 0.5),
+			target = target,
 			position = if root then root.Position + Vector3.new(0, 2.5, 0) else nil,
 			kind = if info.crit then "crit" elseif info.isHead then "head" elseif info.poison then "poison" else "damage",
 			killed = newHealth <= 0,
@@ -91320,6 +91321,10 @@ function CombatService.heal(healer: Player?, target: Model, amount: number, info
 			state.stats.heal += healed
 		end
 		CombatService.addUlt(healer, healed * Config.UltPerHealth)
+		-- green "+" numbers over the healed unit for the healer
+		if healed >= 1 then
+			HitMarker:FireClient(healer, { amount = math.floor(healed + 0.5), target = target, kind = "heal" })
+		end
 	end
 	return healed
 end
@@ -94443,15 +94448,20 @@ local function part(props)
 	return p
 end
 
-local function billboard(adornee, offset, lines)
+-- under: hang the label below the feet (rigs), so the health bar and the floating
+-- damage numbers above the head stay clear
+local function billboard(adornee, offset, lines, under)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Info"
 	gui.Adornee = adornee
 	gui.Size = UDim2.fromOffset(190, 22 * #lines)
 	gui.StudsOffsetWorldSpace = offset
-	gui.MaxDistance = 90
+	gui.MaxDistance = if under then 60 else 90
 	gui.LightInfluence = 0
-	gui.AlwaysOnTop = false
+	gui.AlwaysOnTop = under == true
+	if under then
+		gui.SizeOffset = Vector2.new(0, -0.5) -- top edge at the anchor
+	end
 	gui.Parent = adornee
 	local labels = {}
 	for i, line in lines do
@@ -94571,7 +94581,7 @@ local function spawnStatic(m)
 	local root = rig:FindFirstChild("HumanoidRootPart")
 	pcall(root.SetNetworkOwner, root, nil)
 
-	local _, labels = billboard(rig:FindFirstChild("Head"), Vector3.new(0, 3.4, 0), { "اضرب الدمية" })
+	local _, labels = billboard(rig:FindFirstChild("Head"), Vector3.new(0, -4.1, 0), { "اضرب الدمية" }, true)
 	local burst, burstStart, last, lastHit = 0, 0, humanoid.Health, 0
 	local awaySince = nil
 	humanoid.HealthChanged:Connect(function(health)
@@ -94702,7 +94712,7 @@ local function spawnMover(m, isRail)
 	end
 	rig:PivotTo(standCFrame(rig, points[1], points[2] or points[1]))
 	rig.Parent = CombatService.dummiesFolder
-	billboard(rig:FindFirstChild("Head"), Vector3.new(0, 3.4, 0), { "السرعة " .. speed })
+	billboard(rig:FindFirstChild("Head"), Vector3.new(0, -4.1, 0), { "السرعة " .. speed }, true)
 	local offsets
 	if cart then
 		offsets = {}
@@ -94985,7 +94995,7 @@ local function spawnShooter(m)
 	rig:PivotTo(standCFrame(rig, m.position, look))
 	rig.Parent = CombatService.dummiesFolder
 	local head = rig:FindFirstChild("Head")
-	local _, labels = billboard(head, Vector3.new(0, 3.4, 0), { "متوقفة" })
+	local _, labels = billboard(head, Vector3.new(0, -4.1, 0), { "متوقفة" }, true)
 	-- a lantern-red eye that lights up while the shooters are on
 	local eye = Instance.new("PointLight")
 	eye.Color = Color3.fromRGB(255, 90, 60)
@@ -95301,7 +95311,7 @@ function TrainingService.start(built)
 end
 
 return TrainingService
-]]></ProtectedString></Properties></Item></Item></Item><Item class="Lighting" referent="RBX000044"><Properties><string name="Name">Lighting</string><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">true</bool><token name="Technology">4</token></Properties></Item><Item class="StarterPlayer" referent="RBX000067"><Properties><string name="Name">StarterPlayer</string><bool name="EnableMouseLockOption">false</bool><float name="CameraMinZoomDistance">6</float><float name="CameraMaxZoomDistance">14</float></Properties><Item class="StarterPlayerScripts" referent="RBX000064"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX000063"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- KAFU client entry point.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="Lighting" referent="RBX000044"><Properties><string name="Name">Lighting</string><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">true</bool><token name="Technology">4</token></Properties></Item><Item class="StarterPlayer" referent="RBX000069"><Properties><string name="Name">StarterPlayer</string><bool name="EnableMouseLockOption">false</bool><float name="CameraMinZoomDistance">6</float><float name="CameraMaxZoomDistance">14</float></Properties><Item class="StarterPlayerScripts" referent="RBX000066"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX000065"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- KAFU client entry point.
 
 local AbilityInfoUI = require(script.AbilityInfoUI)
 local BarrierView = require(script.BarrierView)
@@ -95888,7 +95898,312 @@ function ClientState.start()
 end
 
 return ClientState
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000049"><Properties><string name="Name">Effects</string><ProtectedString name="Source"><![CDATA[-- Client-side visual effects for abilities, plus enemy reveal outlines and
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000049"><Properties><string name="Name">DamageNumbers</string><ProtectedString name="Source"><![CDATA[-- Floating combat numbers (Phase 4b HUD v2, assets/ui/references/v2/hud_B.png).
+-- Numbers stack neatly over each target: the newest pops in at the bottom and pushes
+-- the older ones up. White = normal hit, big gold with a small burst = crit / headshot,
+-- small purple = poison ticks (their own column), green "+" = heals. Very fast ticks of
+-- the same kind on the same target merge into one growing number so the screen never
+-- floods (Raad's minigun, Hassad's poison, Najma's beam).
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local UIKit = require(script.Parent.UIKit)
+
+local create = UIKit.create
+
+local DamageNumbers = {}
+
+local player = Players.LocalPlayer
+local playerGui
+
+local FACE = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
+
+-- kind -> look and timing. merge: seconds since the last tick in which a new tick of the
+-- same kind adds to the same number.
+local STYLE = {
+	damage = { size = 30, color = UIKit.WHITE, life = 0.85, merge = 0.25, pop = 1.5 },
+	head = { size = 42, color = UIKit.CRIT, life = 1.15, merge = 0, pop = 2.0, burst = true },
+	crit = { size = 42, color = UIKit.CRIT, life = 1.15, merge = 0, pop = 2.0, burst = true },
+	poison = { size = 20, color = UIKit.POISON, life = 0.75, merge = 0.2, pop = 1.35, column = "side" },
+	heal = { size = 30, color = UIKit.HEAL, life = 0.95, merge = 0.3, pop = 1.4, plus = true },
+}
+local MAX_MAIN = 4 -- numbers kept in the main column at once
+local MAX_SIDE = 3
+
+local stacks = {} -- [key] = stack
+
+local function textOf(style, amount: number): string
+	return (if style.plus then "+" else "-") .. tostring(math.floor(amount + 0.5))
+end
+
+-- A small star burst behind a crit number: thin rays that shoot out and fade.
+local function burst(parent: Instance, color: Color3)
+	local holder = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(10, 10),
+		BackgroundTransparency = 1,
+		ZIndex = 1,
+		Parent = parent,
+	})
+	for i = 0, 9 do
+		local long = i % 2 == 0
+		local ray = create("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(if long then 4 else 3, 8),
+			Rotation = i * 36 + 8,
+			BackgroundColor3 = if long then color else UIKit.WHITE,
+			BorderSizePixel = 0,
+			ZIndex = 1,
+			Parent = holder,
+		}, { UIKit.corner(2) })
+		local length = if long then 66 else 46
+		TweenService:Create(ray, TweenInfo.new(0.32, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+			Size = UDim2.fromOffset(if long then 4 else 3, length),
+			BackgroundTransparency = 1,
+		}):Play()
+	end
+	-- a soft flash disc
+	local disc = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(16, 16),
+		BackgroundColor3 = color,
+		BackgroundTransparency = 0.35,
+		BorderSizePixel = 0,
+		ZIndex = 1,
+		Parent = holder,
+	}, { UIKit.corner(40) })
+	TweenService:Create(disc, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = UDim2.fromOffset(70, 70),
+		BackgroundTransparency = 1,
+	}):Play()
+	task.delay(0.4, function()
+		holder:Destroy()
+	end)
+end
+
+local function newEntry(stack, style, amount: number)
+	local height = style.size + 6
+	local holder = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(if style.column == "side" then 0.78 else 0.5, 0, 1, 0),
+		Size = UDim2.fromOffset(if style.column == "side" then 90 else 180, height),
+		BackgroundTransparency = 1,
+		Parent = stack.board,
+	})
+	local scale = create("UIScale", { Scale = style.pop, Parent = holder })
+	local function text(offset: Vector2, color: Color3, transparency: number, z: number)
+		local l = create("TextLabel", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, offset.X, 0.5, offset.Y),
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			FontFace = FACE,
+			TextSize = style.size,
+			TextColor3 = color,
+			TextTransparency = transparency,
+			Text = textOf(style, amount),
+			ZIndex = z,
+			Parent = holder,
+		})
+		return l
+	end
+	-- drop shadow, then the number with a dark outline
+	local shadow = text(Vector2.new(2, 3), Color3.new(0, 0, 0), 0.45, 2)
+	local label = text(Vector2.zero, style.color, 0, 3)
+	local stroke = create("UIStroke", {
+		Color = UIKit.OUTLINE,
+		Thickness = if style.size >= 40 then 3 else 2.2,
+		Transparency = 0.05,
+		Parent = label,
+	})
+	if style.burst then
+		burst(holder, style.color)
+	end
+	TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	local now = os.clock()
+	return {
+		style = style,
+		amount = amount,
+		holder = holder,
+		scale = scale,
+		label = label,
+		shadow = shadow,
+		stroke = stroke,
+		height = height,
+		born = now,
+		lastTick = now,
+		dieAt = now + style.life,
+		fading = false,
+	}
+end
+
+local function layout(list, gap: number)
+	-- newest at the bottom, older ones above it
+	local y = 0
+	for i = #list, 1, -1 do
+		local entry = list[i]
+		local target = UDim2.new(entry.holder.Position.X.Scale, 0, 1, -y)
+		if entry.y ~= y then
+			entry.y = y
+			TweenService:Create(entry.holder, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = target }):Play()
+		end
+		y += entry.height * (if entry.fading then 0.8 else 1) + gap
+	end
+end
+
+local function fade(entry)
+	if entry.fading then
+		return
+	end
+	entry.fading = true
+	local info = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	TweenService:Create(entry.label, info, { TextTransparency = 1 }):Play()
+	TweenService:Create(entry.shadow, info, { TextTransparency = 1 }):Play()
+	TweenService:Create(entry.stroke, info, { Transparency = 1 }):Play()
+	TweenService:Create(entry.scale, info, { Scale = 0.85 }):Play()
+	task.delay(0.26, function()
+		entry.holder:Destroy()
+		entry.dead = true
+	end)
+end
+
+local function getStack(key, adornee: BasePart, offset: Vector3)
+	local stack = stacks[key]
+	if stack and (stack.board.Parent == nil or stack.board.Adornee ~= adornee) then
+		stack.board:Destroy()
+		stack = nil
+	end
+	if not stack then
+		local board = create("BillboardGui", {
+			Name = "KafuNumbers",
+			Adornee = adornee,
+			Size = UDim2.fromOffset(260, 230),
+			SizeOffset = Vector2.new(0, 0.5), -- the bottom edge sits on the anchor point
+			StudsOffsetWorldSpace = offset,
+			AlwaysOnTop = true,
+			LightInfluence = 0,
+			ResetOnSpawn = false,
+			MaxDistance = 400,
+			Parent = playerGui,
+		})
+		stack = { board = board, main = {}, side = {}, adornee = adornee }
+		stacks[key] = stack
+	end
+	stack.lastUsed = os.clock()
+	return stack
+end
+
+-- data = { amount, kind = "damage"|"head"|"crit"|"poison"|"heal", target = Model?, position = Vector3? }
+function DamageNumbers.show(data)
+	if not playerGui or not data.amount or data.amount < 1 then
+		return
+	end
+	local style = STYLE[data.kind] or STYLE.damage
+	local target = data.target
+	local key, adornee
+	local offset = Vector3.new(0, 3.1, 0)
+	if typeof(target) == "Instance" and target.Parent then
+		adornee = target:FindFirstChild("Head") or target:FindFirstChild("HumanoidRootPart") or target.PrimaryPart
+		key = target
+		if adornee and adornee.Name ~= "Head" then
+			offset = Vector3.new(0, 4.2, 0)
+		end
+	end
+	if not adornee then
+		if not data.position then
+			return
+		end
+		-- no unit to follow: a still anchor at the hit point
+		local anchor = Instance.new("Part")
+		anchor.Anchored = true
+		anchor.CanCollide = false
+		anchor.CanQuery = false
+		anchor.CanTouch = false
+		anchor.Transparency = 1
+		anchor.Size = Vector3.one * 0.2
+		anchor.CFrame = CFrame.new(data.position)
+		anchor.Parent = Workspace
+		task.delay(2, function()
+			anchor:Destroy()
+		end)
+		adornee, key, offset = anchor, anchor, Vector3.new(0, 0.5, 0)
+	end
+
+	local stack = getStack(key, adornee, offset)
+	local column = if style.column == "side" then stack.side else stack.main
+	local now = os.clock()
+
+	-- merge a very fast tick into the newest number of the same kind
+	local last = column[#column]
+	if style.merge > 0 and last and not last.fading and last.style == style and now - last.lastTick <= style.merge then
+		last.amount += data.amount
+		last.label.Text = textOf(style, last.amount)
+		last.shadow.Text = last.label.Text
+		last.lastTick = now
+		last.dieAt = math.max(last.dieAt, now + style.life * 0.7)
+		last.scale.Scale = 1.18
+		TweenService:Create(last.scale, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		return
+	end
+
+	table.insert(column, newEntry(stack, style, data.amount))
+	local max = if column == stack.side then MAX_SIDE else MAX_MAIN
+	local live = 0
+	for i = #column, 1, -1 do
+		if not column[i].fading then
+			live += 1
+			if live > max then
+				fade(column[i])
+			end
+		end
+	end
+	layout(column, 3)
+end
+
+local function step()
+	local now = os.clock()
+	for key, stack in stacks do
+		for _, column in { stack.main, stack.side } do
+			local changed = false
+			for i = #column, 1, -1 do
+				local entry = column[i]
+				if entry.dead then
+					table.remove(column, i)
+					changed = true
+				elseif not entry.fading and now >= entry.dieAt then
+					fade(entry)
+					changed = true
+				end
+			end
+			if changed then
+				layout(column, 3)
+			end
+		end
+		-- drop stacks of units that are gone, or idle ones
+		local adornee = stack.adornee
+		local gone = adornee == nil or adornee.Parent == nil
+		if (gone or now - (stack.lastUsed or 0) > 3) and #stack.main == 0 and #stack.side == 0 then
+			stack.board:Destroy()
+			stacks[key] = nil
+		elseif gone then
+			stack.board.Enabled = false
+		end
+	end
+end
+
+function DamageNumbers.start()
+	playerGui = player:WaitForChild("PlayerGui")
+	RunService.RenderStepped:Connect(step)
+end
+
+return DamageNumbers
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000050"><Properties><string name="Name">Effects</string><ProtectedString name="Source"><![CDATA[-- Client-side visual effects for abilities, plus enemy reveal outlines and
 -- healing "+" popups. The server sends effect names + data through the
 -- "Effect" remote; everything here is purely visual (and audio).
 
@@ -97655,7 +97970,7 @@ function Effects.start()
 end
 
 return Effects
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000050"><Properties><string name="Name">HUD</string><ProtectedString name="Source"><![CDATA[-- In-game HUD: crosshair, health, abilities, ult, ammo, control point status,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000051"><Properties><string name="Name">HUD</string><ProtectedString name="Source"><![CDATA[-- In-game HUD: crosshair, health, abilities, ult, ammo, control point status,
 -- timers, hit markers, damage numbers and announcements.
 -- Look: "Clean Pro" (Phase 4). Images come from UIAssets with drawn fallbacks.
 
@@ -97674,6 +97989,8 @@ local UIAssets = require(Shared.UIAssets)
 
 local ClientState = require(script.Parent.ClientState)
 local ScopeUI = require(script.Parent.ScopeUI)
+local DamageNumbers = require(script.Parent.DamageNumbers)
+local SegmentBar = require(script.Parent.SegmentBar)
 local UIKit = require(script.Parent.UIKit)
 
 local HUD = {}
@@ -97884,110 +98201,156 @@ local function buildTopBar()
 	})
 end
 
-local HP_PER_SEGMENT = 250
-local BAR_WIDTH = 340
+local HP_PER_SEGMENT = 250 -- one chip of the player bar
+local BAR_WIDTH = 470
+local PORTRAIT = 112
 
--- Bottom left: portrait, hero name, segmented health with overshield, barrier.
+-- Bottom left (HUD v2, hud_B): round portrait in a gold ring, a dark plate with the big
+-- "current / max" number, and a long segmented bar (white chips with a soft glow, a red
+-- trail for recent damage, pale-blue shield chips at the end). Tanks' barrier sits under it.
 local function buildHealth()
 	local panel = create("Frame", {
 		Name = "Health",
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 28, 1, -28),
-		Size = UDim2.fromOffset(96 + 14 + BAR_WIDTH, 96),
+		Position = UDim2.new(0, 26, 1, -24),
+		Size = UDim2.fromOffset(PORTRAIT + 18 + BAR_WIDTH + 30, PORTRAIT),
 		BackgroundTransparency = 1,
 		Parent = gui,
 	})
-	refs.portrait = UIKit.portrait(panel, UDim2.fromOffset(96, 96), UDim2.fromOffset(0, 0), nil, 12)
-	refs.portraitStroke = UIKit.stroke(UIKit.GOLD, 2, 0.2)
+	-- The plate behind the number and bar: dark glass that fades out to the right,
+	-- gold hairlines top and bottom, a Sadu band under it
+	local plate = create("Frame", {
+		Name = "Plate",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, PORTRAIT * 0.5, 0.5, 4),
+		Size = UDim2.new(1, -PORTRAIT * 0.5, 0, 84),
+		BackgroundColor3 = UIKit.SLATE,
+		BackgroundTransparency = 0.12,
+		BorderSizePixel = 0,
+		Parent = panel,
+	}, {
+		UIKit.corner(10),
+		create("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0),
+				NumberSequenceKeypoint.new(0.8, 0.08),
+				NumberSequenceKeypoint.new(1, 0.55),
+			}),
+		}),
+	})
+	for _, y in { 0, 1 } do
+		create("Frame", {
+			AnchorPoint = Vector2.new(0, y),
+			Position = UDim2.new(0, PORTRAIT * 0.5, y, 0),
+			Size = UDim2.new(1, -PORTRAIT * 0.5 - 22, 0, 1),
+			BackgroundColor3 = UIKit.GOLD,
+			BackgroundTransparency = 0.25,
+			BorderSizePixel = 0,
+			Parent = plate,
+		}, {
+			create("UIGradient", {
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 0),
+					NumberSequenceKeypoint.new(0.85, 0.1),
+					NumberSequenceKeypoint.new(1, 1),
+				}),
+			}),
+		})
+	end
+	UIKit.saduStrip(panel, UDim2.new(0, PORTRAIT * 0.62, 1, 6), BAR_WIDTH * 0.62)
+
+	-- Round portrait with a gold ring (team colour on the inner ring)
+	local ring = create("Frame", {
+		Name = "Ring",
+		Size = UDim2.fromOffset(PORTRAIT, PORTRAIT),
+		BackgroundColor3 = UIKit.OUTLINE,
+		BorderSizePixel = 0,
+		ZIndex = 2,
+		Parent = panel,
+	}, { UIKit.corner(PORTRAIT), UIKit.stroke(UIKit.GOLD, 3, 0) })
+	refs.portrait = UIKit.portrait(
+		ring,
+		UDim2.fromOffset(PORTRAIT - 10, PORTRAIT - 10),
+		UDim2.fromScale(0.5, 0.5),
+		Vector2.new(0.5, 0.5),
+		PORTRAIT
+	)
+	refs.portraitStroke = UIKit.stroke(UIKit.GOLD, 2, 0.1)
 	refs.portraitStroke.Parent = refs.portrait
 
 	local right = create("Frame", {
-		Position = UDim2.fromOffset(110, 0),
+		Position = UDim2.fromOffset(PORTRAIT + 18, 0),
 		Size = UDim2.new(0, BAR_WIDTH, 1, 0),
 		BackgroundTransparency = 1,
 		Parent = panel,
 	})
-	refs.heroName = UIKit.label({
-		Position = UDim2.fromOffset(0, 6),
-		Size = UDim2.new(0.6, 0, 0, 24),
+	-- "1850 / 2200": big current health, smaller max
+	refs.healthText = UIKit.label({
+		Position = UDim2.fromOffset(0, 14),
+		Size = UDim2.fromOffset(150, 42),
 		Text = "",
+		Font = UIKit.FONT_BLACK,
+		TextScaled = false,
+		TextSize = 40,
 		TextXAlignment = Enum.TextXAlignment.Left,
+		TextStrokeTransparency = 0.55,
+		Parent = right,
+	})
+	refs.healthMax = UIKit.label({
+		Position = UDim2.fromOffset(150, 27),
+		Size = UDim2.fromOffset(110, 24),
+		Text = "",
+		TextScaled = false,
+		TextSize = 22,
 		TextColor3 = UIKit.INK,
+		TextTransparency = 0.15,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = right,
+	})
+	refs.heroName = UIKit.label({
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -4, 0, 24),
+		Size = UDim2.fromOffset(200, 18),
+		Text = "",
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextColor3 = UIKit.GOLD,
+		TextTransparency = 0.1,
 		Font = UIKit.FONT_BLACK,
 		Parent = right,
 	})
 	refs.heroRole = UIKit.label({
-		Position = UDim2.fromOffset(0, 30),
-		Size = UDim2.new(0.6, 0, 0, 14),
-		Text = "",
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = UIKit.MUTED,
-		Parent = right,
-	})
-	-- Big health number on the right, "/ max" smaller
-	refs.healthText = UIKit.label({
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -54, 0, 10),
-		Size = UDim2.fromOffset(110, 34),
+		Position = UDim2.new(1, -4, 0, 42),
+		Size = UDim2.fromOffset(200, 12),
 		Text = "",
-		Font = UIKit.FONT_BLACK,
 		TextXAlignment = Enum.TextXAlignment.Right,
-		Parent = right,
-	})
-	refs.healthMax = UIKit.label({
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, 22),
-		Size = UDim2.fromOffset(52, 18),
-		Text = "",
 		TextColor3 = UIKit.MUTED,
-		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = right,
 	})
 
-	local bar = create("Frame", {
-		Name = "Bar",
-		Position = UDim2.fromOffset(0, 50),
-		Size = UDim2.fromOffset(BAR_WIDTH, 20),
-		BackgroundColor3 = Color3.fromRGB(12, 11, 14),
-		BackgroundTransparency = 0.25,
-		BorderSizePixel = 0,
-		ClipsDescendants = true,
-		Parent = right,
-	}, { UIKit.corner(4), UIKit.stroke(Color3.new(0, 0, 0), 1, 0.4) })
-	-- Recent damage shows as a red chunk that drains after a moment
-	refs.healthLag = create("Frame", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = UIKit.LOW,
-		BackgroundTransparency = 0.15,
-		BorderSizePixel = 0,
-		Parent = bar,
+	refs.healthBar = SegmentBar.new({
+		name = "Bar",
+		parent = right,
+		position = UDim2.fromOffset(0, 60),
+		size = UDim2.fromOffset(BAR_WIDTH, 26),
+		gap = 4,
+		radius = 5,
+		step = function(total)
+			-- 1 chip = 250 health; very large totals (tank + big overshield) double up
+			return if total > 40 * HP_PER_SEGMENT then HP_PER_SEGMENT * 2 else HP_PER_SEGMENT
+		end,
+		fill = UIKit.HEALTH,
+		trail = UIKit.TRAIL,
+		shield = UIKit.SHIELD,
+		glow = true,
+		outline = UIKit.OUTLINE,
+		outlineTransparency = 0.2,
 	})
-	refs.healthFill = create("Frame", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = UIKit.HEALTH,
-		BorderSizePixel = 0,
-		ZIndex = 2,
-		Parent = bar,
-	}, {
-		create("UIGradient", {
-			Rotation = 90,
-			Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(200, 196, 190)),
-		}),
-	})
-	refs.overshieldFill = create("Frame", {
-		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = UIKit.OVERSHIELD,
-		BorderSizePixel = 0,
-		ZIndex = 2,
-		Parent = bar,
-	})
-	refs.ticks = create("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3, Parent = bar })
-	refs.healthBar = bar
 
 	-- Barrier (tanks): thinner blue bar under the health
 	local shieldBack = create("Frame", {
-		Position = UDim2.fromOffset(0, 76),
-		Size = UDim2.fromOffset(BAR_WIDTH * 0.7, 10),
+		Position = UDim2.fromOffset(0, 92),
+		Size = UDim2.fromOffset(BAR_WIDTH * 0.6, 7),
 		BackgroundColor3 = Color3.fromRGB(12, 11, 14),
 		BackgroundTransparency = 0.25,
 		BorderSizePixel = 0,
@@ -98004,36 +98367,12 @@ local function buildHealth()
 	refs.shieldText = UIKit.label({
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(1, 8, 0.5, 0),
-		Size = UDim2.fromOffset(100, 14),
+		Size = UDim2.fromOffset(110, 13),
 		Text = "",
 		TextColor3 = UIKit.BARRIER,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = shieldBack,
 	})
-end
-
--- Thin dark lines every 25 HP (Overwatch-style segments)
-local function rebuildTicks(total: number)
-	if refs.tickTotal == total then
-		return
-	end
-	refs.tickTotal = total
-	refs.ticks:ClearAllChildren()
-	local count = math.floor((total - 1) / HP_PER_SEGMENT)
-	if count > 60 then
-		return
-	end
-	for i = 1, count do
-		create("Frame", {
-			Position = UDim2.new(i * HP_PER_SEGMENT / total, -1, 0, 0),
-			Size = UDim2.new(0, 2, 1, 0),
-			BackgroundColor3 = Color3.fromRGB(12, 11, 14),
-			BackgroundTransparency = 0.15,
-			BorderSizePixel = 0,
-			ZIndex = 3,
-			Parent = refs.ticks,
-		})
-	end
 end
 
 local SLOT_SIZE = 72
@@ -98393,13 +98732,13 @@ end
 local function showHitMarker(data)
 	local marker = refs.hitMarker
 	local crit = data.kind == "crit"
-	local poison = data.kind == "poison"
+	local poison = data.kind == "poison" or data.kind == "heal"
 	local color = if data.killed then Color3.fromRGB(255, 70, 70)
 		elseif crit then Color3.fromRGB(255, 200, 40)
 		elseif data.kind == "head" then Color3.fromRGB(255, 220, 80)
 		elseif poison then Color3.fromRGB(130, 235, 100)
 		else WHITE
-	-- Poison ticks only show their small numbers, not the crosshair marker
+	-- Poison ticks and heals only show their numbers, not the crosshair marker
 	if not poison then
 		marker.Size = if crit then UDim2.fromOffset(48, 48) else UDim2.fromOffset(34, 34)
 		for _, bar in marker:GetChildren() do
@@ -98415,34 +98754,7 @@ local function showHitMarker(data)
 		end)
 	end
 
-	if data.position then
-		local anchor = Instance.new("Part")
-		anchor.Anchored = true
-		anchor.CanCollide = false
-		anchor.CanQuery = false
-		anchor.Transparency = 1
-		anchor.Size = Vector3.one * 0.2
-		anchor.CFrame = CFrame.new(data.position + Vector3.new((math.random() - 0.5) * 2, 0, (math.random() - 0.5) * 2))
-		anchor.Parent = Workspace
-		local billboard = create("BillboardGui", {
-			Size = if crit then UDim2.fromOffset(130, 50) elseif poison then UDim2.fromOffset(60, 24) else UDim2.fromOffset(90, 34),
-			AlwaysOnTop = true,
-			Adornee = anchor,
-			Parent = anchor,
-		})
-		local text = label({
-			Size = UDim2.fromScale(1, 1),
-			Text = if crit then tostring(data.amount) .. "!" else tostring(data.amount),
-			TextColor3 = color,
-			TextStrokeTransparency = 0.2,
-			Parent = billboard,
-		})
-		TweenService:Create(anchor, TweenInfo.new(0.7), { CFrame = anchor.CFrame + Vector3.new(0, 3, 0) }):Play()
-		TweenService:Create(text, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-		task.delay(0.75, function()
-			anchor:Destroy()
-		end)
-	end
+	DamageNumbers.show(data)
 end
 
 ---------------------------------------------------------------------------
@@ -98566,33 +98878,18 @@ local function updatePlayer(t: number, dt: number)
 		if character and (character:GetAttribute("OvershieldUntil") or 0) > t then
 			overshield = character:GetAttribute("Overshield") or 0
 		end
-		-- With overshield the bar holds health + overshield, so nothing gets cut off
-		local total = math.max(max, health + overshield)
-		local healthScale = health / total
-		refs.healthFill.Size = UDim2.fromScale(healthScale, 1)
-		refs.overshieldFill.Position = UDim2.fromScale(healthScale, 0)
-		refs.overshieldFill.Size = UDim2.fromScale(overshield / total, 1)
-		rebuildTicks(math.floor(total + 0.5))
-
-		-- Red chunk drains toward the current health after a short pause
-		local lag = refs.lagValue or healthScale
-		if healthScale >= lag then
-			lag = healthScale
-			refs.lagHoldUntil = t + 0.45
-		elseif t > (refs.lagHoldUntil or 0) then
-			lag = math.max(healthScale, lag - dt * 0.9)
-		end
-		refs.lagValue = lag
-		refs.healthLag.Size = UDim2.fromScale(lag, 1)
-
+		refs.healthBar:set(health, max, overshield, dt)
 		local low = health / max < 0.35
-		refs.healthFill.BackgroundColor3 = if low then UIKit.LOW else UIKit.HEALTH
+		refs.healthBar:setColors(if low then UIKit.LOW:Lerp(UIKit.HEALTH, 0.25) else UIKit.HEALTH)
 		refs.healthText.Text = tostring(math.ceil(health + overshield))
 		refs.healthText.TextColor3 = if low
 			then UIKit.LOW:Lerp(UIKit.WHITE, (math.sin(os.clock() * 8) + 1) * 0.25)
-			elseif overshield > 0 then UIKit.OVERSHIELD
+			elseif overshield > 0 then UIKit.SHIELD
 			else UIKit.INK
 		refs.healthMax.Text = "/ " .. math.floor(max)
+		refs.healthMax.Position = UDim2.fromOffset(refs.healthText.TextBounds.X + 8, 30)
+	else
+		refs.healthBar:reset()
 	end
 
 	-- Barrier
@@ -98719,6 +99016,7 @@ function HUD.start()
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = player:WaitForChild("PlayerGui"),
 	})
+	DamageNumbers.start()
 	buildCrosshair()
 	buildTopBar()
 	buildHealth()
@@ -98778,7 +99076,7 @@ function HUD.teamDisplay(name)
 end
 
 return HUD
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000051"><Properties><string name="Name">HeroSelectUI</string><ProtectedString name="Source"><![CDATA[-- Hero select screen (Phase 4b, Part 4), matching assets/ui/references/v2/select_B.png.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000052"><Properties><string name="Name">HeroSelectUI</string><ProtectedString name="Source"><![CDATA[-- Hero select screen (Phase 4b, Part 4), matching assets/ui/references/v2/select_B.png.
 -- Three role rows on the right (دفاع، هجوم، دعم) with portrait cards, small Arabic names,
 -- hexagon level badges, and thin XP lines; large selected hero showcase on the left.
 
@@ -100007,7 +100305,7 @@ function HeroSelectUI.start()
 end
 
 return HeroSelectUI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000052"><Properties><string name="Name">InputController</string><ProtectedString name="Source"><![CDATA[-- Keyboard/mouse input, the over-the-shoulder camera, and client-side movement
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000053"><Properties><string name="Name">InputController</string><ProtectedString name="Source"><![CDATA[-- Keyboard/mouse input, the over-the-shoulder camera, and client-side movement
 -- for dashes, leaps, hovering and gliding.
 --
 --   LMB  Primary      RMB  Secondary
@@ -100875,7 +101173,7 @@ function InputController.isScoped(): boolean
 end
 
 return InputController
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000053"><Properties><string name="Name">KillFeed</string><ProtectedString name="Source"><![CDATA[-- Kill notices (top right, with hero portraits and the ability icon) and the end-of-round screen: "KAFU!" for the winners,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000054"><Properties><string name="Name">KillFeed</string><ProtectedString name="Source"><![CDATA[-- Kill notices (top right, with hero portraits and the ability icon) and the end-of-round screen: "KAFU!" for the winners,
 -- plus the "الكفو" title for the best player of the round.
 
 local Players = game:GetService("Players")
@@ -101145,7 +101443,7 @@ function KillFeed.start()
 end
 
 return KillFeed
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000054"><Properties><string name="Name">LegendaryEffects</string><ProtectedString name="Source"><![CDATA[-- Effects for Dirgham, Sakhr, Ghaith and Reem (dome, rock wall, storm, revive...).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000055"><Properties><string name="Name">LegendaryEffects</string><ProtectedString name="Source"><![CDATA[-- Effects for Dirgham, Sakhr, Ghaith and Reem (dome, rock wall, storm, revive...).
 -- Effects.luau calls LegendaryEffects.register() and passes its helper functions in.
 
 local Debris = game:GetService("Debris")
@@ -101624,7 +101922,7 @@ function LegendaryEffects.register(handlers, areaStyles, buffKinds, h)
 end
 
 return LegendaryEffects
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000055"><Properties><string name="Name">MainMenu</string><ProtectedString name="Source"><![CDATA[--!nocheck
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000056"><Properties><string name="Name">MainMenu</string><ProtectedString name="Source"><![CDATA[--!nocheck
 -- Main menu (Phase 5, step D): a flat screen, exactly the reference
 -- (assets/ui/references/menu/1_main_menu.png). The art is the background
 -- (assets/ui/menu/bg_left.png + bg_right.png, the reference with the card's sample
@@ -102502,7 +102800,7 @@ function MainMenu.start(options)
 end
 
 return MainMenu
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000056"><Properties><string name="Name">MapFX</string><ProtectedString name="Source"><![CDATA[--!nocheck
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000057"><Properties><string name="Name">MapFX</string><ProtectedString name="Source"><![CDATA[--!nocheck
 -- Map ambience on the client: fire lights (tag "KafuFlame") flicker softly.
 -- Each light keeps its own phase; only lights near the camera are animated.
 
@@ -102551,7 +102849,7 @@ function MapFX.start()
 end
 
 return MapFX
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000057"><Properties><string name="Name">MeleeFeel</string><ProtectedString name="Source"><![CDATA[-- The local player's melee swings: they start on the click (no waiting for
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000058"><Properties><string name="Name">MeleeFeel</string><ProtectedString name="Source"><![CDATA[-- The local player's melee swings: they start on the click (no waiting for
 -- the server), keep the combo step, and give the hit its weight: when the
 -- blade touches an enemy the swing freezes for a moment (hit-stop) and the
 -- camera gives a small kick. The server still decides the damage (MeleeSweep);
@@ -102732,7 +103030,7 @@ function MeleeFeel.start()
 end
 
 return MeleeFeel
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000058"><Properties><string name="Name">Nameplates</string><ProtectedString name="Source"><![CDATA[-- Health bars above heads. Enemies: red, only in combat range and in line of
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000059"><Properties><string name="Name">Nameplates</string><ProtectedString name="Source"><![CDATA[-- Health bars above heads. Enemies: red, only in combat range and in line of
 -- sight. Allies: team color, a little farther and through walls.
 -- Replaces Roblox's default name/health display.
 
@@ -102740,6 +103038,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local SegmentBar = require(script.Parent.SegmentBar)
 local UIKit = require(script.Parent.UIKit)
 
 local Nameplates = {}
@@ -102748,7 +103047,7 @@ local player = Players.LocalPlayer
 
 local ENEMY_RANGE = 70
 local ALLY_RANGE = 120
-local BAR_WIDTH = 100
+local BAR_WIDTH = 124
 local LOS_INTERVAL = 0.1
 local MAX_MARKS = 4
 local MARK_COLOR = Color3.fromRGB(255, 205, 100)
@@ -102784,13 +103083,23 @@ local function units()
 	return list
 end
 
+-- Overhead bars use 6-10 chips: 250, 500 or 1000 health per chip
+local function plateStep(total: number): number
+	for _, step in { 250, 500, 1000 } do
+		if total / step <= 10 then
+			return step
+		end
+	end
+	return 2000
+end
+
 local function buildPlate(model: Model, head: BasePart)
 	-- Straight under PlayerGui with ResetOnSpawn off (a Folder there is cleared on respawn)
 	local billboard = create("BillboardGui", {
 		Name = "KafuPlate",
 		Adornee = head,
-		Size = UDim2.fromOffset(BAR_WIDTH + 8, 30),
-		StudsOffsetWorldSpace = Vector3.new(0, 2.1, 0),
+		Size = UDim2.fromOffset(BAR_WIDTH + 8, 34),
+		StudsOffsetWorldSpace = Vector3.new(0, 2.2, 0),
 		AlwaysOnTop = true,
 		LightInfluence = 0,
 		ResetOnSpawn = false,
@@ -102800,74 +103109,38 @@ local function buildPlate(model: Model, head: BasePart)
 	local name = UIKit.label({
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0),
-		Size = UDim2.new(1, 40, 0, 14),
+		Size = UDim2.new(1, 60, 0, 16),
 		Text = "",
-		TextStrokeTransparency = 0.5,
+		Font = UIKit.FONT_BLACK,
+		TextStrokeColor3 = UIKit.OUTLINE,
+		TextStrokeTransparency = 0.25,
 		Parent = billboard,
 	})
-	local bar = create("Frame", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -4),
-		Size = UDim2.new(1, -8, 0, 9),
-		BackgroundColor3 = Color3.fromRGB(12, 11, 14),
-		BackgroundTransparency = 0.2,
-		BorderSizePixel = 0,
-		ClipsDescendants = true,
-		Parent = billboard,
-	}, { UIKit.corner(2), UIKit.stroke(Color3.new(0, 0, 0), 1, 0.3) })
-	local lag = create("Frame", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.fromRGB(255, 235, 220),
-		BackgroundTransparency = 0.3,
-		BorderSizePixel = 0,
-		Parent = bar,
+	local bar = SegmentBar.new({
+		name = "Bar",
+		parent = billboard,
+		anchor = Vector2.new(0.5, 1),
+		position = UDim2.new(0.5, 0, 1, -3),
+		size = UDim2.new(1, -8, 0, 12),
+		gap = 2,
+		radius = 2,
+		step = plateStep,
+		fill = UIKit.ENEMY,
+		trail = Color3.fromRGB(255, 236, 222),
+		shield = UIKit.SHIELD,
+		outline = UIKit.OUTLINE,
+		outlineThickness = 1.5,
+		outlineTransparency = 0,
+		back = Color3.fromRGB(20, 14, 14),
+		backTransparency = 0.15,
 	})
-	local fill = create("Frame", {
-		Size = UDim2.fromScale(1, 1),
-		BorderSizePixel = 0,
-		ZIndex = 2,
-		Parent = bar,
-	})
-	local over = create("Frame", {
-		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = UIKit.OVERSHIELD,
-		BorderSizePixel = 0,
-		ZIndex = 2,
-		Parent = bar,
-	})
-	local ticks = create("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3, Parent = bar })
 	return {
 		billboard = billboard,
 		name = name,
-		fill = fill,
-		lag = lag,
-		over = over,
-		ticks = ticks,
+		bar = bar,
 		head = head,
 		visible = false,
-		lagValue = 1,
-		lagHold = 0,
 	}
-end
-
-local function rebuildTicks(refs, total: number)
-	if refs.tickTotal == total then
-		return
-	end
-	refs.tickTotal = total
-	refs.ticks:ClearAllChildren()
-	local step = if total > 3000 then 500 else 250
-	for i = 1, math.floor((total - 1) / step) do
-		create("Frame", {
-			Position = UDim2.new(i * step / total, 0, 0, 0),
-			Size = UDim2.new(0, 1, 1, 0),
-			BackgroundColor3 = Color3.fromRGB(12, 11, 14),
-			BackgroundTransparency = 0.2,
-			BorderSizePixel = 0,
-			ZIndex = 3,
-			Parent = refs.ticks,
-		})
-	end
 end
 
 local function inSight(origin: Vector3, model: Model, head: BasePart): boolean
@@ -103005,27 +103278,15 @@ local function update(dt: number)
 				local max = math.max(1, humanoid.MaxHealth)
 				local health = math.max(0, humanoid.Health)
 				local overshield = if (model:GetAttribute("OvershieldUntil") or 0) > now then model:GetAttribute("Overshield") or 0 else 0
-				local total = math.max(max, health + overshield)
-				local scale = health / total
-				refs.fill.Size = UDim2.fromScale(scale, 1)
-				refs.fill.BackgroundColor3 = if ally then UIKit.teamColor(team) else UIKit.ENEMY
-				refs.over.Position = UDim2.fromScale(scale, 0)
-				refs.over.Size = UDim2.fromScale(overshield / total, 1)
-				rebuildTicks(refs, math.floor(total + 0.5))
-				if scale >= refs.lagValue then
-					refs.lagValue = scale
-					refs.lagHold = os.clock() + 0.4
-				elseif os.clock() > refs.lagHold then
-					refs.lagValue = math.max(scale, refs.lagValue - dt * 0.8)
-				end
-				refs.lag.Size = UDim2.fromScale(refs.lagValue, 1)
+				refs.bar:set(health, max, overshield, dt)
+				refs.bar:setColors(if ally then UIKit.ALLY else UIKit.ENEMY)
 
 				local owner = Players:GetPlayerFromCharacter(model)
 				refs.name.Text = if owner then owner.DisplayName else model.Name
-				refs.name.TextColor3 = if ally then UIKit.teamColor(team) else Color3.fromRGB(255, 190, 180)
+				refs.name.TextColor3 = if ally then Color3.fromRGB(214, 255, 250) else Color3.fromRGB(255, 236, 230)
 				-- Shrink a little with distance so far bars don't cover the view
 				local size = math.clamp(1.15 - distance / 150, 0.7, 1)
-				refs.billboard.Size = UDim2.fromOffset((BAR_WIDTH + 8) * size, 30)
+				refs.billboard.Size = UDim2.fromOffset((BAR_WIDTH + 8) * size, 34)
 				refs.name.Visible = distance < 45
 			end
 		end
@@ -103057,7 +103318,7 @@ function Nameplates.start()
 end
 
 return Nameplates
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000059"><Properties><string name="Name">Particles</string><ProtectedString name="Source"><![CDATA[-- Particle helpers: one-shot bursts at a position, and emitters attached to a part.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000060"><Properties><string name="Name">Particles</string><ProtectedString name="Source"><![CDATA[-- Particle helpers: one-shot bursts at a position, and emitters attached to a part.
 
 local Debris = game:GetService("Debris")
 local Workspace = game:GetService("Workspace")
@@ -103212,7 +103473,7 @@ function Particles.attach(part: BasePart, presetName: string, color: Color3?, du
 end
 
 return Particles
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000060"><Properties><string name="Name">ScopeUI</string><ProtectedString name="Source"><![CDATA[-- Theeb's scope: dark ring around the view, fine crosshair, and a charge bar.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000061"><Properties><string name="Name">ScopeUI</string><ProtectedString name="Source"><![CDATA[-- Theeb's scope: dark ring around the view, fine crosshair, and a charge bar.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -103374,7 +103635,189 @@ end
 
 
 return ScopeUI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000061"><Properties><string name="Name">UIKit</string><ProtectedString name="Source"><![CDATA[-- Shared look for the Phase 4 HUD ("Clean Pro"): colors, small builders,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000062"><Properties><string name="Name">SegmentBar</string><ProtectedString name="Source"><![CDATA[-- Segmented health bar (Phase 4b HUD v2, assets/ui/references/v2/hud_B.png): a row of
+-- separate rounded chips, one per `step` health. Each chip shows the health fill, a
+-- "recent damage" trail that drains after a hit, and the shield (overshield) layer that
+-- extends the bar at the right end. Used by the player panel and the overhead bars.
+
+local UIKit = require(script.Parent.UIKit)
+
+local create = UIKit.create
+
+local SegmentBar = {}
+SegmentBar.__index = SegmentBar
+
+-- opts: parent, position, size (UDim2), anchor, gap (px), radius (px), step (health per chip,
+-- or a function(total) -> step), fill, trail, shield, back (colours), glow (bool: soft halo
+-- on full chips), trailHold (s before the trail drains), trailSpeed (health fraction / s)
+function SegmentBar.new(opts)
+	local self = setmetatable({}, SegmentBar)
+	self.opts = opts
+	self.frame = create("Frame", {
+		Name = opts.name or "SegmentBar",
+		AnchorPoint = opts.anchor or Vector2.zero,
+		Position = opts.position or UDim2.new(),
+		Size = opts.size,
+		BackgroundTransparency = 1,
+		Parent = opts.parent,
+	}, {
+		create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Left,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, opts.gap or 3),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	self.chips = {}
+	self.count = 0
+	self.trail = nil -- trail health value
+	self.trailHold = 0
+	return self
+end
+
+function SegmentBar:_rebuild(count: number)
+	for _, chip in self.chips do
+		chip.root:Destroy()
+	end
+	self.chips = {}
+	self.count = count
+	local opts = self.opts
+	local gap = opts.gap or 3
+	local radius = opts.radius or 3
+	for i = 1, count do
+		local root = create("Frame", {
+			Name = "Chip" .. i,
+			LayoutOrder = i,
+			-- equal widths that leave room for the gaps
+			Size = UDim2.new(1 / count, -gap * (count - 1) / count, 1, 0),
+			BackgroundColor3 = opts.back or Color3.fromRGB(14, 12, 16),
+			BackgroundTransparency = opts.backTransparency or 0.25,
+			BorderSizePixel = 0,
+			ClipsDescendants = true,
+			Parent = self.frame,
+		}, { UIKit.corner(radius) })
+		local outline = UIKit.stroke(opts.outline or Color3.new(0, 0, 0), opts.outlineThickness or 1, opts.outlineTransparency or 0.35)
+		outline.Parent = root
+		local function layer(color, z)
+			return create("Frame", {
+				Size = UDim2.fromScale(0, 1),
+				BackgroundColor3 = color,
+				BorderSizePixel = 0,
+				ZIndex = z,
+				Parent = root,
+			}, {
+				UIKit.corner(radius),
+				-- a soft top-lit sheen so the chips read as glossy plates
+				create("UIGradient", {
+					Rotation = 90,
+					Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(196, 196, 200)),
+				}),
+			})
+		end
+		local trail = layer(opts.trail or UIKit.LOW, 1)
+		local fill = layer(opts.fill or UIKit.HEALTH, 2)
+		local shield = layer(opts.shield or UIKit.SHIELD, 3)
+		local glow
+		if opts.glow then
+			glow = UIKit.stroke(opts.fill or UIKit.HEALTH, 2, 1)
+			glow.Parent = fill
+		end
+		self.chips[i] = { root = root, trail = trail, fill = fill, shield = shield, glow = glow, outline = outline }
+	end
+end
+
+local function span(frame: Frame, from: number, to: number)
+	-- show [from, to] of a chip (fractions 0..1)
+	from, to = math.clamp(from, 0, 1), math.clamp(to, 0, 1)
+	if to <= from then
+		frame.Visible = false
+		return
+	end
+	frame.Visible = true
+	frame.Position = UDim2.fromScale(from, 0)
+	frame.Size = UDim2.fromScale(to - from, 1)
+end
+
+-- health, max, overshield; dt drives the trail. Returns nothing.
+function SegmentBar:set(health: number, max: number, overshield: number?, dt: number?)
+	overshield = overshield or 0
+	health = math.max(0, health)
+	max = math.max(1, max)
+	local total = math.max(max, health + overshield)
+	local step = self.opts.step
+	if type(step) == "function" then
+		step = step(total)
+	end
+	step = step or 250
+	local count = math.max(1, math.ceil(total / step - 1e-6))
+	if count ~= self.count then
+		self:_rebuild(count)
+	end
+
+	-- trail: holds a moment after a hit, then drains to the health; jumps up with heals
+	local now = os.clock()
+	local trail = self.trail or health
+	if health >= trail then
+		trail = health
+		self.trailHold = now + (self.opts.trailHold or 0.45)
+	elseif now > self.trailHold then
+		trail = math.max(health, trail - (dt or 0) * total * (self.opts.trailSpeed or 0.9))
+	end
+	self.trail = trail
+
+	for i, chip in self.chips do
+		local a = (i - 1) * step
+		local b = math.min(i * step, total)
+		local width = math.max(b - a, 1)
+		-- the last chip may cover less than a full step: shrink it so every chip is the same "health per pixel"
+		if i == count and count > 1 then
+			chip.root.Size = UDim2.new((b - a) / total, -(self.opts.gap or 3) * (count - 1) / count, 1, 0)
+		elseif count > 1 then
+			chip.root.Size = UDim2.new(step / total, -(self.opts.gap or 3) * (count - 1) / count, 1, 0)
+		end
+		span(chip.fill, 0, (health - a) / width)
+		span(chip.trail, 0, (trail - a) / width)
+		span(chip.shield, (health - a) / width, (health + overshield - a) / width)
+		if chip.glow then
+			chip.glow.Transparency = if health >= b then 0.72 else 1
+		end
+	end
+end
+
+function SegmentBar:setColors(fill: Color3?, trail: Color3?, shield: Color3?)
+	for _, chip in self.chips do
+		if fill then
+			chip.fill.BackgroundColor3 = fill
+			if chip.glow then
+				chip.glow.Color = fill
+			end
+		end
+		if trail then
+			chip.trail.BackgroundColor3 = trail
+		end
+		if shield then
+			chip.shield.BackgroundColor3 = shield
+		end
+	end
+	if fill then
+		self.opts.fill = fill
+	end
+	if trail then
+		self.opts.trail = trail
+	end
+	if shield then
+		self.opts.shield = shield
+	end
+end
+
+-- Forget the trail (new target / respawn) so it doesn't drain from an old value
+function SegmentBar:reset()
+	self.trail = nil
+end
+
+return SegmentBar
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000063"><Properties><string name="Name">UIKit</string><ProtectedString name="Source"><![CDATA[-- Shared look for the Phase 4 HUD ("Clean Pro"): colors, small builders,
 -- ability icon tiles and hero portraits with drawn fallbacks when an image
 -- is not uploaded yet (see src/shared/UIAssets.luau).
 
@@ -103401,6 +103844,14 @@ UIKit.LOW = Color3.fromRGB(255, 86, 74)
 UIKit.ENEMY = Color3.fromRGB(235, 64, 52)
 UIKit.OVERSHIELD = Color3.fromRGB(255, 200, 70)
 UIKit.BARRIER = Color3.fromRGB(110, 190, 255)
+-- HUD v2 (Phase 4b)
+UIKit.SHIELD = Color3.fromRGB(140, 220, 255) -- pale-blue shield layer at the end of a bar
+UIKit.ALLY = Color3.fromRGB(64, 222, 206) -- turquoise ally bars
+UIKit.TRAIL = Color3.fromRGB(255, 70, 70) -- recent damage
+UIKit.CRIT = Color3.fromRGB(255, 206, 60)
+UIKit.POISON = Color3.fromRGB(196, 116, 255)
+UIKit.HEAL = Color3.fromRGB(120, 250, 80)
+UIKit.OUTLINE = Color3.fromRGB(16, 10, 8)
 
 function UIKit.create(className: string, props, children)
 	local instance = Instance.new(className)
@@ -103455,6 +103906,40 @@ end
 function UIKit.teamColor(name: string?): Color3
 	local info = Config.getTeam(name)
 	return if info then info.color else Color3.fromRGB(200, 200, 200)
+end
+
+-- A thin Sadu-style band of small gold triangles (the Najdi accent under panels).
+function UIKit.saduStrip(parent: Instance, position: UDim2, width: number, anchor: Vector2?)
+	local holder = create("Frame", {
+		Name = "Sadu",
+		AnchorPoint = anchor or Vector2.zero,
+		Position = position,
+		Size = UDim2.fromOffset(width, 9),
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+		Parent = parent,
+	})
+	create("Frame", {
+		Position = UDim2.new(0, 0, 1, -1),
+		Size = UDim2.new(1, 0, 0, 1),
+		BackgroundColor3 = UIKit.GOLD,
+		BackgroundTransparency = 0.35,
+		BorderSizePixel = 0,
+		Parent = holder,
+	})
+	UIKit.label({
+		Size = UDim2.new(1, 0, 1, -1),
+		Text = string.rep("▲", math.ceil(width / 9)),
+		TextScaled = false,
+		TextSize = 9,
+		TextColor3 = UIKit.GOLD,
+		TextTransparency = 0.25,
+		TextStrokeTransparency = 1,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.None,
+		Parent = holder,
+	})
+	return holder
 end
 
 -- Key hint chip ("RMB", "SHIFT", "E", "Q").
@@ -103583,7 +104068,7 @@ function UIKit.setPortrait(holder: Frame, heroId: string?)
 end
 
 return UIKit
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000062"><Properties><string name="Name">WeaponAnimator</string><ProtectedString name="Source"><![CDATA[-- Procedural animations for weapons and abilities.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000064"><Properties><string name="Name">WeaponAnimator</string><ProtectedString name="Source"><![CDATA[-- Procedural animations for weapons and abilities.
 --
 -- A Motor6D places Part1 at Part0 * C0 * Transform. Roblox's own animations
 -- write Transform; we offset C0 (and the weapon grip's C1) for a moment and
@@ -104057,9 +104542,9 @@ WeaponAnimator.Styles = STYLES
 WeaponAnimator.Poses = POSES
 
 return WeaponAnimator
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterCharacterScripts" referent="RBX000066"><Properties><string name="Name">StarterCharacterScripts</string></Properties><Item class="Script" referent="RBX000065"><Properties><string name="Name">Health</string><ProtectedString name="Source"><![CDATA[-- Replaces Roblox's default "Health" script so characters do NOT regenerate
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterCharacterScripts" referent="RBX000068"><Properties><string name="Name">StarterCharacterScripts</string></Properties><Item class="Script" referent="RBX000067"><Properties><string name="Name">Health</string><ProtectedString name="Source"><![CDATA[-- Replaces Roblox's default "Health" script so characters do NOT regenerate
 -- health on their own. In KAFU, healing comes only from supports and health packs.
-]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX000068"><Properties><string name="Name">Players</string><bool name="CharacterAutoLoads">false</bool></Properties></Item><SharedStrings><SharedString md5="AS5KhFqmWI7s1LXi6TLkRQ==">Q1NHUEhTCAAAAAIAKLUv/WC0JpWUAMqdxCZCECCNawzJcYT8fQj0++ESzl98MePmuXDekt8w
+]]></ProtectedString></Properties></Item></Item></Item><Item class="Players" referent="RBX000070"><Properties><string name="Name">Players</string><bool name="CharacterAutoLoads">false</bool></Properties></Item><SharedStrings><SharedString md5="AS5KhFqmWI7s1LXi6TLkRQ==">Q1NHUEhTCAAAAAIAKLUv/WC0JpWUAMqdxCZCECCNawzJcYT8fQj0++ESzl98MePmuXDekt8w
 PufhD/aTo09JLVDH81nsjAwaU8NSlDjB/lz6yXovD0CBQaGxRU8GZAJZAlECP4GADW6Z99iX
 x2g+IEQe1ir1tESqhkLFeImQSMkgYHQQjGP0MQ8Wi9AqlfGLGduBCmX81/zZaTF6us1Ewvcs
 Uvm4m0MsjSMqYBoOTwSI5MkerD84P3EC4NnZ6e2SxLQBrN8qRUhIFj8eK9Rge1xfx4Qox1aL

@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local SegmentBar = require(script.Parent.SegmentBar)
 local UIKit = require(script.Parent.UIKit)
 
 local Nameplates = {}
@@ -14,7 +15,7 @@ local player = Players.LocalPlayer
 
 local ENEMY_RANGE = 70
 local ALLY_RANGE = 120
-local BAR_WIDTH = 100
+local BAR_WIDTH = 124
 local LOS_INTERVAL = 0.1
 local MAX_MARKS = 4
 local MARK_COLOR = Color3.fromRGB(255, 205, 100)
@@ -50,13 +51,23 @@ local function units()
 	return list
 end
 
+-- Overhead bars use 6-10 chips: 250, 500 or 1000 health per chip
+local function plateStep(total: number): number
+	for _, step in { 250, 500, 1000 } do
+		if total / step <= 10 then
+			return step
+		end
+	end
+	return 2000
+end
+
 local function buildPlate(model: Model, head: BasePart)
 	-- Straight under PlayerGui with ResetOnSpawn off (a Folder there is cleared on respawn)
 	local billboard = create("BillboardGui", {
 		Name = "KafuPlate",
 		Adornee = head,
-		Size = UDim2.fromOffset(BAR_WIDTH + 8, 30),
-		StudsOffsetWorldSpace = Vector3.new(0, 2.1, 0),
+		Size = UDim2.fromOffset(BAR_WIDTH + 8, 34),
+		StudsOffsetWorldSpace = Vector3.new(0, 2.2, 0),
 		AlwaysOnTop = true,
 		LightInfluence = 0,
 		ResetOnSpawn = false,
@@ -66,74 +77,38 @@ local function buildPlate(model: Model, head: BasePart)
 	local name = UIKit.label({
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0),
-		Size = UDim2.new(1, 40, 0, 14),
+		Size = UDim2.new(1, 60, 0, 16),
 		Text = "",
-		TextStrokeTransparency = 0.5,
+		Font = UIKit.FONT_BLACK,
+		TextStrokeColor3 = UIKit.OUTLINE,
+		TextStrokeTransparency = 0.25,
 		Parent = billboard,
 	})
-	local bar = create("Frame", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -4),
-		Size = UDim2.new(1, -8, 0, 9),
-		BackgroundColor3 = Color3.fromRGB(12, 11, 14),
-		BackgroundTransparency = 0.2,
-		BorderSizePixel = 0,
-		ClipsDescendants = true,
-		Parent = billboard,
-	}, { UIKit.corner(2), UIKit.stroke(Color3.new(0, 0, 0), 1, 0.3) })
-	local lag = create("Frame", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.fromRGB(255, 235, 220),
-		BackgroundTransparency = 0.3,
-		BorderSizePixel = 0,
-		Parent = bar,
+	local bar = SegmentBar.new({
+		name = "Bar",
+		parent = billboard,
+		anchor = Vector2.new(0.5, 1),
+		position = UDim2.new(0.5, 0, 1, -3),
+		size = UDim2.new(1, -8, 0, 12),
+		gap = 2,
+		radius = 2,
+		step = plateStep,
+		fill = UIKit.ENEMY,
+		trail = Color3.fromRGB(255, 236, 222),
+		shield = UIKit.SHIELD,
+		outline = UIKit.OUTLINE,
+		outlineThickness = 1.5,
+		outlineTransparency = 0,
+		back = Color3.fromRGB(20, 14, 14),
+		backTransparency = 0.15,
 	})
-	local fill = create("Frame", {
-		Size = UDim2.fromScale(1, 1),
-		BorderSizePixel = 0,
-		ZIndex = 2,
-		Parent = bar,
-	})
-	local over = create("Frame", {
-		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = UIKit.OVERSHIELD,
-		BorderSizePixel = 0,
-		ZIndex = 2,
-		Parent = bar,
-	})
-	local ticks = create("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3, Parent = bar })
 	return {
 		billboard = billboard,
 		name = name,
-		fill = fill,
-		lag = lag,
-		over = over,
-		ticks = ticks,
+		bar = bar,
 		head = head,
 		visible = false,
-		lagValue = 1,
-		lagHold = 0,
 	}
-end
-
-local function rebuildTicks(refs, total: number)
-	if refs.tickTotal == total then
-		return
-	end
-	refs.tickTotal = total
-	refs.ticks:ClearAllChildren()
-	local step = if total > 3000 then 500 else 250
-	for i = 1, math.floor((total - 1) / step) do
-		create("Frame", {
-			Position = UDim2.new(i * step / total, 0, 0, 0),
-			Size = UDim2.new(0, 1, 1, 0),
-			BackgroundColor3 = Color3.fromRGB(12, 11, 14),
-			BackgroundTransparency = 0.2,
-			BorderSizePixel = 0,
-			ZIndex = 3,
-			Parent = refs.ticks,
-		})
-	end
 end
 
 local function inSight(origin: Vector3, model: Model, head: BasePart): boolean
@@ -271,27 +246,15 @@ local function update(dt: number)
 				local max = math.max(1, humanoid.MaxHealth)
 				local health = math.max(0, humanoid.Health)
 				local overshield = if (model:GetAttribute("OvershieldUntil") or 0) > now then model:GetAttribute("Overshield") or 0 else 0
-				local total = math.max(max, health + overshield)
-				local scale = health / total
-				refs.fill.Size = UDim2.fromScale(scale, 1)
-				refs.fill.BackgroundColor3 = if ally then UIKit.teamColor(team) else UIKit.ENEMY
-				refs.over.Position = UDim2.fromScale(scale, 0)
-				refs.over.Size = UDim2.fromScale(overshield / total, 1)
-				rebuildTicks(refs, math.floor(total + 0.5))
-				if scale >= refs.lagValue then
-					refs.lagValue = scale
-					refs.lagHold = os.clock() + 0.4
-				elseif os.clock() > refs.lagHold then
-					refs.lagValue = math.max(scale, refs.lagValue - dt * 0.8)
-				end
-				refs.lag.Size = UDim2.fromScale(refs.lagValue, 1)
+				refs.bar:set(health, max, overshield, dt)
+				refs.bar:setColors(if ally then UIKit.ALLY else UIKit.ENEMY)
 
 				local owner = Players:GetPlayerFromCharacter(model)
 				refs.name.Text = if owner then owner.DisplayName else model.Name
-				refs.name.TextColor3 = if ally then UIKit.teamColor(team) else Color3.fromRGB(255, 190, 180)
+				refs.name.TextColor3 = if ally then Color3.fromRGB(214, 255, 250) else Color3.fromRGB(255, 236, 230)
 				-- Shrink a little with distance so far bars don't cover the view
 				local size = math.clamp(1.15 - distance / 150, 0.7, 1)
-				refs.billboard.Size = UDim2.fromOffset((BAR_WIDTH + 8) * size, 30)
+				refs.billboard.Size = UDim2.fromOffset((BAR_WIDTH + 8) * size, 34)
 				refs.name.Visible = distance < 45
 			end
 		end

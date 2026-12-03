@@ -25,6 +25,14 @@ UIKit.LOW = Color3.fromRGB(255, 86, 74)
 UIKit.ENEMY = Color3.fromRGB(235, 64, 52)
 UIKit.OVERSHIELD = Color3.fromRGB(255, 200, 70)
 UIKit.BARRIER = Color3.fromRGB(110, 190, 255)
+-- HUD v2 (Phase 4b)
+UIKit.SHIELD = Color3.fromRGB(140, 220, 255) -- pale-blue shield layer at the end of a bar
+UIKit.ALLY = Color3.fromRGB(64, 222, 206) -- turquoise ally bars
+UIKit.TRAIL = Color3.fromRGB(255, 70, 70) -- recent damage
+UIKit.CRIT = Color3.fromRGB(255, 206, 60)
+UIKit.POISON = Color3.fromRGB(196, 116, 255)
+UIKit.HEAL = Color3.fromRGB(120, 250, 80)
+UIKit.OUTLINE = Color3.fromRGB(16, 10, 8)
 
 function UIKit.create(className: string, props, children)
 	local instance = Instance.new(className)
@@ -79,6 +87,40 @@ end
 function UIKit.teamColor(name: string?): Color3
 	local info = Config.getTeam(name)
 	return if info then info.color else Color3.fromRGB(200, 200, 200)
+end
+
+-- A thin Sadu-style band of small gold triangles (the Najdi accent under panels).
+function UIKit.saduStrip(parent: Instance, position: UDim2, width: number, anchor: Vector2?)
+	local holder = create("Frame", {
+		Name = "Sadu",
+		AnchorPoint = anchor or Vector2.zero,
+		Position = position,
+		Size = UDim2.fromOffset(width, 9),
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+		Parent = parent,
+	})
+	create("Frame", {
+		Position = UDim2.new(0, 0, 1, -1),
+		Size = UDim2.new(1, 0, 0, 1),
+		BackgroundColor3 = UIKit.GOLD,
+		BackgroundTransparency = 0.35,
+		BorderSizePixel = 0,
+		Parent = holder,
+	})
+	UIKit.label({
+		Size = UDim2.new(1, 0, 1, -1),
+		Text = string.rep("▲", math.ceil(width / 9)),
+		TextScaled = false,
+		TextSize = 9,
+		TextColor3 = UIKit.GOLD,
+		TextTransparency = 0.25,
+		TextStrokeTransparency = 1,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.None,
+		Parent = holder,
+	})
+	return holder
 end
 
 -- Key hint chip ("RMB", "SHIFT", "E", "Q").

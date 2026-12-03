@@ -474,6 +474,7 @@ function CombatService.damage(attacker: Player?, target: Model, amount: number, 
 		local root = CombatService.getRoot(target)
 		HitMarker:FireClient(attacker, {
 			amount = math.floor(dealt + 0.5),
+			target = target,
 			position = if root then root.Position + Vector3.new(0, 2.5, 0) else nil,
 			kind = if info.crit then "crit" elseif info.isHead then "head" elseif info.poison then "poison" else "damage",
 			killed = newHealth <= 0,
@@ -521,6 +522,10 @@ function CombatService.heal(healer: Player?, target: Model, amount: number, info
 			state.stats.heal += healed
 		end
 		CombatService.addUlt(healer, healed * Config.UltPerHealth)
+		-- green "+" numbers over the healed unit for the healer
+		if healed >= 1 then
+			HitMarker:FireClient(healer, { amount = math.floor(healed + 0.5), target = target, kind = "heal" })
+		end
 	end
 	return healed
 end

@@ -70,15 +70,20 @@ local function part(props)
 	return p
 end
 
-local function billboard(adornee, offset, lines)
+-- under: hang the label below the feet (rigs), so the health bar and the floating
+-- damage numbers above the head stay clear
+local function billboard(adornee, offset, lines, under)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Info"
 	gui.Adornee = adornee
 	gui.Size = UDim2.fromOffset(190, 22 * #lines)
 	gui.StudsOffsetWorldSpace = offset
-	gui.MaxDistance = 90
+	gui.MaxDistance = if under then 60 else 90
 	gui.LightInfluence = 0
-	gui.AlwaysOnTop = false
+	gui.AlwaysOnTop = under == true
+	if under then
+		gui.SizeOffset = Vector2.new(0, -0.5) -- top edge at the anchor
+	end
 	gui.Parent = adornee
 	local labels = {}
 	for i, line in lines do
@@ -198,7 +203,7 @@ local function spawnStatic(m)
 	local root = rig:FindFirstChild("HumanoidRootPart")
 	pcall(root.SetNetworkOwner, root, nil)
 
-	local _, labels = billboard(rig:FindFirstChild("Head"), Vector3.new(0, 3.4, 0), { "اضرب الدمية" })
+	local _, labels = billboard(rig:FindFirstChild("Head"), Vector3.new(0, -4.1, 0), { "اضرب الدمية" }, true)
 	local burst, burstStart, last, lastHit = 0, 0, humanoid.Health, 0
 	local awaySince = nil
 	humanoid.HealthChanged:Connect(function(health)
@@ -329,7 +334,7 @@ local function spawnMover(m, isRail)
 	end
 	rig:PivotTo(standCFrame(rig, points[1], points[2] or points[1]))
 	rig.Parent = CombatService.dummiesFolder
-	billboard(rig:FindFirstChild("Head"), Vector3.new(0, 3.4, 0), { "السرعة " .. speed })
+	billboard(rig:FindFirstChild("Head"), Vector3.new(0, -4.1, 0), { "السرعة " .. speed }, true)
 	local offsets
 	if cart then
 		offsets = {}
@@ -612,7 +617,7 @@ local function spawnShooter(m)
 	rig:PivotTo(standCFrame(rig, m.position, look))
 	rig.Parent = CombatService.dummiesFolder
 	local head = rig:FindFirstChild("Head")
-	local _, labels = billboard(head, Vector3.new(0, 3.4, 0), { "متوقفة" })
+	local _, labels = billboard(head, Vector3.new(0, -4.1, 0), { "متوقفة" }, true)
 	-- a lantern-red eye that lights up while the shooters are on
 	local eye = Instance.new("PointLight")
 	eye.Color = Color3.fromRGB(255, 90, 60)
