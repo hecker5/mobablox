@@ -51,8 +51,21 @@ Server entry: training mode builds `TrainingMap` + `applyLighting()` instead of 
 - Tested in Play: menu, hover, play panel, gallery, training spawn, M back to the menu; no Output errors. Screenshots: `assets/ui/menu/screens/`.
 
 ## Decisions made overnight
+- Training stations use ProximityPrompts on **F** (E is an ability key). Shooters reach 60 studs only, so the rest of the map is safe. Aim challenge accuracy = targets hit / targets shown (shots fired aren't counted server-side).
+- Lighting toggle lives in الإعدادات (مغرب / عشاء), local to the player.
 - The menu stays a **flat screen from the reference art** (the owner's direct words: "ومو 3d ... وشيل الشخصية الي بالنص"), not the 3D hero on the dais that the overnight brief mentioned.
 
-## Where Phase 5 stopped (2026-12-03, usage limit)
-Done and pushed: map + dusk lighting, solo training, main menu (f11384d). **Exact next step:** a new `src/server/TrainingService.luau` that wires the training markers (`TrainingMap.build().markers`) instead of `matchInfo().dummySpots`: static dummies with damage numbers, `moving_dummy` paths at their `speed` (loop for the ring one), the `rail_dummy` cart (speed 14), `shooter_dummy` (damage 8 every 1.2 s) switched by the `lever` (ProximityPrompt), the pop-up aim drill on the 8 `popup` posts with score + accuracy on the `aim_score` board, and the ally pads (`start_health`, `bleed`). After that: player data (DataStore, session lock, Studio fallback), the shop (free Tuwaiq/Raad/Siraj; 3000/6000 coins), missions, levels, Robux placeholders + ProcessReceipt, and a مغرب/عشاء toggle in settings.
+## Step C done: training stations wired (2026-12-03)
+`src/server/TrainingService.luau` builds everything from the markers (`TrainingMap.matchInfo` no longer returns dummies):
+- **Static dummies** (10/20/30/50 m, 300 HP): the damage numbers come from CombatService; above each one, the burst damage + damage per second. Full again 3 s after the last hit; knocked off the pad → back home; dead → back after 4 s.
+- **Fixed bullseyes** (4): invisible hit discs in front of the straw targets (centre = headshot), never die.
+- **Moving dummies**: the ring loops at 8, the two lanes go back and forth at 12 and 18 (anchored, moved every frame, no collision). **Rail dummy** rides a small wooden cart at 14.
+- **Shooters** (3): off by default; the lever (F, ProximityPrompt; E is an ability key) swings its handle, lights a lamp and turns them on: bolts of 8 damage every 1.2 s at the player within 60 studs with line of sight.
+- **Aim challenge**: F at the `aim_score` board → 3-2-1 → 20 targets pop up one at a time on the 8 posts (1.6 s each) → hits, accuracy, average reaction time and the best score on the board.
+- **Healing majlis**: 6 allies at 20–60% health, two bleed down to 10%; fully healed → after 2.5 s they drop back so the healer can go again.
+- **Boards**: guide, range, duel and parkour boards have Arabic text (SurfaceGui).
+- **Lighting**: presets moved to `src/shared/Maps/TrainingLighting.luau` (Maghrib, Isha). The server sets maghrib; الإعدادات in the menu switches مغرب / عشاء on the player's client.
+- Tested in Play (join → menu → تدريب → hero → every station → heal → M → menu), no Output errors. Screenshots: `assets/map/previews/training/`, `assets/ui/menu/screens/5_settings_lighting.jpg`.
 
+## Where Phase 5 stopped (2026-12-03)
+Phase 5 is done for now: map, menu, training stations, lighting toggle. **Deferred until after the ability phase** (owner's priority: test the heroes' new abilities on the training map): the shop (free Tuwaiq/Raad/Siraj; 3000/6000 coins), missions, account and hero levels, DataStore with session lock, Robux products + ProcessReceipt. Small leftovers: parkour goal has no finish detection yet; the menu card values are placeholders.

@@ -19,6 +19,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Heroes = require(Shared.Heroes)
 local Remotes = require(Shared.Remotes)
+local TrainingLighting = require(Shared.Maps.TrainingLighting)
 local UIKit = require(script.Parent.UIKit)
 
 local create = UIKit.create
@@ -45,7 +46,7 @@ local HUD_GUIS = { "KafuHUD", "KafuFeed" } -- hidden while the menu is up
 local CAM_CFRAME = CFrame.lookAt(Vector3.new(0, 40, -40), Vector3.new(0, 60, 40)) -- parked; the art covers the screen
 
 local gui, art, canvas, fade, toast, trainingHint
-local buttons, social, playPanel, galleryPanel, profilePanel
+local buttons, social, playPanel, galleryPanel, profilePanel, settingsPanel
 local galleryRefs = {}
 local isOpen = false
 local selecting = false -- training chosen, hero select is up
@@ -153,6 +154,7 @@ local function showSection(which)
 	playPanel.Visible = which == "play"
 	galleryPanel.Visible = which == "heroes"
 	profilePanel.Visible = which == "profile"
+	settingsPanel.Visible = which == "settings"
 end
 
 local function backButton(p)
@@ -267,6 +269,84 @@ local function buildProfile()
 		})
 	end
 	backButton(profilePanel)
+end
+
+-- Settings: the training map's lighting (applied on this client only)
+local function buildSettings()
+	settingsPanel = panel("Settings", 1990, 500, 2640, 1215)
+	panelTitle(settingsPanel, "الإعدادات")
+	label({
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -36, 0, 120),
+		Size = UDim2.new(1, -72, 0, 46),
+		Text = "إضاءة ساحة التدريب",
+		TextColor3 = CREAM,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Parent = settingsPanel,
+	})
+	local options = {
+		{ id = "Maghrib", title = "مغرب", sub = "شمس واطية ودفا الغروب" },
+		{ id = "Isha", title = "عشاء", sub = "ليل ونجوم والمشاعل تنوّر" },
+	}
+	local cards = {}
+	local function refresh()
+		for id, card in cards do
+			local on = TrainingLighting.current == id
+			card.stroke.Color = if on then UIKit.GOLD_HOT else UIKit.EDGE
+			card.stroke.Thickness = if on then 3 else 1.5
+			card.button.BackgroundColor3 = if on then Color3.fromRGB(58, 44, 34) else Color3.fromRGB(20, 18, 20)
+			card.check.Visible = on
+		end
+	end
+	for i, option in options do
+		local button = create("TextButton", {
+			Name = option.id,
+			Position = UDim2.new(0, 30, 0, 190 + (i - 1) * 170),
+			Size = UDim2.new(1, -60, 0, 150),
+			BackgroundColor3 = Color3.fromRGB(20, 18, 20),
+			AutoButtonColor = true,
+			Text = "",
+			Parent = settingsPanel,
+		}, { UIKit.corner(12) })
+		local stroke = UIKit.stroke(UIKit.EDGE, 1.5)
+		stroke.Parent = button
+		label({
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -30, 0, 22),
+			Size = UDim2.new(1, -140, 0, 58),
+			Text = option.title,
+			Font = UIKit.FONT_BLACK,
+			TextColor3 = UIKit.GOLD_HOT,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			Parent = button,
+		})
+		label({
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -30, 0, 92),
+			Size = UDim2.new(1, -140, 0, 34),
+			Text = option.sub,
+			Font = Enum.Font.Gotham,
+			TextColor3 = CREAM,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			Parent = button,
+		})
+		local check = label({
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 30, 0.5, 0),
+			Size = UDim2.fromOffset(60, 60),
+			Text = "✓",
+			TextColor3 = UIKit.GOLD_HOT,
+			Parent = button,
+		})
+		cards[option.id] = { button = button, stroke = stroke, check = check }
+		button.Activated:Connect(function()
+			TrainingLighting.apply(option.id)
+			refresh()
+			showToast("الإضاءة: " .. option.title)
+		end)
+	end
+	refresh()
+	backButton(settingsPanel)
 end
 
 local function setGalleryHero(heroId)
@@ -607,7 +687,7 @@ local function build()
 		showSection("profile")
 	end)
 	artButton(buttons, "Settings", 2025, 1106, 2622, 1205, function()
-		showToast("الإعدادات قريباً")
+		showSection("settings")
 	end)
 	social = create("Frame", {
 		Name = "Social",
@@ -625,6 +705,7 @@ local function build()
 	buildPlayPanel()
 	buildGallery()
 	buildProfile()
+	buildSettings()
 
 	toast = label({
 		Name = "Toast",

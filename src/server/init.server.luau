@@ -11,6 +11,7 @@ local MatchService = require(script.MatchService)
 local StatusService = require(script.StatusService)
 local TestService = require(script.TestService)
 local TrainingMap = require(script.TrainingMap)
+local TrainingService = require(script.TrainingService)
 
 -- The game opens on the Najdi training map at dusk. The Diriyah match map
 -- (script.MapBuilder) is kept for matches but not loaded here.
@@ -29,6 +30,7 @@ StatusService.start()
 AbilityService.start()
 HeroService.start()
 MatchService.start(mapInfo)
+TrainingService.start(built)
 TestService.start()
 
 print("[KAFU] كفو! السيرفر جاهز")

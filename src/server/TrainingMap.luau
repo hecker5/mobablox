@@ -198,25 +198,8 @@ function TrainingMap.matchInfo(info)
 	flag.CFrame = CFrame.new(point + Vector3.new(0, 12, 0))
 	flag.Parent = folder
 
+	-- The dummies, targets and stations are wired by TrainingService from the markers
 	local dummySpots = {}
-	for _, kind in { "static_dummy", "shooter_dummy" } do
-		for _, m in mk[kind] or {} do
-			table.insert(dummySpots, { position = m.position, team = "Dummy" })
-		end
-	end
-	for _, kind in { "moving_dummy", "rail_dummy" } do
-		for _, m in mk[kind] or {} do
-			local a, b = m.path[1], m.path[#m.path]
-			if m.loop then
-				b = m.path[math.floor(#m.path / 2) + 1] -- across the loop
-			end
-			table.insert(dummySpots, { position = (a + b) / 2, patrol = (b - a) / 2, team = "Dummy" })
-		end
-	end
-	-- Training is solo: every player is on the first team, so the allies are too
-	for _, m in mk.ally_dummy or {} do
-		table.insert(dummySpots, { position = m.position, team = Config.Teams[1].name })
-	end
 
 	return {
 		mode = "Training", -- solo practice: no rounds, timer or capture
@@ -231,77 +214,10 @@ function TrainingMap.matchInfo(info)
 	}
 end
 
--- Dusk just after maghrib: a low warm sun with long shadows, orange-to-violet sky, warm lanterns.
--- Lighting.LightingStyle = Realistic + PrioritizeLightingQuality (the old Technology = Future)
--- are set in the place file by tools/build_place.py; scripts can't change them.
-TrainingMap.DUSK = {
-	ClockTime = 17.85, -- the sun just above the horizon (it sets toward Roblox -X)
-	GeographicLatitude = 24.7,
-	Brightness = 1.3,
-	Ambient = Color3.fromRGB(52, 40, 62),
-	OutdoorAmbient = Color3.fromRGB(124, 100, 124),
-	ColorShift_Top = Color3.fromRGB(255, 150, 90),
-	ColorShift_Bottom = Color3.fromRGB(60, 40, 70),
-	EnvironmentDiffuseScale = 1,
-	EnvironmentSpecularScale = 0.6,
-	ShadowSoftness = 0.15,
-	ExposureCompensation = -0.25,
-	GlobalShadows = true,
-	FogEnd = 100000,
-}
-
-local function effect(class, name, props)
-	local e = Lighting:FindFirstChild(name)
-	if not (e and e:IsA(class)) then
-		if e then
-			e:Destroy()
-		end
-		e = Instance.new(class)
-		e.Name = name
-		e.Parent = Lighting
-	end
-	for k, v in props do
-		e[k] = v
-	end
-	return e
-end
-
-function TrainingMap.applyLighting(preset)
-	preset = preset or TrainingMap.DUSK
-	for k, v in preset do
-		Lighting[k] = v
-	end
-	-- Smaller sun disc, stars coming out; the sky keeps Roblox's default textures
-	effect("Sky", "KafuSky", {
-		SunAngularSize = 14,
-		MoonAngularSize = 3,
-		StarCount = 2500,
-		CelestialBodiesShown = true,
-	})
-	-- Orange glow around the sun, violet away from it
-	effect("Atmosphere", "KafuAtmosphere", {
-		Density = 0.3,
-		Offset = 0.25,
-		Color = Color3.fromRGB(255, 150, 96),
-		Decay = Color3.fromRGB(92, 58, 140),
-		Glare = 2.2,
-		Haze = 1.2,
-	})
-	effect("ColorCorrectionEffect", "KafuGrade", {
-		Brightness = 0,
-		Contrast = 0.15,
-		Saturation = 0,
-		TintColor = Color3.fromRGB(255, 232, 228),
-	})
-	effect("BloomEffect", "KafuBloom", {
-		Intensity = 0.55,
-		Size = 26,
-		Threshold = 1.5,
-	})
-	effect("SunRaysEffect", "KafuSunRays", {
-		Intensity = 0.05,
-		Spread = 0.55,
-	})
+-- Lighting presets live in Shared.Maps.TrainingLighting (the client switches them from the
+-- menu settings: maghrib / isha). The server sets maghrib.
+function TrainingMap.applyLighting(name)
+	require(ReplicatedStorage.Shared.Maps.TrainingLighting).apply(name or "Maghrib")
 end
 
 return TrainingMap

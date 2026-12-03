@@ -40,7 +40,7 @@ local function units()
 	local dummies = Workspace:FindFirstChild("KafuDummies")
 	if dummies then
 		for _, dummy in dummies:GetChildren() do
-			if dummy:IsA("Model") then
+			if dummy:IsA("Model") and not dummy:GetAttribute("NoPlate") then -- targets have no plate
 				table.insert(list, dummy)
 			end
 		end

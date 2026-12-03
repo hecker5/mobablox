@@ -29,7 +29,7 @@ Roblox hero shooter (Overwatch/Paladins style) with a **Najdi Saudi** identity. 
 | 2 | Per-hero test | ✅ `docs/phases/PHASE_2_hero_test.md` |
 | 3 | Melee fix | ✅ `docs/phases/PHASE_3_melee.md` |
 | 4 | HUD/UI (Clean Pro look, red enemy bars, side kill notices with portraits) | ✅ `docs/phases/PHASE_4_hud.md` |
-| **5** | **Main menu + hero shop + Najdi training map built in Blender** (owner moved it first on 2026-12-02) | **IN PROGRESS**: references + Blender map approved; kit imported once into Studio (`KafuMaps/Training`), map built from `TrainingLayout` with dusk lighting, training is solo; main menu built as a flat screen from the reference art (العب → تدريب → hero → map, M back), waiting for the owner's OK on the menu and the map look before wiring the dummies. `docs/phases/PHASE_5_menu_map.md` |
+| **5** | **Main menu + hero shop + Najdi training map built in Blender** (owner moved it first on 2026-12-02) | **IN PROGRESS**: references + Blender map approved; kit imported once into Studio (`KafuMaps/Training`), map built from `TrainingLayout` with dusk lighting, training is solo; main menu built as a flat screen from the reference art (العب → تدريب → hero → map, M back); training stations wired (dummies, shooters + lever, aim challenge, healing majlis) and a مغرب/عشاء setting. Shop, missions, levels and Robux deferred until after the ability phase. `docs/phases/PHASE_5_menu_map.md` |
 | 6 | Ability redesign: coherent, self-contained kits + the 13th hero | Plan PARKED at round 1 (tanks v3, waiting for the owner's verdict) in `docs/ABILITY_REDESIGN.md`. Implementation comes after the plan is approved. |
 | 7 | Keyframe animation (keep `MeleeSweep` in sync) | later |
 | 8 | VFX | later |
