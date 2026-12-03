@@ -94,6 +94,8 @@ function StatusService.clear(model: Model)
 		"CCImmuneUntil",
 		"ImmortalUntil",
 		"RageUntil",
+		"PowerUntil",
+		"VanishUntil",
 	} do
 		model:SetAttribute(attribute, nil)
 	end
@@ -253,18 +255,11 @@ function StatusService.knockbackFrom(model: Model, fromPos: Vector3, power: numb
 	StatusService.impulse(model, direction * power + Vector3.new(0, up or 15, 0))
 end
 
--- A small push away from a melee hit (no jump, no stun): a short horizontal
--- slide so the victim visibly reacts. Players get it through their client.
-function StatusService.shove(model: Model, fromPos: Vector3, speed: number)
-	local root = CombatService.getRoot(model)
-	if not root or speed <= 0 or immuneToCC(model) then
-		return
-	end
-	local flat = Vector3.new(root.Position.X - fromPos.X, 0, root.Position.Z - fromPos.Z)
-	local direction = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
+-- A short horizontal slide (0.12 s). Players get it through their client.
+local function slide(model: Model, root: BasePart, velocity: Vector3)
 	local player = Players:GetPlayerFromCharacter(model)
 	if player then
-		ImpulseRemote:FireClient(player, direction * speed, "shove")
+		ImpulseRemote:FireClient(player, velocity, "shove")
 		return
 	end
 	if root.Anchored then
@@ -275,6 +270,10 @@ function StatusService.shove(model: Model, fromPos: Vector3, speed: number)
 		attachment.Name = "RootAttachment"
 		attachment.Parent = root
 	end
+	local old = root:FindFirstChild("KafuShove")
+	if old then
+		old:Destroy()
+	end
 	local force = Instance.new("LinearVelocity")
 	force.Name = "KafuShove"
 	force.Attachment0 = attachment
@@ -282,12 +281,37 @@ function StatusService.shove(model: Model, fromPos: Vector3, speed: number)
 	force.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
 	force.PrimaryTangentAxis = Vector3.xAxis
 	force.SecondaryTangentAxis = Vector3.zAxis
-	force.PlaneVelocity = Vector2.new(direction.X, direction.Z) * speed
+	force.PlaneVelocity = Vector2.new(velocity.X, velocity.Z)
 	force.MaxForce = 2e5
 	force.Parent = root
 	task.delay(0.12, function()
 		force:Destroy()
 	end)
+end
+
+-- A small push away from a melee hit (no jump, no stun): a short horizontal
+-- slide so the victim visibly reacts. Players get it through their client.
+function StatusService.shove(model: Model, fromPos: Vector3, speed: number)
+	local root = CombatService.getRoot(model)
+	if not root or speed <= 0 or immuneToCC(model) then
+		return
+	end
+	local flat = Vector3.new(root.Position.X - fromPos.X, 0, root.Position.Z - fromPos.Z)
+	local direction = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
+	slide(model, root, direction * speed)
+end
+
+-- Drags a unit a little toward a point (Siraj's vortex calls this every tick).
+function StatusService.drag(model: Model, toPos: Vector3, speed: number)
+	local root = CombatService.getRoot(model)
+	if not root or speed <= 0 or immuneToCC(model) then
+		return
+	end
+	local flat = Vector3.new(toPos.X - root.Position.X, 0, toPos.Z - root.Position.Z)
+	if flat.Magnitude < 0.5 then
+		return
+	end
+	slide(model, root, flat.Unit * math.min(speed, flat.Magnitude / 0.12))
 end
 
 -- Pulls a unit so it lands at toPos (in front of the puller). The arc is
@@ -334,6 +358,61 @@ function StatusService.poison(model: Model, attacker: Player?, spec, abilityName
 			byAttacker[key] = nil
 		end
 	end)
+end
+
+-- Siraj's light marks: each orb hit adds one (up to max) for this attacker.
+-- The count is shown on the enemy (attribute LightMarks) and fades after a while.
+local lightMarks = setmetatable({}, { __mode = "k" }) -- [model] = { [attacker] = { count, token } }
+local function showMarks(model: Model)
+	local best = 0
+	for _, entry in lightMarks[model] or {} do
+		best = math.max(best, entry.count)
+	end
+	model:SetAttribute("LightMarks", if best > 0 then best else nil)
+end
+
+function StatusService.addLightMark(model: Model, attacker: Player, max: number, duration: number)
+	local byAttacker = lightMarks[model]
+	if not byAttacker then
+		byAttacker = {}
+		lightMarks[model] = byAttacker
+	end
+	local entry = byAttacker[attacker] or { count = 0 }
+	entry.count = math.min(max, entry.count + 1)
+	local token = {}
+	entry.token = token
+	byAttacker[attacker] = entry
+	showMarks(model)
+	task.delay(duration, function()
+		if byAttacker[attacker] == entry and entry.token == token then
+			byAttacker[attacker] = nil
+			showMarks(model)
+		end
+	end)
+end
+
+-- Removes this attacker's marks from the unit and returns how many there were.
+function StatusService.takeLightMarks(model: Model, attacker: Player): number
+	local byAttacker = lightMarks[model]
+	local entry = byAttacker and byAttacker[attacker]
+	if not entry then
+		return 0
+	end
+	byAttacker[attacker] = nil
+	showMarks(model)
+	return entry.count
+end
+
+function StatusService.lightMarksOf(model: Model, attacker: Player): number
+	local byAttacker = lightMarks[model]
+	local entry = byAttacker and byAttacker[attacker]
+	return if entry then entry.count else 0
+end
+
+-- More damage dealt and healing done (Siraj's ignition): value 0.1 = +10%.
+function StatusService.power(model: Model, value: number, duration: number)
+	model:SetAttribute("PowerValue", value)
+	model:SetAttribute("PowerUntil", now() + duration)
 end
 
 function StatusService.addHealOverTime(healer: Player?, target: Model, perSecond: number, duration: number)

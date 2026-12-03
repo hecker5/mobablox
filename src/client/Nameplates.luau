@@ -16,6 +16,8 @@ local ENEMY_RANGE = 70
 local ALLY_RANGE = 120
 local BAR_WIDTH = 100
 local LOS_INTERVAL = 0.1
+local MAX_MARKS = 4
+local MARK_COLOR = Color3.fromRGB(255, 205, 100)
 
 local create = UIKit.create
 local plates = {} -- [model] = refs
@@ -40,7 +42,7 @@ local function units()
 	local dummies = Workspace:FindFirstChild("KafuDummies")
 	if dummies then
 		for _, dummy in dummies:GetChildren() do
-			if dummy:IsA("Model") and not dummy:GetAttribute("NoPlate") then -- targets have no plate
+			if dummy:IsA("Model") then -- targets (NoPlate) only get mark diamonds
 				table.insert(list, dummy)
 			end
 		end
@@ -149,6 +151,71 @@ local function inSight(origin: Vector3, model: Model, head: BasePart): boolean
 	return hit.Transparency > 0.6 or hit:FindFirstAncestorOfClass("Model") ~= nil and hit:FindFirstAncestorOfClass("Model"):FindFirstChildOfClass("Humanoid") ~= nil
 end
 
+-- Siraj's light marks: a row of diamonds over a marked enemy, one lit per mark.
+-- Its own billboard, so it shows on units without a health bar too.
+local markBoards = {} -- [model] = { billboard, pips, head, visible }
+
+local function buildMarks(head: BasePart)
+	local billboard = create("BillboardGui", {
+		Name = "KafuMarks",
+		Adornee = head,
+		Size = UDim2.fromOffset(MAX_MARKS * 15, 14),
+		StudsOffsetWorldSpace = Vector3.new(0, 3.5, 0),
+		AlwaysOnTop = true,
+		LightInfluence = 0,
+		ResetOnSpawn = false,
+		Enabled = false,
+		Parent = playerGui,
+	}, {
+		create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 6),
+		}),
+	})
+	local pips = {}
+	for i = 1, MAX_MARKS do
+		pips[i] = create("Frame", {
+			Size = UDim2.fromOffset(9, 9),
+			Rotation = 45,
+			BackgroundColor3 = MARK_COLOR,
+			BorderSizePixel = 0,
+			LayoutOrder = i,
+			Parent = billboard,
+		}, { UIKit.stroke(Color3.fromRGB(40, 25, 5), 1.5, 0.1) })
+	end
+	return { billboard = billboard, pips = pips, head = head, visible = false }
+end
+
+local function updateMarks(model: Model, head: BasePart, ally: boolean, alive: boolean, origin: Vector3, checkSight: boolean)
+	local count = if ally or not alive then 0 else (model:GetAttribute("LightMarks") or 0)
+	local board = markBoards[model]
+	if count <= 0 then
+		if board then
+			board.billboard.Enabled = false
+		end
+		return
+	end
+	if board and (board.head ~= head or board.billboard.Parent == nil) then
+		board.billboard:Destroy()
+		board = nil
+	end
+	if not board then
+		board = buildMarks(head)
+		markBoards[model] = board
+		board.visible = inSight(origin, model, head)
+	elseif checkSight then
+		board.visible = inSight(origin, model, head)
+	end
+	local vanished = (model:GetAttribute("VanishUntil") or 0) > Workspace:GetServerTimeNow()
+	board.billboard.Enabled = board.visible and not vanished and (head.Position - origin).Magnitude <= ENEMY_RANGE + 20
+	for i, pip in board.pips do
+		pip.BackgroundTransparency = if i <= count then 0 else 0.8
+		pip.BackgroundColor3 = if count >= MAX_MARKS then Color3.fromRGB(255, 250, 225) else MARK_COLOR
+	end
+end
+
 local function update(dt: number)
 	local camera = Workspace.CurrentCamera
 	if not camera then
@@ -170,6 +237,11 @@ local function update(dt: number)
 		if humanoid and head and head:IsA("BasePart") then
 			seen[model] = true
 			humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+			local team = teamOf(model)
+			local ally = myTeam ~= nil and team == myTeam
+			updateMarks(model, head, ally, humanoid.Health > 0, origin, checkSight)
+		end
+		if humanoid and head and head:IsA("BasePart") and not model:GetAttribute("NoPlate") then
 			local refs = plates[model]
 			if refs and (refs.head ~= head or refs.billboard.Parent == nil) then
 				refs.billboard:Destroy()
@@ -184,7 +256,9 @@ local function update(dt: number)
 			local ally = myTeam ~= nil and team == myTeam
 			local distance = (head.Position - origin).Magnitude
 			local alive = humanoid.Health > 0
-			local show = alive and distance <= (if ally then ALLY_RANGE else ENEMY_RANGE)
+			-- A vanished enemy (Siraj) shows nothing at all
+			local vanished = not ally and (model:GetAttribute("VanishUntil") or 0) > now
+			local show = alive and not vanished and distance <= (if ally then ALLY_RANGE else ENEMY_RANGE)
 			if show and not ally then
 				if checkSight then
 					refs.visible = inSight(origin, model, head)
@@ -224,9 +298,15 @@ local function update(dt: number)
 	end
 
 	for model, refs in plates do
-		if not seen[model] then
+		if not seen[model] or model:GetAttribute("NoPlate") then
 			refs.billboard:Destroy()
 			plates[model] = nil
+		end
+	end
+	for model, board in markBoards do
+		if not seen[model] then
+			board.billboard:Destroy()
+			markBoards[model] = nil
 		end
 	end
 end

@@ -411,6 +411,15 @@ end
 
 -- Deals damage. attacker may be nil (environment). info = { ability, isHead, team }
 -- Returns the amount actually dealt.
+-- Siraj's ignition: a short boost to everything a hero deals and heals.
+function CombatService.powerOf(player: Player?): number
+	local character = player and player.Character
+	if character and (character:GetAttribute("PowerUntil") or 0) > CombatService.now() then
+		return 1 + (character:GetAttribute("PowerValue") or 0)
+	end
+	return 1
+end
+
 function CombatService.damage(attacker: Player?, target: Model, amount: number, info): number
 	info = info or {}
 	if amount <= 0 or not CombatService.isAlive(target) then
@@ -423,6 +432,7 @@ function CombatService.damage(attacker: Player?, target: Model, amount: number, 
 
 	local humanoid = CombatService.getHumanoid(target)
 	local now = CombatService.now()
+	amount *= CombatService.powerOf(attacker)
 	local function active(attribute)
 		return (target:GetAttribute(attribute) or 0) > now
 	end
@@ -498,6 +508,7 @@ function CombatService.heal(healer: Player?, target: Model, amount: number, info
 		end
 	end
 	local humanoid = CombatService.getHumanoid(target)
+	amount *= CombatService.powerOf(healer)
 	local newHealth, healed = Combat.computeHeal(humanoid.Health, humanoid.MaxHealth, amount)
 	if healed <= 0 then
 		return 0

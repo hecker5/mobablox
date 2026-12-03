@@ -13,6 +13,9 @@ local player = Players.LocalPlayer
 
 local ClientState = {}
 
+-- The ally under the crosshair while the hero has a touch heal (Siraj), for the HUD prompt
+ClientState.touchTarget = nil :: Model?
+
 local serverReadyAt = {} -- from the server
 local localReadyAt = {} -- local prediction (rapid-fire abilities the server doesn't report every time)
 local charges = {}

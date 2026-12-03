@@ -137,6 +137,26 @@ local function buildCrosshair()
 	end
 	refs.crosshair = holder
 	refs.hitMarker = hit
+	-- Siraj: "press RMB" when an ally is under the crosshair and the touch is ready
+	refs.touchPrompt = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0.5, 26),
+		Size = UDim2.fromOffset(120, 24),
+		BackgroundColor3 = Color3.fromRGB(20, 16, 12),
+		BackgroundTransparency = 0.25,
+		Visible = false,
+		Parent = gui,
+	}, {
+		corner(6),
+		UIKit.stroke(Color3.fromRGB(255, 205, 110), 1.5, 0.1),
+		label({
+			Size = UDim2.fromScale(1, 1),
+			TextScaled = false,
+			TextSize = 16,
+			Text = "اضغط RMB",
+			TextColor3 = Color3.fromRGB(255, 225, 160),
+		}),
+	})
 end
 
 local function buildTopBar()
@@ -865,6 +885,12 @@ local function updatePlayer(t: number, dt: number)
 	local alive = humanoid ~= nil and humanoid.Health > 0
 
 	refs.crosshair.Visible = alive and hero ~= nil and not ScopeUI.isScoped()
+	local touch = hero and hero.abilities.Secondary
+	refs.touchPrompt.Visible = alive
+		and touch ~= nil
+		and touch.type == "Touch"
+		and ClientState.touchTarget ~= nil
+		and ClientState.isReady("Secondary", touch)
 
 	UIKit.setPortrait(refs.portrait, heroId)
 	refs.portraitStroke.Color = UIKit.teamColor(player.Team and player.Team.Name)

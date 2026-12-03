@@ -1536,7 +1536,8 @@ return {
 		},
 	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000013"><Properties><string name="Name">Siraj</string><ProtectedString name="Source"><![CDATA[-- سراج: Support with a lantern. Heal beam, healing lantern, team-wide light.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000013"><Properties><string name="Name">Siraj</string><ProtectedString name="Source"><![CDATA[-- سراج: Support with a lantern. Light orbs that mark enemies, a healing touch,
+-- a vanishing step, and an ignition that burns the marks.
 return {
 	id = "Siraj",
 	name = "Siraj",
@@ -1548,72 +1549,83 @@ return {
 	health = 225,
 	speed = 18,
 	ultCost = 2000,
-	description = "فانوسه ينوّر الدرب ويشفي الربع. يحرق اللي يقرب منه.",
+	description = "شرار فانوسه يعلّم الأعداء، ولمسته تشفي الربع. يختفي ويشعل العلامات.",
 
 	abilities = {
 		Primary = {
-			name = "Healing Light",
-			arabic = "نور الشفاء",
-			description = "امسك الزر وأشّر على حليف: شعاع نور يشفيه 85 بالثانية.",
-			anim = "Channel",
-			type = "Beam",
-			input = "hold",
-			healPerSecond = 85,
-			range = 22,
+			name = "Lantern Sparks",
+			arabic = "شرار الفانوس",
+			description = "كرات نور من يدك: 45 ضرر، 6 طلقات، R للتعبئة. كل إصابة تحط علامة على العدو (لين 4).",
+			anim = "Point",
+			type = "Projectile",
+			input = "repeat",
+			cooldown = 0.42,
+			damage = 45,
+			speed = 75,
+			range = 90,
+			hitRadius = 1,
+			visual = "LightOrb",
+			ammo = 6,
+			reloadTime = 1.4,
+			lightMark = { max = 4, duration = 8 },
 		},
 		Secondary = {
-			name = "Lantern Flame",
-			arabic = "لهب الفانوس",
-			description = "امسك الزر: لهب قريب يحرق الأعداء قدامك.",
-			swing = "Thrust",
-			type = "Melee",
-			input = "repeat",
-			cooldown = 0.15,
-			damage = 10,
-			range = 11,
-			arc = 40,
-			visual = "Flame",
+			name = "Touch of Light",
+			arabic = "لمسة النور",
+			description = "أشّر على حليف واضغط: يتشافى 110 وأنت تتشافى 40.",
+			anim = "Point",
+			type = "Touch",
+			input = "press",
+			cooldown = 4,
+			range = 40,
+			angle = 7,
+			heal = 110,
+			selfHeal = 40,
 		},
 		Mobility = {
-			name = "Ember Glide",
-			arabic = "انزلاق الجمر",
-			description = "تقفز لفوق وتنزل ببطء، عشان توصل للأسطح.",
-			type = "Glide",
-			anim = "Raise",
+			name = "Vanishing",
+			arabic = "الغياب",
+			description = "تختفي عن الأعداء 2.5 ثانية وتصير أسرع. أي هجوم يكشفك.",
+			type = "Buff",
+			effect = "Vanish",
+			target = "self",
 			input = "press",
-			cooldown = 7,
-			boost = 32,
-			duration = 2,
+			cooldown = 10,
+			duration = 2.5,
+			speedMult = 1.3,
 		},
 		Ability = {
-			name = "Lantern Post",
-			arabic = "فانوس الحوش",
-			description = "تحط فانوس في الأرض يشفي كل الحلفاء حوله 40 بالثانية لمدة 10 ثواني.",
-			anim = "Place",
-			type = "Deployable",
+			name = "Ignition",
+			arabic = "الاشتعال",
+			description = "كل عدو معلّم قدامك (لين 60 خطوة) ياخذ 25 لكل علامة، واللي عليه 4 علامات ينشل ثانية. كل علامة تعطيك +2% ضرر وشفاء 6 ثواني (لين 20%) وتشفيك 15.",
+			anim = "Raise",
+			type = "Ignite",
 			input = "press",
-			cooldown = 14,
-			kind = "HealZone",
-			maxRange = 18,
-			lifetime = 10,
-			radius = 11,
-			healPerSecond = 40,
-			max = 1,
+			cooldown = 8,
+			range = 60,
+			viewAngle = 55,
+			damagePerMark = 25,
+			stunAt = 4,
+			stun = 1,
+			perMark = 0.02,
+			cap = 0.2,
+			buffDuration = 6,
+			selfHealPerMark = 15,
 		},
 		Ultimate = {
-			name = "Dawn Light",
-			arabic = "نور الفجر",
-			description = "نور قوي يشفي الحلفاء حولك 140 بالثانية ويقلل الضرر عليهم 40% لمدة 4 ثواني.",
-			anim = "Raise",
-			type = "AreaEffect",
+			name = "Lantern Vortex",
+			arabic = "دوّامة السراج",
+			description = "ترمي كرة نور: وين ما تطيح تسحب الأعداء لوسطها ثانيتين.",
+			anim = "Throw",
+			type = "Projectile",
 			input = "press",
-			at = "self",
-			radius = 22,
-			duration = 4,
-			tick = 0.25,
-			healPerTick = 35,
-			damageReduction = 0.4,
-			visual = "Glow",
+			speed = 70,
+			range = 60,
+			hitRadius = 1.4,
+			gravity = 35,
+			lob = 0.18,
+			visual = "LightBall",
+			vortex = { radius = 12, duration = 2, tick = 0.1, pull = 26 },
 		},
 	},
 }
@@ -88366,27 +88378,6 @@ local function shieldDefinition(state)
 end
 
 ---------------------------------------------------------------------------
--- Beam (Siraj)
----------------------------------------------------------------------------
-
-local function stopBeam(state)
-	if state.beam then
-		CombatService.effect("Beam", { owner = state.player.Character, on = false })
-		state.beam = nil
-	end
-end
-
-local function startBeam(ctx, def): boolean
-	local target = CombatService.findInCrosshair(ctx.team, ctx.shotStart, ctx.dir, def.range, true, 15, ctx.char)
-	if not target then
-		return false
-	end
-	ctx.state.beam = { target = target, def = def, lastSeen = now() }
-	CombatService.effect("Beam", { owner = ctx.char, target = target, on = true, color = ctx.hero.color })
-	return true
-end
-
----------------------------------------------------------------------------
 -- Orb (Najma)
 ---------------------------------------------------------------------------
 
@@ -88550,55 +88541,23 @@ local function createDeployable(ctx, def, ground: Vector3)
 	local color = ctx.hero.color
 	local flat = CFrame.new(ground) * CFrame.Angles(0, 0, math.rad(90))
 
-	if def.kind == "HealZone" then
+	newPart({
+		Name = "Plate",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.3, 2.6, 2.6),
+		CFrame = flat + Vector3.new(0, 0.15, 0),
+		Material = Enum.Material.Metal,
+		Color = Color3.fromRGB(45, 40, 35),
+	}).Parent = model
+	for i = 1, 6 do
+		local angle = i / 6 * math.pi * 2
 		newPart({
-			Name = "Pole",
-			Size = Vector3.new(0.4, 5, 0.4),
-			CFrame = CFrame.new(ground + Vector3.new(0, 2.5, 0)),
-			Material = Enum.Material.Wood,
-			Color = Color3.fromRGB(105, 70, 40),
-		}).Parent = model
-		local lamp = newPart({
-			Name = "Lamp",
-			Size = Vector3.new(1.3, 1.6, 1.3),
-			CFrame = CFrame.new(ground + Vector3.new(0, 5.6, 0)),
+			Name = "Tooth",
+			Size = Vector3.new(0.2, 0.6, 0.2),
+			CFrame = CFrame.new(ground + Vector3.new(math.cos(angle) * 1.1, 0.5, math.sin(angle) * 1.1)),
 			Material = Enum.Material.Neon,
 			Color = color,
-		})
-		local light = Instance.new("PointLight")
-		light.Color = color
-		light.Range = def.radius * 1.6
-		light.Brightness = 3
-		light.Parent = lamp
-		lamp.Parent = model
-		newPart({
-			Name = "Ring",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(0.15, def.radius * 2, def.radius * 2),
-			CFrame = flat + Vector3.new(0, 0.1, 0),
-			Material = Enum.Material.Neon,
-			Color = color,
-			Transparency = 0.75,
 		}).Parent = model
-	else
-		newPart({
-			Name = "Plate",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(0.3, 2.6, 2.6),
-			CFrame = flat + Vector3.new(0, 0.15, 0),
-			Material = Enum.Material.Metal,
-			Color = Color3.fromRGB(45, 40, 35),
-		}).Parent = model
-		for i = 1, 6 do
-			local angle = i / 6 * math.pi * 2
-			newPart({
-				Name = "Tooth",
-				Size = Vector3.new(0.2, 0.6, 0.2),
-				CFrame = CFrame.new(ground + Vector3.new(math.cos(angle) * 1.1, 0.5, math.sin(angle) * 1.1)),
-				Material = Enum.Material.Neon,
-				Color = color,
-			}).Parent = model
-		end
 	end
 	model.Parent = CombatService.effectsFolder
 
@@ -88612,28 +88571,21 @@ local function createDeployable(ctx, def, ground: Vector3)
 	task.spawn(function()
 		local endTime = now() + def.lifetime
 		while deployable.alive and now() < endTime do
-			if def.kind == "HealZone" then
-				for _, ally in CombatService.alliesInRadius(team, ground, def.radius) do
-					CombatService.heal(player, ally, def.healPerSecond * 0.25)
-				end
-				task.wait(0.25)
-			else
-				local victims = CombatService.enemiesInRadius(team, ground, def.triggerRadius)
-				if #victims > 0 then
-					for _, enemy in victims do
-						CombatService.damage(player, enemy, def.damage or 0, { ability = def.arabic })
-						if def.stun then
-							StatusService.stun(enemy, def.stun)
-						end
-						if def.reveal then
-							StatusService.reveal(enemy, def.reveal)
-						end
+			local victims = CombatService.enemiesInRadius(team, ground, def.triggerRadius)
+			if #victims > 0 then
+				for _, enemy in victims do
+					CombatService.damage(player, enemy, def.damage or 0, { ability = def.arabic })
+					if def.stun then
+						StatusService.stun(enemy, def.stun)
 					end
-					CombatService.effect("Explosion", { position = ground, radius = def.triggerRadius, color = color })
-					break
+					if def.reveal then
+						StatusService.reveal(enemy, def.reveal)
+					end
 				end
-				task.wait(0.1)
+				CombatService.effect("Explosion", { position = ground, radius = def.triggerRadius, color = color })
+				break
 			end
+			task.wait(0.1)
 		end
 		if deployable.alive then
 			deployable.destroy()
@@ -88662,6 +88614,7 @@ local holdHandlers = {}
 local startRage -- defined below (used by Buff)
 local fireCounterWave -- defined below (used by Buff)
 local fireProjectiles, teleportTo, reaperCircle, endReaperStep -- defined below (Hassad)
+local startVortex, endVanish -- defined below (Siraj)
 local reviveHandler = nil -- set by HeroService: (player, team, position) -> number revived
 
 function AbilityService.setReviveHandler(callback)
@@ -88915,37 +88868,7 @@ fireCounterWave = function(state, wave, abilityName: string)
 end
 
 handlers.Melee = function(ctx, def, _, extra)
-	if def.visual ~= "Flame" then
-		return weaponSwing(ctx, def, extra)
-	end
-	-- Siraj's flame: a short cone in front (no blade to follow)
-	ctx.state.lastMelee = now()
-	local origin = ctx.head.Position
-	local hits = {}
-	for _, target in CombatService.enemiesInCone(ctx.team, origin, ctx.dir, def.range, def.arc, { ctx.char }) do
-		CombatService.damage(ctx.player, target, def.damage, { ability = def.arabic })
-		local targetRoot = CombatService.getRoot(target)
-		if targetRoot then
-			table.insert(hits, targetRoot.Position)
-		end
-	end
-	-- The flame also hits an enemy barrier in front
-	local hit = CombatService.raycast(origin, ctx.dir * def.range, ctx.team, { ctx.char })
-	if hit and hit.kind == "barrier" then
-		Barriers.damage(hit.part, def.damage, hit.position)
-	end
-	CombatService.effect("Swing", {
-		model = ctx.char,
-		style = def.swing or "Thrust",
-		visual = def.visual,
-		origin = origin,
-		direction = ctx.dir,
-		range = def.range,
-		arc = def.arc,
-		color = ctx.hero.color,
-		hits = hits,
-	})
-	return true
+	return weaponSwing(ctx, def, extra)
 end
 
 handlers.Hitscan = function(ctx, def)
@@ -89031,6 +88954,9 @@ local function applyHitEffects(ctx, def, model: Model, position: Vector3, direct
 	if def.poison then
 		StatusService.poison(model, ctx.player, def.poison, def.arabic)
 	end
+	if def.lightMark and CombatService.isAlive(model) then
+		StatusService.addLightMark(model, ctx.player, def.lightMark.max, def.lightMark.duration)
+	end
 end
 
 local function setMode(ctx, nextMode: string): boolean
@@ -89094,6 +89020,8 @@ handlers.Projectile = function(ctx, def, slot)
 		Wave = "Heavy",
 		Star = "Magic",
 		Bolt = "Magic",
+		LightOrb = "Magic",
+		LightBall = "Magic",
 		Arrow = "Bow",
 		Water = "Water",
 	}
@@ -89168,7 +89096,7 @@ fireProjectiles = function(ctx, def, origin: Vector3, baseDirection: Vector3, ro
 			pierce = def.pierce,
 			damage = def.damage or def.splashDamage,
 			chainOwner = if def.chain then ctx.char else nil,
-			explodeAtEnd = def.splashRadius ~= nil or def.teleportOnImpact == true,
+			explodeAtEnd = def.splashRadius ~= nil or def.teleportOnImpact == true or def.vortex ~= nil,
 			ignore = { ctx.char },
 			onHitUnit = function(model, position)
 				applyHitEffects(ctx, def, model, position, direction)
@@ -89176,6 +89104,9 @@ fireProjectiles = function(ctx, def, origin: Vector3, baseDirection: Vector3, ro
 			onImpact = function(position, directModel)
 				if def.teleportOnImpact then
 					teleportTo(ctx, position, direction)
+				end
+				if def.vortex then
+					startVortex(ctx, position, def.vortex)
 				end
 				if def.splashHeal then
 					-- Ghaith's splash: heals allies and hurts enemies where it lands
@@ -89465,13 +89396,9 @@ handlers.Leap = function(ctx, def, _, extra)
 	return true
 end
 
--- Hover and Glide are pure movement: the client moves, the server just tracks the cooldown.
+-- Hover is pure movement: the client moves, the server just tracks the cooldown.
 handlers.Hover = function(ctx, def)
 	CombatService.effect("Float", { model = ctx.char, duration = def.duration, color = ctx.hero.color, kind = "Hover" })
-	return true
-end
-handlers.Glide = function(ctx, def)
-	CombatService.effect("Float", { model = ctx.char, duration = def.duration, color = ctx.hero.color, kind = "Glide" })
 	return true
 end
 
@@ -89788,6 +89715,18 @@ handlers.Buff = function(ctx, def)
 					endReaperStep(state)
 				end
 			end)
+		elseif effect == "Vanish" then
+			-- Siraj: gone from enemy eyes (their clients hide him), and quicker; any attack ends it
+			local state, life = ctx.state, ctx.state.lifeId
+			local untilTime = now() + def.duration
+			state.vanishUntil = untilTime
+			target:SetAttribute("VanishUntil", untilTime)
+			StatusService.setSpeedMod(target, "Vanish", def.speedMult)
+			task.delay(def.duration, function()
+				if state.lifeId == life and state.vanishUntil == untilTime then
+					endVanish(state)
+				end
+			end)
 		elseif effect == "WolfEye" then
 			-- Theeb: every enemy shows through walls, shots charge at once and pierce bodies
 			StatusService.reveal(target, def.duration)
@@ -89872,6 +89811,106 @@ handlers.Attach = function(ctx, def)
 	ctx.state.orbTarget = target or ctx.char
 	ctx.player:SetAttribute("OrbTarget", if target then target.Name else ctx.char.Name)
 	return true
+end
+
+---------------------------------------------------------------------------
+-- Siraj
+---------------------------------------------------------------------------
+
+endVanish = function(state)
+	state.vanishUntil = 0
+	local character = state.player.Character
+	if character then
+		character:SetAttribute("VanishUntil", 0)
+		StatusService.setSpeedMod(character, "Vanish", nil)
+	end
+end
+
+-- Touch of Light: heals the ally under the crosshair, and Siraj a little
+handlers.Touch = function(ctx, def)
+	local target = CombatService.findInCrosshair(ctx.team, ctx.shotStart, ctx.dir, def.range, true, def.angle or 7, ctx.char)
+	if not target then
+		return false
+	end
+	CombatService.heal(ctx.player, target, def.heal)
+	CombatService.heal(ctx.player, ctx.char, def.selfHeal, { noCredit = true })
+	CombatService.effect("Touch", { model = ctx.char, target = target, color = ctx.hero.color })
+	return true
+end
+
+-- Ignition: burns every mark on enemies in front of him, and he takes their light
+handlers.Ignite = function(ctx, def)
+	local origin = ctx.shotStart
+	local cosView = math.cos(math.rad(def.viewAngle or 55))
+	local burned = {}
+	local total = 0
+	for _, enemy in CombatService.enemiesInRadius(ctx.team, ctx.root.Position, def.range) do
+		local marks = StatusService.lightMarksOf(enemy, ctx.player)
+		local enemyRoot = CombatService.getRoot(enemy)
+		if marks > 0 and enemyRoot then
+			local offset = enemyRoot.Position - origin
+			local inView = offset.Magnitude < 4 or offset.Unit:Dot(ctx.dir) >= cosView
+			if inView and CombatService.hasLineOfSight(origin, enemy, ctx.team, { ctx.char }) then
+				table.insert(burned, { model = enemy, marks = marks })
+				total += marks
+			end
+		end
+	end
+	if total == 0 then
+		return false
+	end
+	for _, entry in burned do
+		local enemy, marks = entry.model, entry.marks
+		StatusService.takeLightMarks(enemy, ctx.player)
+		local full = marks >= def.stunAt
+		CombatService.damage(ctx.player, enemy, def.damagePerMark * marks, { ability = def.arabic, crit = full })
+		if full then
+			-- Four marks are hard to build: this stun is allowed its full second
+			StatusService.stun(enemy, def.stun, true)
+		end
+		local enemyRoot = CombatService.getRoot(enemy)
+		if enemyRoot then
+			CombatService.effect("Ignite", {
+				from = ctx.muzzle,
+				position = enemyRoot.Position,
+				marks = marks,
+				full = full,
+				color = ctx.hero.color,
+			})
+		end
+	end
+	local power = math.min(def.cap, def.perMark * total)
+	StatusService.power(ctx.char, power, def.buffDuration)
+	CombatService.heal(ctx.player, ctx.char, def.selfHealPerMark * total, { noCredit = true })
+	CombatService.effect("Buff", { model = ctx.char, color = ctx.hero.color, duration = def.buffDuration, kind = "Power" })
+	return true
+end
+
+-- Lantern Vortex: where the ball lands, enemies are dragged to its centre
+startVortex = function(ctx, position: Vector3, spec)
+	local ground = groundBelow(position + Vector3.new(0, 2, 0), ctx) or position
+	CombatService.effect("Area", {
+		position = ground,
+		radius = spec.radius,
+		duration = spec.duration,
+		color = ctx.hero.color,
+		style = "Vortex",
+	})
+	task.spawn(function()
+		local elapsed = 0
+		while elapsed < spec.duration do
+			for _, enemy in CombatService.enemiesInRadius(ctx.team, ground, spec.radius) do
+				local enemyRoot = CombatService.getRoot(enemy)
+				if enemyRoot then
+					local flat = Vector3.new(ground.X - enemyRoot.Position.X, 0, ground.Z - enemyRoot.Position.Z)
+					-- Stronger at the edge, gentle near the centre so they settle there
+					StatusService.drag(enemy, ground, math.clamp(flat.Magnitude * 4, 6, spec.pull))
+				end
+			end
+			task.wait(spec.tick)
+			elapsed += spec.tick
+		end
+	end)
 end
 
 handlers.ChainStrike = function(ctx, def)
@@ -90180,21 +90219,6 @@ holdHandlers.Shield = {
 	end,
 }
 
-holdHandlers.Beam = {
-	begin = function(ctx, def)
-		startBeam(ctx, def)
-		return true -- keep "holding" even without a target, so aiming at an ally later locks on
-	end,
-	update = function(ctx, def)
-		if not ctx.state.beam then
-			startBeam(ctx, def)
-		end
-	end,
-	finish = function(state)
-		stopBeam(state)
-	end,
-}
-
 holdHandlers.Scope = {
 	begin = function(ctx, def)
 		ctx.state.scopeStart = now()
@@ -90361,6 +90385,11 @@ local function onUseAbility(player: Player, slot, phase, origin, direction, extr
 		return
 	end
 
+	if slot ~= "Mobility" and now() < (state.vanishUntil or 0) then
+		-- Siraj's vanishing ends with any attack
+		endVanish(state)
+	end
+
 	local ctx = makeContext(state, origin, direction)
 	local ok, result = pcall(handler, ctx, def, slot, extra)
 	if not ok then
@@ -90400,7 +90429,7 @@ end
 -- Lifecycle
 ---------------------------------------------------------------------------
 
--- Removes everything an ability left in the world (shield, beam, orb, traps).
+-- Removes everything an ability left in the world (shield, orb, traps).
 function AbilityService.cleanup(state)
 	if state.player.Character then
 		MeleeSweep.cancelFor(state.player.Character)
@@ -90410,7 +90439,6 @@ function AbilityService.cleanup(state)
 	end
 	state.holding = {}
 	lowerShield(state)
-	stopBeam(state)
 	clearDeployables(state)
 	if state.orb then
 		state.orb:Destroy()
@@ -90448,6 +90476,7 @@ function AbilityService.onSpawn(state)
 	state.eyeUntil = 0
 	state.rageUntil = 0
 	state.shadeUntil = 0
+	state.vanishUntil = 0
 	state.stepUntil = 0
 	state.sweepChain = nil
 	state.plunge = nil
@@ -90582,26 +90611,6 @@ function AbilityService.start()
 					if t >= state.shieldBrokenUntil and t - state.shieldLastDamage >= shield.regenDelay then
 						state.shieldHealth = math.min(shield.health, state.shieldHealth + shield.regen * step)
 						state.player:SetAttribute("ShieldHealth", math.floor(state.shieldHealth))
-					end
-				end
-
-				-- Heal beam
-				local beam = state.beam
-				if beam then
-					local target = beam.target
-					local root = CombatService.getRoot(character)
-					local targetRoot = CombatService.getRoot(target)
-					local team = CombatService.teamOfPlayer(state.player)
-					local valid = CombatService.isAlive(target)
-						and targetRoot ~= nil
-						and (targetRoot.Position - root.Position).Magnitude <= beam.def.range * 1.25
-					if valid and CombatService.hasLineOfSight(root.Position, target, team, { character }) then
-						beam.lastSeen = now()
-					end
-					if not valid or now() - beam.lastSeen > 0.6 then
-						stopBeam(state)
-					else
-						CombatService.heal(state.player, target, beam.def.healPerSecond * step)
 					end
 				end
 
@@ -91198,6 +91207,15 @@ end
 
 -- Deals damage. attacker may be nil (environment). info = { ability, isHead, team }
 -- Returns the amount actually dealt.
+-- Siraj's ignition: a short boost to everything a hero deals and heals.
+function CombatService.powerOf(player: Player?): number
+	local character = player and player.Character
+	if character and (character:GetAttribute("PowerUntil") or 0) > CombatService.now() then
+		return 1 + (character:GetAttribute("PowerValue") or 0)
+	end
+	return 1
+end
+
 function CombatService.damage(attacker: Player?, target: Model, amount: number, info): number
 	info = info or {}
 	if amount <= 0 or not CombatService.isAlive(target) then
@@ -91210,6 +91228,7 @@ function CombatService.damage(attacker: Player?, target: Model, amount: number, 
 
 	local humanoid = CombatService.getHumanoid(target)
 	local now = CombatService.now()
+	amount *= CombatService.powerOf(attacker)
 	local function active(attribute)
 		return (target:GetAttribute(attribute) or 0) > now
 	end
@@ -91285,6 +91304,7 @@ function CombatService.heal(healer: Player?, target: Model, amount: number, info
 		end
 	end
 	local humanoid = CombatService.getHumanoid(target)
+	amount *= CombatService.powerOf(healer)
 	local newHealth, healed = Combat.computeHeal(humanoid.Health, humanoid.MaxHealth, amount)
 	if healed <= 0 then
 		return 0
@@ -93362,6 +93382,8 @@ local VISUALS = {
 	Scythe = { size = Vector3.new(0.3, 2.5, 2.5), shape = Enum.PartType.Block, spin = true },
 	Star = { size = Vector3.new(0.8, 0.8, 0.8), shape = Enum.PartType.Ball },
 	Bolt = { size = Vector3.new(1.2, 1.2, 1.2), shape = Enum.PartType.Ball },
+	LightOrb = { size = Vector3.new(1.5, 1.5, 1.5), shape = Enum.PartType.Ball, glow = 12 }, -- Siraj's sparks
+	LightBall = { size = Vector3.new(2.6, 2.6, 2.6), shape = Enum.PartType.Ball, glow = 18 }, -- Siraj's vortex
 	Wave = { size = Vector3.new(10, 6, 1), shape = Enum.PartType.Block },
 	Arrow = { size = Vector3.new(0.25, 0.25, 3), shape = Enum.PartType.Block },
 	Water = { size = Vector3.new(1.3, 1.3, 1.3), shape = Enum.PartType.Ball },
@@ -93399,8 +93421,8 @@ local function makeVisual(visualName: string?, color: Color3, cframe: CFrame, sc
 	end
 	local light = Instance.new("PointLight")
 	light.Color = color
-	light.Range = 8
-	light.Brightness = 1.5
+	light.Range = spec.glow or 8
+	light.Brightness = if spec.glow then 2.5 else 1.5
 	light.Parent = part
 
 	-- Glowing trail behind the projectile
@@ -93436,7 +93458,7 @@ local function makeVisual(visualName: string?, color: Color3, cframe: CFrame, sc
 		emitter.LightEmission = 1
 		emitter.Size = NumberSequence.new(0.4, 0)
 		emitter.Lifetime = NumberRange.new(0.2, 0.4)
-		emitter.Rate = if visualName == "Wave" then 80 else 30
+		emitter.Rate = if visualName == "Wave" then 80 elseif spec.glow then 60 else 30
 		emitter.Speed = NumberRange.new(1, 3)
 		emitter.SpreadAngle = Vector2.new(180, 180)
 	end
@@ -93686,6 +93708,8 @@ function StatusService.clear(model: Model)
 		"CCImmuneUntil",
 		"ImmortalUntil",
 		"RageUntil",
+		"PowerUntil",
+		"VanishUntil",
 	} do
 		model:SetAttribute(attribute, nil)
 	end
@@ -93845,18 +93869,11 @@ function StatusService.knockbackFrom(model: Model, fromPos: Vector3, power: numb
 	StatusService.impulse(model, direction * power + Vector3.new(0, up or 15, 0))
 end
 
--- A small push away from a melee hit (no jump, no stun): a short horizontal
--- slide so the victim visibly reacts. Players get it through their client.
-function StatusService.shove(model: Model, fromPos: Vector3, speed: number)
-	local root = CombatService.getRoot(model)
-	if not root or speed <= 0 or immuneToCC(model) then
-		return
-	end
-	local flat = Vector3.new(root.Position.X - fromPos.X, 0, root.Position.Z - fromPos.Z)
-	local direction = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
+-- A short horizontal slide (0.12 s). Players get it through their client.
+local function slide(model: Model, root: BasePart, velocity: Vector3)
 	local player = Players:GetPlayerFromCharacter(model)
 	if player then
-		ImpulseRemote:FireClient(player, direction * speed, "shove")
+		ImpulseRemote:FireClient(player, velocity, "shove")
 		return
 	end
 	if root.Anchored then
@@ -93867,6 +93884,10 @@ function StatusService.shove(model: Model, fromPos: Vector3, speed: number)
 		attachment.Name = "RootAttachment"
 		attachment.Parent = root
 	end
+	local old = root:FindFirstChild("KafuShove")
+	if old then
+		old:Destroy()
+	end
 	local force = Instance.new("LinearVelocity")
 	force.Name = "KafuShove"
 	force.Attachment0 = attachment
@@ -93874,12 +93895,37 @@ function StatusService.shove(model: Model, fromPos: Vector3, speed: number)
 	force.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
 	force.PrimaryTangentAxis = Vector3.xAxis
 	force.SecondaryTangentAxis = Vector3.zAxis
-	force.PlaneVelocity = Vector2.new(direction.X, direction.Z) * speed
+	force.PlaneVelocity = Vector2.new(velocity.X, velocity.Z)
 	force.MaxForce = 2e5
 	force.Parent = root
 	task.delay(0.12, function()
 		force:Destroy()
 	end)
+end
+
+-- A small push away from a melee hit (no jump, no stun): a short horizontal
+-- slide so the victim visibly reacts. Players get it through their client.
+function StatusService.shove(model: Model, fromPos: Vector3, speed: number)
+	local root = CombatService.getRoot(model)
+	if not root or speed <= 0 or immuneToCC(model) then
+		return
+	end
+	local flat = Vector3.new(root.Position.X - fromPos.X, 0, root.Position.Z - fromPos.Z)
+	local direction = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
+	slide(model, root, direction * speed)
+end
+
+-- Drags a unit a little toward a point (Siraj's vortex calls this every tick).
+function StatusService.drag(model: Model, toPos: Vector3, speed: number)
+	local root = CombatService.getRoot(model)
+	if not root or speed <= 0 or immuneToCC(model) then
+		return
+	end
+	local flat = Vector3.new(toPos.X - root.Position.X, 0, toPos.Z - root.Position.Z)
+	if flat.Magnitude < 0.5 then
+		return
+	end
+	slide(model, root, flat.Unit * math.min(speed, flat.Magnitude / 0.12))
 end
 
 -- Pulls a unit so it lands at toPos (in front of the puller). The arc is
@@ -93926,6 +93972,61 @@ function StatusService.poison(model: Model, attacker: Player?, spec, abilityName
 			byAttacker[key] = nil
 		end
 	end)
+end
+
+-- Siraj's light marks: each orb hit adds one (up to max) for this attacker.
+-- The count is shown on the enemy (attribute LightMarks) and fades after a while.
+local lightMarks = setmetatable({}, { __mode = "k" }) -- [model] = { [attacker] = { count, token } }
+local function showMarks(model: Model)
+	local best = 0
+	for _, entry in lightMarks[model] or {} do
+		best = math.max(best, entry.count)
+	end
+	model:SetAttribute("LightMarks", if best > 0 then best else nil)
+end
+
+function StatusService.addLightMark(model: Model, attacker: Player, max: number, duration: number)
+	local byAttacker = lightMarks[model]
+	if not byAttacker then
+		byAttacker = {}
+		lightMarks[model] = byAttacker
+	end
+	local entry = byAttacker[attacker] or { count = 0 }
+	entry.count = math.min(max, entry.count + 1)
+	local token = {}
+	entry.token = token
+	byAttacker[attacker] = entry
+	showMarks(model)
+	task.delay(duration, function()
+		if byAttacker[attacker] == entry and entry.token == token then
+			byAttacker[attacker] = nil
+			showMarks(model)
+		end
+	end)
+end
+
+-- Removes this attacker's marks from the unit and returns how many there were.
+function StatusService.takeLightMarks(model: Model, attacker: Player): number
+	local byAttacker = lightMarks[model]
+	local entry = byAttacker and byAttacker[attacker]
+	if not entry then
+		return 0
+	end
+	byAttacker[attacker] = nil
+	showMarks(model)
+	return entry.count
+end
+
+function StatusService.lightMarksOf(model: Model, attacker: Player): number
+	local byAttacker = lightMarks[model]
+	local entry = byAttacker and byAttacker[attacker]
+	return if entry then entry.count else 0
+end
+
+-- More damage dealt and healing done (Siraj's ignition): value 0.1 = +10%.
+function StatusService.power(model: Model, value: number, duration: number)
+	model:SetAttribute("PowerValue", value)
+	model:SetAttribute("PowerUntil", now() + duration)
 end
 
 function StatusService.addHealOverTime(healer: Player?, target: Model, perSecond: number, duration: number)
@@ -95551,6 +95652,9 @@ local player = Players.LocalPlayer
 
 local ClientState = {}
 
+-- The ally under the crosshair while the hero has a touch heal (Siraj), for the HUD prompt
+ClientState.touchTarget = nil :: Model?
+
 local serverReadyAt = {} -- from the server
 local localReadyAt = {} -- local prediction (rapid-fire abilities the server doesn't report every time)
 local charges = {}
@@ -95877,24 +95981,6 @@ local function thrustLine(data, scale: number)
 	fade(ring, 0.25, { Size = Vector3.new(0.2, 4 * scale, 4 * scale) })
 end
 
-local function flame(data)
-	local base = CFrame.lookAt(data.origin, data.origin + data.direction)
-	for i = 1, 4 do
-		local distance = (data.range or 10) * i / 4
-		local ball = part({
-			Shape = Enum.PartType.Ball,
-			Size = Vector3.one * (0.8 + i * 0.5),
-			CFrame = base * CFrame.new((math.random() - 0.5) * i * 0.4, (math.random() - 0.5) * i * 0.4, -distance),
-			Color = Color3.fromRGB(255, 140 - i * 15, 40),
-			Transparency = 0.3,
-		})
-		fade(ball, 0.2, { Size = ball.Size * 1.5 })
-	end
-	if math.random() < 0.5 then
-		Particles.burst((base * CFrame.new(0, 0, -(data.range or 10) * 0.6)).Position, "Fire", nil, 0.4)
-	end
-end
-
 local SWING_SOUNDS = {
 	Overhead = "Heavy",
 	Thrust = "Thrust",
@@ -95928,9 +96014,7 @@ function Effects.playSwing(data)
 	local scale = if data.crit then 1.35 elseif data.heavy then 1.2 else 1
 	local style = WeaponAnimator.Styles[data.style or ""]
 	-- Visuals first, each step on its own so one problem never hides the rest
-	if data.visual == "Flame" then
-		safe("flame", flame, data)
-	elseif data.origin and data.direction then
+	if data.origin and data.direction then
 		local delay = if style and style.active then style.active[1] * style.duration
 			elseif data.style == "Overhead" then 0.2
 			else 0.05
@@ -95943,12 +96027,10 @@ function Effects.playSwing(data)
 		end)
 	end
 	safe("animation", WeaponAnimator.play, data.model, data.style, data.color)
-	if data.visual ~= "Flame" then
-		local delay = if style and style.active then style.active[1] * style.duration * 0.8 else 0
-		task.delay(delay, function()
-			safe("sound", Sounds.play, SWING_SOUNDS[data.style] or "Slash", data.origin)
-		end)
-	end
+	local soundDelay = if style and style.active then style.active[1] * style.duration * 0.8 else 0
+	task.delay(soundDelay, function()
+		safe("sound", Sounds.play, SWING_SOUNDS[data.style] or "Slash", data.origin)
+	end)
 	for _, position in data.hits or {} do
 		safe("hit", function()
 			Particles.burst(position, "Sparks", data.color)
@@ -96207,6 +96289,68 @@ handlers.Sparks = function(data)
 	flash(data.position, data.color, 8, 0.12)
 end
 
+-- Siraj's touch: a ribbon of light from his lantern to the ally he heals
+handlers.Touch = function(data)
+	local fromRoot, toRoot = rootOf(data.model), rootOf(data.target)
+	if not fromRoot or not toRoot then
+		return
+	end
+	local from = fromRoot.Position + Vector3.new(0, 0.8, 0)
+	local to = toRoot.Position
+	local length = (to - from).Magnitude
+	if length > 0.5 then
+		local ribbon = part({
+			Size = Vector3.new(0.35, 0.35, length),
+			CFrame = CFrame.lookAt((from + to) / 2, to),
+			Color = Color3.fromRGB(255, 235, 180),
+			Transparency = 0.15,
+		})
+		fade(ribbon, 0.35, { Size = Vector3.new(0.03, 0.03, length) })
+	end
+	ring(to - Vector3.new(0, 2.6, 0), data.color, 4.5, 0.45)
+	flash(to, data.color, 14, 0.3)
+	Particles.burst(to, "Heal", nil, 1.2)
+	Particles.burst(to, "Stars", data.color, 0.6)
+	Particles.burst(from, "Heal", nil, 0.5)
+	highlight(data.target, Color3.fromRGB(255, 225, 150), 0.4, 0.6)
+	Sounds.play("Magic", to, 1.3)
+end
+
+-- Siraj's ignition: each marked enemy flares up, brighter the more marks it had
+handlers.Ignite = function(data)
+	local position = data.position
+	local marks = data.marks or 1
+	local size = 1.5 + marks
+	if data.from then
+		local length = (position - data.from).Magnitude
+		if length > 0.5 then
+			local streak = part({
+				Size = Vector3.new(0.12, 0.12, length),
+				CFrame = CFrame.lookAt((data.from + position) / 2, position),
+				Color = data.color,
+				Transparency = 0.3,
+			})
+			fade(streak, 0.15)
+		end
+	end
+	local burst = part({
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.one,
+		CFrame = CFrame.new(position),
+		Color = Color3.fromRGB(255, 240, 190),
+		Transparency = 0.1,
+	})
+	fade(burst, 0.35, { Size = Vector3.one * size * 2, Color = data.color })
+	ring(position - Vector3.new(0, 2.5, 0), data.color, size * 1.4, 0.4)
+	flash(position, data.color, size * 5, 0.3)
+	Particles.burst(position, "Embers", data.color, 0.5 + marks * 0.3)
+	Particles.burst(position, "Sparks", data.color, 0.4 + marks * 0.2)
+	Sounds.play(if data.full then "Explosion" else "Magic", position, if data.full then 1.3 else 1.5)
+	if data.full then
+		CameraShake.shake(0.35, position, 40)
+	end
+end
+
 handlers.Lightning = function(data)
 	local from, to = data.from, data.to
 	local segments = 6
@@ -96337,64 +96481,6 @@ local function barrage(data)
 	end)
 end
 
-local function dawnLight(data)
-	-- Siraj's dawn: a halo of light shafts circles him and a column rises
-	-- above his head, so the light never hides his body
-	local radius = data.radius or 22
-	local warm = Color3.fromRGB(255, 220, 140)
-	local column = part({
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(60, 2.4, 2.4),
-		Color = warm,
-		Transparency = 0.72,
-	})
-	local shafts = {}
-	for i = 1, 6 do
-		shafts[i] = part({
-			Size = Vector3.new(0.16, 5.5, 0.16),
-			Color = warm,
-			Transparency = 0.5,
-		})
-	end
-	local halo = part({
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(0.2, 9.5, 9.5),
-		Color = Color3.fromRGB(255, 200, 110),
-		Transparency = 0.55,
-	})
-	local disc = groundDisc(data)
-	disc.Color = Color3.fromRGB(255, 210, 120)
-	local root = rootOf(data.follow)
-	if root then
-		Particles.attach(root, "Embers", Color3.fromRGB(255, 190, 90), data.duration or 4, 40)
-	end
-	follow(data.follow, data.duration or 4, function(r, elapsed)
-		local ground = r.Position - Vector3.new(0, 2.8, 0)
-		-- the column starts above the head
-		column.CFrame = CFrame.new(r.Position + Vector3.new(0, 34, 0)) * CYLINDER_UP
-		column.Transparency = 0.72 + 0.08 * math.sin(elapsed * 6)
-		for i, shaft in shafts do
-			local angle = elapsed * 1.6 + (i - 1) / #shafts * math.pi * 2
-			local offset = Vector3.new(math.cos(angle) * 3.6, 2.6 + 0.4 * math.sin(elapsed * 4 + i), math.sin(angle) * 3.6)
-			shaft.CFrame = CFrame.new(ground + offset)
-			shaft.Transparency = 0.5 + 0.2 * math.sin(elapsed * 7 + i)
-		end
-		halo.CFrame = CFrame.new(ground + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, -elapsed, 0) * CYLINDER_UP
-		disc.CFrame = CFrame.new(ground + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, elapsed, 0) * CYLINDER_UP
-		-- a soft warm wash on the ground, never a bright floor
-		disc.Transparency = 0.86 + 0.04 * math.sin(elapsed * 3)
-	end, function()
-		fade(column, 0.4)
-		fade(halo, 0.4)
-		fade(disc, 0.4)
-		for _, shaft in shafts do
-			fade(shaft, 0.4)
-		end
-	end)
-	ring(data.position, warm, radius, 0.6)
-	Sounds.play("Ultimate", data.position, 1.3)
-end
-
 local function harvest(data)
 	local disc = groundDisc(data)
 	disc.Color = data.color
@@ -96485,6 +96571,65 @@ local function poisonPool(data)
 	Sounds.play("Water", data.position, 0.6)
 end
 
+-- Siraj's vortex: a slow spiral of light that drags everything to its glowing heart.
+local function lightVortex(data)
+	local duration = data.duration or 2
+	local radius = data.radius or 12
+	local center = data.position
+	local warm = Color3.fromRGB(255, 225, 150)
+	local core = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * 2.4, CFrame = CFrame.new(center + Vector3.new(0, 2, 0)), Color = warm })
+	local glow = Instance.new("PointLight")
+	glow.Color = data.color
+	glow.Range = radius * 1.4
+	glow.Brightness = 2
+	glow.Parent = core
+	local disc = part({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.15, radius * 2, radius * 2),
+		CFrame = CFrame.new(center + Vector3.new(0, 0.15, 0)) * CYLINDER_UP,
+		Color = data.color,
+		Transparency = 0.8,
+	})
+	local arms = {}
+	for i = 1, 3 do
+		for j = 1, 6 do
+			table.insert(arms, {
+				arm = i,
+				t = j / 6,
+				part = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * (0.9 - j * 0.08), Color = if j % 2 == 0 then warm else data.color, Transparency = 0.15 }),
+			})
+		end
+	end
+	local started = os.clock()
+	local connection
+	connection = RunService.RenderStepped:Connect(function()
+		local elapsed = os.clock() - started
+		if elapsed > duration then
+			connection:Disconnect()
+			fade(core, 0.3, { Size = Vector3.one * 6 })
+			fade(disc, 0.3)
+			for _, a in arms do
+				fade(a.part, 0.2)
+			end
+			return
+		end
+		core.Size = Vector3.one * (2.4 + 0.4 * math.sin(elapsed * 10))
+		disc.CFrame = CFrame.new(center + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, -elapsed * 2, 0) * CYLINDER_UP
+		for _, a in arms do
+			-- Each light runs inward along its spiral arm and starts again at the rim
+			local t = (a.t + elapsed * 0.9) % 1
+			local r = radius * (1 - t)
+			local angle = (a.arm / 3) * math.pi * 2 + t * math.pi * 1.6 + elapsed * 2.5
+			a.part.CFrame = CFrame.new(center + Vector3.new(math.cos(angle) * r, 0.8 + t * 1.2, math.sin(angle) * r))
+		end
+	end)
+	ring(center, data.color, radius, 0.5)
+	flash(center, warm, radius * 2.5, 0.35)
+	Particles.burst(center + Vector3.new(0, 1, 0), "Stars", data.color, 1.5)
+	Sounds.play("Ultimate", center, 1.2)
+	CameraShake.shake(0.4, center, 40)
+end
+
 handlers.Area = function(data)
 	local style = data.style
 	if style and areaStyles[style] then
@@ -96504,9 +96649,6 @@ handlers.Area = function(data)
 	elseif style == "Barrage" then
 		barrage(data)
 		return
-	elseif style == "Glow" then
-		dawnLight(data)
-		return
 	elseif style == "Splash" then
 		-- Ghaith's water ball bursting where it lands
 		ring(data.position, data.color, data.radius or 5, 0.35)
@@ -96523,6 +96665,9 @@ handlers.Area = function(data)
 		return
 	elseif style == "PoisonPool" then
 		poisonPool(data)
+		return
+	elseif style == "Vortex" then
+		lightVortex(data)
 		return
 	end
 	-- Default: a glowing disc
@@ -96669,104 +96814,24 @@ handlers.Float = function(data)
 		return
 	end
 	local duration = data.duration or 2
-	if data.kind == "Glide" then
-		-- Ember wings
-		Particles.attach(root, "Embers", data.color, duration, 40)
-		local wings = {}
-		for i, side in { -1, 1 } do
-			wings[i] = { side = side, part = part({ Size = Vector3.new(4.5, 0.12, 1.6), Color = data.color, Transparency = 0.35 }) }
+	-- Ring of stars under the feet
+	Particles.attach(root, "Stars", data.color, duration, 25)
+	local stars = {}
+	for i = 1, 6 do
+		stars[i] = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * 0.6, Color = data.color })
+	end
+	follow(data.model, duration, function(r, elapsed)
+		for i, star in stars do
+			local angle = elapsed * 3 + i * math.pi / 3
+			star.CFrame = CFrame.new(r.Position + Vector3.new(math.cos(angle) * 2.2, -2.8, math.sin(angle) * 2.2))
 		end
-		follow(data.model, duration, function(r, elapsed)
-			local flap = math.sin(elapsed * 10) * 0.25
-			for _, wing in wings do
-				wing.part.CFrame = r.CFrame
-					* CFrame.new(wing.side * 2.4, 0.9, 0.7)
-					* CFrame.Angles(0, wing.side * math.rad(-15), wing.side * (math.rad(20) + flap))
-			end
-		end, function()
-			for _, wing in wings do
-				fade(wing.part, 0.3)
-			end
-		end)
-	else
-		-- Ring of stars under the feet
-		Particles.attach(root, "Stars", data.color, duration, 25)
-		local stars = {}
-		for i = 1, 6 do
-			stars[i] = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * 0.6, Color = data.color })
-		end
-		follow(data.model, duration, function(r, elapsed)
-			for i, star in stars do
-				local angle = elapsed * 3 + i * math.pi / 3
-				star.CFrame = CFrame.new(r.Position + Vector3.new(math.cos(angle) * 2.2, -2.8, math.sin(angle) * 2.2))
-			end
-		end, function()
-			for _, star in stars do
-				fade(star, 0.3)
-			end
-		end)
-	end
-	ring(root.Position - Vector3.new(0, 2.8, 0), data.color, 5, 0.4)
-	Sounds.play("Whoosh", root.Position, 0.8)
-end
-
----------------------------------------------------------------------------
--- Heal beam
----------------------------------------------------------------------------
-
-local beams = {}
-
-handlers.Beam = function(data)
-	local owner = data.owner
-	local existing = beams[owner]
-	if existing then
-		existing:Destroy()
-		beams[owner] = nil
-	end
-	if not data.on then
-		return
-	end
-	local ownerTool = owner and owner:FindFirstChildOfClass("Tool")
-	local fromPart = (ownerTool and ownerTool:FindFirstChild("Handle")) or rootOf(owner)
-	local toPart = rootOf(data.target)
-	if not fromPart or not toPart then
-		return
-	end
-	local holder = Instance.new("Folder")
-	holder.Name = "HealBeam"
-	local a0 = Instance.new("Attachment")
-	a0.Parent = fromPart
-	local a1 = Instance.new("Attachment")
-	a1.Parent = toPart
-	local function makeBeam(width: number, transparency: number, speed: number)
-		local beam = Instance.new("Beam")
-		beam.Attachment0 = a0
-		beam.Attachment1 = a1
-		beam.Color = ColorSequence.new(data.color)
-		beam.LightEmission = 1
-		beam.Width0 = width
-		beam.Width1 = width * 1.5
-		beam.FaceCamera = true
-		beam.CurveSize0 = 1.5
-		beam.CurveSize1 = -1
-		beam.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-		beam.TextureSpeed = speed
-		beam.TextureLength = 3
-		beam.Transparency = NumberSequence.new(transparency)
-		beam.Parent = holder
-	end
-	makeBeam(0.7, 0.15, 1.5)
-	makeBeam(1.8, 0.7, -1)
-	local glow = Particles.attach(toPart, "Heal", nil, 60, 10)
-	holder.Parent = folder
-	holder.Destroying:Connect(function()
-		a0:Destroy()
-		a1:Destroy()
-		if glow then
-			glow:Destroy()
+	end, function()
+		for _, star in stars do
+			fade(star, 0.3)
 		end
 	end)
-	beams[owner] = holder
+	ring(root.Position - Vector3.new(0, 2.8, 0), data.color, 5, 0.4)
+	Sounds.play("Whoosh", root.Position, 0.8)
 end
 
 ---------------------------------------------------------------------------
@@ -96918,6 +96983,69 @@ handlers.Buff = function(data)
 		end
 		Particles.burst(root.Position - Vector3.new(0, 2.5, 0), "Dust", nil, 0.5)
 		Sounds.play("Whoosh", root.Position, 1.2)
+	elseif kind == "Vanish" then
+		-- Siraj's vanishing: gone for enemies, a faint ghost for his own team
+		local owner = Players:GetPlayerFromCharacter(model)
+		local myTeam = player.Team and player.Team.Name
+		local ally = owner == player or (owner ~= nil and owner.Team ~= nil and owner.Team.Name == myTeam)
+		local hidden = if ally then 0.65 else 1
+		Particles.burst(root.Position, "Stars", data.color, 0.8)
+		Particles.burst(root.Position - Vector3.new(0, 2, 0), "Dust", nil, 0.4)
+		Sounds.play("Whoosh", root.Position, 1.4)
+		local switched = {} -- lights and particles on his gear that would give him away
+		if not ally then
+			for _, child in model:GetDescendants() do
+				if (child:IsA("Light") or child:IsA("ParticleEmitter") or child:IsA("Trail") or child:IsA("Beam")) and child.Enabled then
+					switched[child] = true
+					child.Enabled = false
+				end
+			end
+		end
+		local function fadeAll(value: number?)
+			for _, child in model:GetDescendants() do
+				if child:IsA("BasePart") or child:IsA("Decal") then
+					if value then
+						child.LocalTransparencyModifier = math.max(child.LocalTransparencyModifier, value)
+					else
+						child.LocalTransparencyModifier = 0
+					end
+				end
+			end
+		end
+		local ended = false
+		local function reveal()
+			if ended then
+				return
+			end
+			ended = true
+			fadeAll(nil)
+			for child in switched do
+				if child.Parent then
+					child.Enabled = true
+				end
+			end
+			local r = rootOf(model)
+			if r then
+				Particles.burst(r.Position, "Stars", data.color, 0.6)
+			end
+		end
+		follow(model, duration, function(_, elapsed)
+			if ended then
+				return
+			end
+			-- An attack ends it early (the server clears VanishUntil)
+			if elapsed > 0.1 and (model:GetAttribute("VanishUntil") or 0) <= Workspace:GetServerTimeNow() then
+				reveal()
+				return
+			end
+			fadeAll(hidden)
+		end, reveal)
+	elseif kind == "Power" then
+		-- Siraj after an ignition: a warm glow while the stolen light lasts
+		highlight(model, data.color, duration, 0.88)
+		Particles.attach(root, "Embers", data.color, duration, 14)
+		Particles.burst(root.Position, "Stars", data.color, 1)
+		Sounds.play("Magic", root.Position, 0.9)
 	elseif kind == "ReaperStep" then
 		-- Hassad's step: a dark venom trail and drifting wisps until the empowered strike lands
 		local a0 = Instance.new("Attachment")
@@ -97542,6 +97670,26 @@ local function buildCrosshair()
 	end
 	refs.crosshair = holder
 	refs.hitMarker = hit
+	-- Siraj: "press RMB" when an ally is under the crosshair and the touch is ready
+	refs.touchPrompt = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0.5, 26),
+		Size = UDim2.fromOffset(120, 24),
+		BackgroundColor3 = Color3.fromRGB(20, 16, 12),
+		BackgroundTransparency = 0.25,
+		Visible = false,
+		Parent = gui,
+	}, {
+		corner(6),
+		UIKit.stroke(Color3.fromRGB(255, 205, 110), 1.5, 0.1),
+		label({
+			Size = UDim2.fromScale(1, 1),
+			TextScaled = false,
+			TextSize = 16,
+			Text = "اضغط RMB",
+			TextColor3 = Color3.fromRGB(255, 225, 160),
+		}),
+	})
 end
 
 local function buildTopBar()
@@ -98270,6 +98418,12 @@ local function updatePlayer(t: number, dt: number)
 	local alive = humanoid ~= nil and humanoid.Health > 0
 
 	refs.crosshair.Visible = alive and hero ~= nil and not ScopeUI.isScoped()
+	local touch = hero and hero.abilities.Secondary
+	refs.touchPrompt.Visible = alive
+		and touch ~= nil
+		and touch.type == "Touch"
+		and ClientState.touchTarget ~= nil
+		and ClientState.isReady("Secondary", touch)
 
 	UIKit.setPortrait(refs.portrait, heroId)
 	refs.portraitStroke.Color = UIKit.teamColor(player.Team and player.Team.Name)
@@ -98999,25 +99153,31 @@ movement.Dash = function(def, humanoid, root)
 	easedDash(root, humanoid, direction, speed, def.duration)
 end
 
--- The living enemy closest to the crosshair within range (for pounces and lunges).
-local function enemyInCrosshair(range: number, maxAngle: number): Model?
+-- The living unit closest to the crosshair within range: an enemy (pounces and
+-- lunges) or, with wantAlly, a teammate (Siraj's touch).
+local function unitInCrosshair(range: number, maxAngle: number, wantAlly: boolean?): Model?
 	local _, _, root = getCharacter()
 	if not root then
 		return nil
 	end
 	local origin, direction = aim()
 	local myTeam = player.Team and player.Team.Name
+	local function wanted(team: string?): boolean
+		if wantAlly then
+			return team ~= nil and team == myTeam
+		end
+		return team ~= nil and team ~= myTeam
+	end
 	local candidates = {}
 	for _, other in Players:GetPlayers() do
-		if other ~= player and other.Character and other.Team and other.Team.Name ~= myTeam then
+		if other ~= player and other.Character and other.Team and wanted(other.Team.Name) then
 			table.insert(candidates, other.Character)
 		end
 	end
 	local dummies = Workspace:FindFirstChild("KafuDummies")
 	if dummies then
 		for _, dummy in dummies:GetChildren() do
-			local team = dummy:GetAttribute("KafuTeam")
-			if dummy:IsA("Model") and team ~= nil and team ~= myTeam then
+			if dummy:IsA("Model") and wanted(dummy:GetAttribute("KafuTeam")) then
 				table.insert(candidates, dummy)
 			end
 		end
@@ -99045,6 +99205,10 @@ local function enemyInCrosshair(range: number, maxAngle: number): Model?
 		end
 	end
 	return best
+end
+
+local function enemyInCrosshair(range: number, maxAngle: number): Model?
+	return unitInCrosshair(range, maxAngle, false)
 end
 
 -- Velocity that throws the character onto a point, in a short arc.
@@ -99280,17 +99444,6 @@ movement.Hover = function(def, _, root)
 	end)
 end
 
-movement.Glide = function(def, _, root)
-	local boostTime = 0.25
-	pushVertical(root, def.boost, boostTime)
-	task.delay(boostTime, function()
-		if root.Parent then
-			pushVertical(root, -4, def.duration)
-		end
-	end)
-	fovKick = math.max(fovKick, 6)
-end
-
 ---------------------------------------------------------------------------
 -- Ability input
 ---------------------------------------------------------------------------
@@ -99371,7 +99524,13 @@ local function tryUse(slot: string, def): boolean
 	if buffered and buffered.slot == slot then
 		buffered = nil
 	end
-	if def.targetRange then
+	if def.type == "Touch" then
+		-- Siraj's touch needs an ally under the crosshair (the HUD says so)
+		if not unitInCrosshair(def.range, def.angle or 7, true) then
+			return false
+		end
+		send(slot, "begin")
+	elseif def.targetRange then
 		-- Targeted moves: the client picks the enemy, the server checks it
 		local target = enemyInCrosshair(def.targetRange, 12)
 		leapTarget = target
@@ -99603,6 +99762,9 @@ function InputController.start(options)
 			return
 		end
 		local t = os.clock()
+		-- Siraj's touch prompt: is an ally under the crosshair right now?
+		local touch = ClientState.ability("Secondary")
+		ClientState.touchTarget = if touch and touch.type == "Touch" then unitInCrosshair(touch.range, touch.angle or 7, true) else nil
 		if buffered then
 			local def = ClientState.ability(buffered.slot)
 			if t - buffered.at > Config.MeleeBuffer or def ~= buffered.def then
@@ -101336,7 +101498,7 @@ overlapParams.FilterType = Enum.RaycastFilterType.Include
 
 -- Melee abilities that follow the weapon (Siraj's flame does not)
 function MeleeFeel.isWeaponSwing(def): boolean
-	return def ~= nil and def.type == "Melee" and def.visual ~= "Flame"
+	return def ~= nil and def.type == "Melee"
 end
 
 -- The combo step the next swing will use (same rule as the server)
@@ -101503,6 +101665,8 @@ local ENEMY_RANGE = 70
 local ALLY_RANGE = 120
 local BAR_WIDTH = 100
 local LOS_INTERVAL = 0.1
+local MAX_MARKS = 4
+local MARK_COLOR = Color3.fromRGB(255, 205, 100)
 
 local create = UIKit.create
 local plates = {} -- [model] = refs
@@ -101527,7 +101691,7 @@ local function units()
 	local dummies = Workspace:FindFirstChild("KafuDummies")
 	if dummies then
 		for _, dummy in dummies:GetChildren() do
-			if dummy:IsA("Model") and not dummy:GetAttribute("NoPlate") then -- targets have no plate
+			if dummy:IsA("Model") then -- targets (NoPlate) only get mark diamonds
 				table.insert(list, dummy)
 			end
 		end
@@ -101636,6 +101800,71 @@ local function inSight(origin: Vector3, model: Model, head: BasePart): boolean
 	return hit.Transparency > 0.6 or hit:FindFirstAncestorOfClass("Model") ~= nil and hit:FindFirstAncestorOfClass("Model"):FindFirstChildOfClass("Humanoid") ~= nil
 end
 
+-- Siraj's light marks: a row of diamonds over a marked enemy, one lit per mark.
+-- Its own billboard, so it shows on units without a health bar too.
+local markBoards = {} -- [model] = { billboard, pips, head, visible }
+
+local function buildMarks(head: BasePart)
+	local billboard = create("BillboardGui", {
+		Name = "KafuMarks",
+		Adornee = head,
+		Size = UDim2.fromOffset(MAX_MARKS * 15, 14),
+		StudsOffsetWorldSpace = Vector3.new(0, 3.5, 0),
+		AlwaysOnTop = true,
+		LightInfluence = 0,
+		ResetOnSpawn = false,
+		Enabled = false,
+		Parent = playerGui,
+	}, {
+		create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 6),
+		}),
+	})
+	local pips = {}
+	for i = 1, MAX_MARKS do
+		pips[i] = create("Frame", {
+			Size = UDim2.fromOffset(9, 9),
+			Rotation = 45,
+			BackgroundColor3 = MARK_COLOR,
+			BorderSizePixel = 0,
+			LayoutOrder = i,
+			Parent = billboard,
+		}, { UIKit.stroke(Color3.fromRGB(40, 25, 5), 1.5, 0.1) })
+	end
+	return { billboard = billboard, pips = pips, head = head, visible = false }
+end
+
+local function updateMarks(model: Model, head: BasePart, ally: boolean, alive: boolean, origin: Vector3, checkSight: boolean)
+	local count = if ally or not alive then 0 else (model:GetAttribute("LightMarks") or 0)
+	local board = markBoards[model]
+	if count <= 0 then
+		if board then
+			board.billboard.Enabled = false
+		end
+		return
+	end
+	if board and (board.head ~= head or board.billboard.Parent == nil) then
+		board.billboard:Destroy()
+		board = nil
+	end
+	if not board then
+		board = buildMarks(head)
+		markBoards[model] = board
+		board.visible = inSight(origin, model, head)
+	elseif checkSight then
+		board.visible = inSight(origin, model, head)
+	end
+	local vanished = (model:GetAttribute("VanishUntil") or 0) > Workspace:GetServerTimeNow()
+	board.billboard.Enabled = board.visible and not vanished and (head.Position - origin).Magnitude <= ENEMY_RANGE + 20
+	for i, pip in board.pips do
+		pip.BackgroundTransparency = if i <= count then 0 else 0.8
+		pip.BackgroundColor3 = if count >= MAX_MARKS then Color3.fromRGB(255, 250, 225) else MARK_COLOR
+	end
+end
+
 local function update(dt: number)
 	local camera = Workspace.CurrentCamera
 	if not camera then
@@ -101657,6 +101886,11 @@ local function update(dt: number)
 		if humanoid and head and head:IsA("BasePart") then
 			seen[model] = true
 			humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+			local team = teamOf(model)
+			local ally = myTeam ~= nil and team == myTeam
+			updateMarks(model, head, ally, humanoid.Health > 0, origin, checkSight)
+		end
+		if humanoid and head and head:IsA("BasePart") and not model:GetAttribute("NoPlate") then
 			local refs = plates[model]
 			if refs and (refs.head ~= head or refs.billboard.Parent == nil) then
 				refs.billboard:Destroy()
@@ -101671,7 +101905,9 @@ local function update(dt: number)
 			local ally = myTeam ~= nil and team == myTeam
 			local distance = (head.Position - origin).Magnitude
 			local alive = humanoid.Health > 0
-			local show = alive and distance <= (if ally then ALLY_RANGE else ENEMY_RANGE)
+			-- A vanished enemy (Siraj) shows nothing at all
+			local vanished = not ally and (model:GetAttribute("VanishUntil") or 0) > now
+			local show = alive and not vanished and distance <= (if ally then ALLY_RANGE else ENEMY_RANGE)
 			if show and not ally then
 				if checkSight then
 					refs.visible = inSight(origin, model, head)
@@ -101711,9 +101947,15 @@ local function update(dt: number)
 	end
 
 	for model, refs in plates do
-		if not seen[model] then
+		if not seen[model] or model:GetAttribute("NoPlate") then
 			refs.billboard:Destroy()
 			plates[model] = nil
+		end
+	end
+	for model, board in markBoards do
+		if not seen[model] then
+			board.billboard:Destroy()
+			markBoards[model] = nil
 		end
 	end
 end

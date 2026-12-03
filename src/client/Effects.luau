@@ -210,24 +210,6 @@ local function thrustLine(data, scale: number)
 	fade(ring, 0.25, { Size = Vector3.new(0.2, 4 * scale, 4 * scale) })
 end
 
-local function flame(data)
-	local base = CFrame.lookAt(data.origin, data.origin + data.direction)
-	for i = 1, 4 do
-		local distance = (data.range or 10) * i / 4
-		local ball = part({
-			Shape = Enum.PartType.Ball,
-			Size = Vector3.one * (0.8 + i * 0.5),
-			CFrame = base * CFrame.new((math.random() - 0.5) * i * 0.4, (math.random() - 0.5) * i * 0.4, -distance),
-			Color = Color3.fromRGB(255, 140 - i * 15, 40),
-			Transparency = 0.3,
-		})
-		fade(ball, 0.2, { Size = ball.Size * 1.5 })
-	end
-	if math.random() < 0.5 then
-		Particles.burst((base * CFrame.new(0, 0, -(data.range or 10) * 0.6)).Position, "Fire", nil, 0.4)
-	end
-end
-
 local SWING_SOUNDS = {
 	Overhead = "Heavy",
 	Thrust = "Thrust",
@@ -261,9 +243,7 @@ function Effects.playSwing(data)
 	local scale = if data.crit then 1.35 elseif data.heavy then 1.2 else 1
 	local style = WeaponAnimator.Styles[data.style or ""]
 	-- Visuals first, each step on its own so one problem never hides the rest
-	if data.visual == "Flame" then
-		safe("flame", flame, data)
-	elseif data.origin and data.direction then
+	if data.origin and data.direction then
 		local delay = if style and style.active then style.active[1] * style.duration
 			elseif data.style == "Overhead" then 0.2
 			else 0.05
@@ -276,12 +256,10 @@ function Effects.playSwing(data)
 		end)
 	end
 	safe("animation", WeaponAnimator.play, data.model, data.style, data.color)
-	if data.visual ~= "Flame" then
-		local delay = if style and style.active then style.active[1] * style.duration * 0.8 else 0
-		task.delay(delay, function()
-			safe("sound", Sounds.play, SWING_SOUNDS[data.style] or "Slash", data.origin)
-		end)
-	end
+	local soundDelay = if style and style.active then style.active[1] * style.duration * 0.8 else 0
+	task.delay(soundDelay, function()
+		safe("sound", Sounds.play, SWING_SOUNDS[data.style] or "Slash", data.origin)
+	end)
 	for _, position in data.hits or {} do
 		safe("hit", function()
 			Particles.burst(position, "Sparks", data.color)
@@ -540,6 +518,68 @@ handlers.Sparks = function(data)
 	flash(data.position, data.color, 8, 0.12)
 end
 
+-- Siraj's touch: a ribbon of light from his lantern to the ally he heals
+handlers.Touch = function(data)
+	local fromRoot, toRoot = rootOf(data.model), rootOf(data.target)
+	if not fromRoot or not toRoot then
+		return
+	end
+	local from = fromRoot.Position + Vector3.new(0, 0.8, 0)
+	local to = toRoot.Position
+	local length = (to - from).Magnitude
+	if length > 0.5 then
+		local ribbon = part({
+			Size = Vector3.new(0.35, 0.35, length),
+			CFrame = CFrame.lookAt((from + to) / 2, to),
+			Color = Color3.fromRGB(255, 235, 180),
+			Transparency = 0.15,
+		})
+		fade(ribbon, 0.35, { Size = Vector3.new(0.03, 0.03, length) })
+	end
+	ring(to - Vector3.new(0, 2.6, 0), data.color, 4.5, 0.45)
+	flash(to, data.color, 14, 0.3)
+	Particles.burst(to, "Heal", nil, 1.2)
+	Particles.burst(to, "Stars", data.color, 0.6)
+	Particles.burst(from, "Heal", nil, 0.5)
+	highlight(data.target, Color3.fromRGB(255, 225, 150), 0.4, 0.6)
+	Sounds.play("Magic", to, 1.3)
+end
+
+-- Siraj's ignition: each marked enemy flares up, brighter the more marks it had
+handlers.Ignite = function(data)
+	local position = data.position
+	local marks = data.marks or 1
+	local size = 1.5 + marks
+	if data.from then
+		local length = (position - data.from).Magnitude
+		if length > 0.5 then
+			local streak = part({
+				Size = Vector3.new(0.12, 0.12, length),
+				CFrame = CFrame.lookAt((data.from + position) / 2, position),
+				Color = data.color,
+				Transparency = 0.3,
+			})
+			fade(streak, 0.15)
+		end
+	end
+	local burst = part({
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.one,
+		CFrame = CFrame.new(position),
+		Color = Color3.fromRGB(255, 240, 190),
+		Transparency = 0.1,
+	})
+	fade(burst, 0.35, { Size = Vector3.one * size * 2, Color = data.color })
+	ring(position - Vector3.new(0, 2.5, 0), data.color, size * 1.4, 0.4)
+	flash(position, data.color, size * 5, 0.3)
+	Particles.burst(position, "Embers", data.color, 0.5 + marks * 0.3)
+	Particles.burst(position, "Sparks", data.color, 0.4 + marks * 0.2)
+	Sounds.play(if data.full then "Explosion" else "Magic", position, if data.full then 1.3 else 1.5)
+	if data.full then
+		CameraShake.shake(0.35, position, 40)
+	end
+end
+
 handlers.Lightning = function(data)
 	local from, to = data.from, data.to
 	local segments = 6
@@ -670,64 +710,6 @@ local function barrage(data)
 	end)
 end
 
-local function dawnLight(data)
-	-- Siraj's dawn: a halo of light shafts circles him and a column rises
-	-- above his head, so the light never hides his body
-	local radius = data.radius or 22
-	local warm = Color3.fromRGB(255, 220, 140)
-	local column = part({
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(60, 2.4, 2.4),
-		Color = warm,
-		Transparency = 0.72,
-	})
-	local shafts = {}
-	for i = 1, 6 do
-		shafts[i] = part({
-			Size = Vector3.new(0.16, 5.5, 0.16),
-			Color = warm,
-			Transparency = 0.5,
-		})
-	end
-	local halo = part({
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(0.2, 9.5, 9.5),
-		Color = Color3.fromRGB(255, 200, 110),
-		Transparency = 0.55,
-	})
-	local disc = groundDisc(data)
-	disc.Color = Color3.fromRGB(255, 210, 120)
-	local root = rootOf(data.follow)
-	if root then
-		Particles.attach(root, "Embers", Color3.fromRGB(255, 190, 90), data.duration or 4, 40)
-	end
-	follow(data.follow, data.duration or 4, function(r, elapsed)
-		local ground = r.Position - Vector3.new(0, 2.8, 0)
-		-- the column starts above the head
-		column.CFrame = CFrame.new(r.Position + Vector3.new(0, 34, 0)) * CYLINDER_UP
-		column.Transparency = 0.72 + 0.08 * math.sin(elapsed * 6)
-		for i, shaft in shafts do
-			local angle = elapsed * 1.6 + (i - 1) / #shafts * math.pi * 2
-			local offset = Vector3.new(math.cos(angle) * 3.6, 2.6 + 0.4 * math.sin(elapsed * 4 + i), math.sin(angle) * 3.6)
-			shaft.CFrame = CFrame.new(ground + offset)
-			shaft.Transparency = 0.5 + 0.2 * math.sin(elapsed * 7 + i)
-		end
-		halo.CFrame = CFrame.new(ground + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, -elapsed, 0) * CYLINDER_UP
-		disc.CFrame = CFrame.new(ground + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, elapsed, 0) * CYLINDER_UP
-		-- a soft warm wash on the ground, never a bright floor
-		disc.Transparency = 0.86 + 0.04 * math.sin(elapsed * 3)
-	end, function()
-		fade(column, 0.4)
-		fade(halo, 0.4)
-		fade(disc, 0.4)
-		for _, shaft in shafts do
-			fade(shaft, 0.4)
-		end
-	end)
-	ring(data.position, warm, radius, 0.6)
-	Sounds.play("Ultimate", data.position, 1.3)
-end
-
 local function harvest(data)
 	local disc = groundDisc(data)
 	disc.Color = data.color
@@ -818,6 +800,65 @@ local function poisonPool(data)
 	Sounds.play("Water", data.position, 0.6)
 end
 
+-- Siraj's vortex: a slow spiral of light that drags everything to its glowing heart.
+local function lightVortex(data)
+	local duration = data.duration or 2
+	local radius = data.radius or 12
+	local center = data.position
+	local warm = Color3.fromRGB(255, 225, 150)
+	local core = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * 2.4, CFrame = CFrame.new(center + Vector3.new(0, 2, 0)), Color = warm })
+	local glow = Instance.new("PointLight")
+	glow.Color = data.color
+	glow.Range = radius * 1.4
+	glow.Brightness = 2
+	glow.Parent = core
+	local disc = part({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.15, radius * 2, radius * 2),
+		CFrame = CFrame.new(center + Vector3.new(0, 0.15, 0)) * CYLINDER_UP,
+		Color = data.color,
+		Transparency = 0.8,
+	})
+	local arms = {}
+	for i = 1, 3 do
+		for j = 1, 6 do
+			table.insert(arms, {
+				arm = i,
+				t = j / 6,
+				part = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * (0.9 - j * 0.08), Color = if j % 2 == 0 then warm else data.color, Transparency = 0.15 }),
+			})
+		end
+	end
+	local started = os.clock()
+	local connection
+	connection = RunService.RenderStepped:Connect(function()
+		local elapsed = os.clock() - started
+		if elapsed > duration then
+			connection:Disconnect()
+			fade(core, 0.3, { Size = Vector3.one * 6 })
+			fade(disc, 0.3)
+			for _, a in arms do
+				fade(a.part, 0.2)
+			end
+			return
+		end
+		core.Size = Vector3.one * (2.4 + 0.4 * math.sin(elapsed * 10))
+		disc.CFrame = CFrame.new(center + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, -elapsed * 2, 0) * CYLINDER_UP
+		for _, a in arms do
+			-- Each light runs inward along its spiral arm and starts again at the rim
+			local t = (a.t + elapsed * 0.9) % 1
+			local r = radius * (1 - t)
+			local angle = (a.arm / 3) * math.pi * 2 + t * math.pi * 1.6 + elapsed * 2.5
+			a.part.CFrame = CFrame.new(center + Vector3.new(math.cos(angle) * r, 0.8 + t * 1.2, math.sin(angle) * r))
+		end
+	end)
+	ring(center, data.color, radius, 0.5)
+	flash(center, warm, radius * 2.5, 0.35)
+	Particles.burst(center + Vector3.new(0, 1, 0), "Stars", data.color, 1.5)
+	Sounds.play("Ultimate", center, 1.2)
+	CameraShake.shake(0.4, center, 40)
+end
+
 handlers.Area = function(data)
 	local style = data.style
 	if style and areaStyles[style] then
@@ -837,9 +878,6 @@ handlers.Area = function(data)
 	elseif style == "Barrage" then
 		barrage(data)
 		return
-	elseif style == "Glow" then
-		dawnLight(data)
-		return
 	elseif style == "Splash" then
 		-- Ghaith's water ball bursting where it lands
 		ring(data.position, data.color, data.radius or 5, 0.35)
@@ -856,6 +894,9 @@ handlers.Area = function(data)
 		return
 	elseif style == "PoisonPool" then
 		poisonPool(data)
+		return
+	elseif style == "Vortex" then
+		lightVortex(data)
 		return
 	end
 	-- Default: a glowing disc
@@ -1002,104 +1043,24 @@ handlers.Float = function(data)
 		return
 	end
 	local duration = data.duration or 2
-	if data.kind == "Glide" then
-		-- Ember wings
-		Particles.attach(root, "Embers", data.color, duration, 40)
-		local wings = {}
-		for i, side in { -1, 1 } do
-			wings[i] = { side = side, part = part({ Size = Vector3.new(4.5, 0.12, 1.6), Color = data.color, Transparency = 0.35 }) }
+	-- Ring of stars under the feet
+	Particles.attach(root, "Stars", data.color, duration, 25)
+	local stars = {}
+	for i = 1, 6 do
+		stars[i] = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * 0.6, Color = data.color })
+	end
+	follow(data.model, duration, function(r, elapsed)
+		for i, star in stars do
+			local angle = elapsed * 3 + i * math.pi / 3
+			star.CFrame = CFrame.new(r.Position + Vector3.new(math.cos(angle) * 2.2, -2.8, math.sin(angle) * 2.2))
 		end
-		follow(data.model, duration, function(r, elapsed)
-			local flap = math.sin(elapsed * 10) * 0.25
-			for _, wing in wings do
-				wing.part.CFrame = r.CFrame
-					* CFrame.new(wing.side * 2.4, 0.9, 0.7)
-					* CFrame.Angles(0, wing.side * math.rad(-15), wing.side * (math.rad(20) + flap))
-			end
-		end, function()
-			for _, wing in wings do
-				fade(wing.part, 0.3)
-			end
-		end)
-	else
-		-- Ring of stars under the feet
-		Particles.attach(root, "Stars", data.color, duration, 25)
-		local stars = {}
-		for i = 1, 6 do
-			stars[i] = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * 0.6, Color = data.color })
-		end
-		follow(data.model, duration, function(r, elapsed)
-			for i, star in stars do
-				local angle = elapsed * 3 + i * math.pi / 3
-				star.CFrame = CFrame.new(r.Position + Vector3.new(math.cos(angle) * 2.2, -2.8, math.sin(angle) * 2.2))
-			end
-		end, function()
-			for _, star in stars do
-				fade(star, 0.3)
-			end
-		end)
-	end
-	ring(root.Position - Vector3.new(0, 2.8, 0), data.color, 5, 0.4)
-	Sounds.play("Whoosh", root.Position, 0.8)
-end
-
----------------------------------------------------------------------------
--- Heal beam
----------------------------------------------------------------------------
-
-local beams = {}
-
-handlers.Beam = function(data)
-	local owner = data.owner
-	local existing = beams[owner]
-	if existing then
-		existing:Destroy()
-		beams[owner] = nil
-	end
-	if not data.on then
-		return
-	end
-	local ownerTool = owner and owner:FindFirstChildOfClass("Tool")
-	local fromPart = (ownerTool and ownerTool:FindFirstChild("Handle")) or rootOf(owner)
-	local toPart = rootOf(data.target)
-	if not fromPart or not toPart then
-		return
-	end
-	local holder = Instance.new("Folder")
-	holder.Name = "HealBeam"
-	local a0 = Instance.new("Attachment")
-	a0.Parent = fromPart
-	local a1 = Instance.new("Attachment")
-	a1.Parent = toPart
-	local function makeBeam(width: number, transparency: number, speed: number)
-		local beam = Instance.new("Beam")
-		beam.Attachment0 = a0
-		beam.Attachment1 = a1
-		beam.Color = ColorSequence.new(data.color)
-		beam.LightEmission = 1
-		beam.Width0 = width
-		beam.Width1 = width * 1.5
-		beam.FaceCamera = true
-		beam.CurveSize0 = 1.5
-		beam.CurveSize1 = -1
-		beam.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-		beam.TextureSpeed = speed
-		beam.TextureLength = 3
-		beam.Transparency = NumberSequence.new(transparency)
-		beam.Parent = holder
-	end
-	makeBeam(0.7, 0.15, 1.5)
-	makeBeam(1.8, 0.7, -1)
-	local glow = Particles.attach(toPart, "Heal", nil, 60, 10)
-	holder.Parent = folder
-	holder.Destroying:Connect(function()
-		a0:Destroy()
-		a1:Destroy()
-		if glow then
-			glow:Destroy()
+	end, function()
+		for _, star in stars do
+			fade(star, 0.3)
 		end
 	end)
-	beams[owner] = holder
+	ring(root.Position - Vector3.new(0, 2.8, 0), data.color, 5, 0.4)
+	Sounds.play("Whoosh", root.Position, 0.8)
 end
 
 ---------------------------------------------------------------------------
@@ -1251,6 +1212,69 @@ handlers.Buff = function(data)
 		end
 		Particles.burst(root.Position - Vector3.new(0, 2.5, 0), "Dust", nil, 0.5)
 		Sounds.play("Whoosh", root.Position, 1.2)
+	elseif kind == "Vanish" then
+		-- Siraj's vanishing: gone for enemies, a faint ghost for his own team
+		local owner = Players:GetPlayerFromCharacter(model)
+		local myTeam = player.Team and player.Team.Name
+		local ally = owner == player or (owner ~= nil and owner.Team ~= nil and owner.Team.Name == myTeam)
+		local hidden = if ally then 0.65 else 1
+		Particles.burst(root.Position, "Stars", data.color, 0.8)
+		Particles.burst(root.Position - Vector3.new(0, 2, 0), "Dust", nil, 0.4)
+		Sounds.play("Whoosh", root.Position, 1.4)
+		local switched = {} -- lights and particles on his gear that would give him away
+		if not ally then
+			for _, child in model:GetDescendants() do
+				if (child:IsA("Light") or child:IsA("ParticleEmitter") or child:IsA("Trail") or child:IsA("Beam")) and child.Enabled then
+					switched[child] = true
+					child.Enabled = false
+				end
+			end
+		end
+		local function fadeAll(value: number?)
+			for _, child in model:GetDescendants() do
+				if child:IsA("BasePart") or child:IsA("Decal") then
+					if value then
+						child.LocalTransparencyModifier = math.max(child.LocalTransparencyModifier, value)
+					else
+						child.LocalTransparencyModifier = 0
+					end
+				end
+			end
+		end
+		local ended = false
+		local function reveal()
+			if ended then
+				return
+			end
+			ended = true
+			fadeAll(nil)
+			for child in switched do
+				if child.Parent then
+					child.Enabled = true
+				end
+			end
+			local r = rootOf(model)
+			if r then
+				Particles.burst(r.Position, "Stars", data.color, 0.6)
+			end
+		end
+		follow(model, duration, function(_, elapsed)
+			if ended then
+				return
+			end
+			-- An attack ends it early (the server clears VanishUntil)
+			if elapsed > 0.1 and (model:GetAttribute("VanishUntil") or 0) <= Workspace:GetServerTimeNow() then
+				reveal()
+				return
+			end
+			fadeAll(hidden)
+		end, reveal)
+	elseif kind == "Power" then
+		-- Siraj after an ignition: a warm glow while the stolen light lasts
+		highlight(model, data.color, duration, 0.88)
+		Particles.attach(root, "Embers", data.color, duration, 14)
+		Particles.burst(root.Position, "Stars", data.color, 1)
+		Sounds.play("Magic", root.Position, 0.9)
 	elseif kind == "ReaperStep" then
 		-- Hassad's step: a dark venom trail and drifting wisps until the empowered strike lands
 		local a0 = Instance.new("Attachment")

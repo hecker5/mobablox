@@ -196,25 +196,31 @@ movement.Dash = function(def, humanoid, root)
 	easedDash(root, humanoid, direction, speed, def.duration)
 end
 
--- The living enemy closest to the crosshair within range (for pounces and lunges).
-local function enemyInCrosshair(range: number, maxAngle: number): Model?
+-- The living unit closest to the crosshair within range: an enemy (pounces and
+-- lunges) or, with wantAlly, a teammate (Siraj's touch).
+local function unitInCrosshair(range: number, maxAngle: number, wantAlly: boolean?): Model?
 	local _, _, root = getCharacter()
 	if not root then
 		return nil
 	end
 	local origin, direction = aim()
 	local myTeam = player.Team and player.Team.Name
+	local function wanted(team: string?): boolean
+		if wantAlly then
+			return team ~= nil and team == myTeam
+		end
+		return team ~= nil and team ~= myTeam
+	end
 	local candidates = {}
 	for _, other in Players:GetPlayers() do
-		if other ~= player and other.Character and other.Team and other.Team.Name ~= myTeam then
+		if other ~= player and other.Character and other.Team and wanted(other.Team.Name) then
 			table.insert(candidates, other.Character)
 		end
 	end
 	local dummies = Workspace:FindFirstChild("KafuDummies")
 	if dummies then
 		for _, dummy in dummies:GetChildren() do
-			local team = dummy:GetAttribute("KafuTeam")
-			if dummy:IsA("Model") and team ~= nil and team ~= myTeam then
+			if dummy:IsA("Model") and wanted(dummy:GetAttribute("KafuTeam")) then
 				table.insert(candidates, dummy)
 			end
 		end
@@ -242,6 +248,10 @@ local function enemyInCrosshair(range: number, maxAngle: number): Model?
 		end
 	end
 	return best
+end
+
+local function enemyInCrosshair(range: number, maxAngle: number): Model?
+	return unitInCrosshair(range, maxAngle, false)
 end
 
 -- Velocity that throws the character onto a point, in a short arc.
@@ -477,17 +487,6 @@ movement.Hover = function(def, _, root)
 	end)
 end
 
-movement.Glide = function(def, _, root)
-	local boostTime = 0.25
-	pushVertical(root, def.boost, boostTime)
-	task.delay(boostTime, function()
-		if root.Parent then
-			pushVertical(root, -4, def.duration)
-		end
-	end)
-	fovKick = math.max(fovKick, 6)
-end
-
 ---------------------------------------------------------------------------
 -- Ability input
 ---------------------------------------------------------------------------
@@ -568,7 +567,13 @@ local function tryUse(slot: string, def): boolean
 	if buffered and buffered.slot == slot then
 		buffered = nil
 	end
-	if def.targetRange then
+	if def.type == "Touch" then
+		-- Siraj's touch needs an ally under the crosshair (the HUD says so)
+		if not unitInCrosshair(def.range, def.angle or 7, true) then
+			return false
+		end
+		send(slot, "begin")
+	elseif def.targetRange then
 		-- Targeted moves: the client picks the enemy, the server checks it
 		local target = enemyInCrosshair(def.targetRange, 12)
 		leapTarget = target
@@ -800,6 +805,9 @@ function InputController.start(options)
 			return
 		end
 		local t = os.clock()
+		-- Siraj's touch prompt: is an ally under the crosshair right now?
+		local touch = ClientState.ability("Secondary")
+		ClientState.touchTarget = if touch and touch.type == "Touch" then unitInCrosshair(touch.range, touch.angle or 7, true) else nil
 		if buffered then
 			local def = ClientState.ability(buffered.slot)
 			if t - buffered.at > Config.MeleeBuffer or def ~= buffered.def then

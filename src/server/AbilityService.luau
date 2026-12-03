@@ -327,27 +327,6 @@ local function shieldDefinition(state)
 end
 
 ---------------------------------------------------------------------------
--- Beam (Siraj)
----------------------------------------------------------------------------
-
-local function stopBeam(state)
-	if state.beam then
-		CombatService.effect("Beam", { owner = state.player.Character, on = false })
-		state.beam = nil
-	end
-end
-
-local function startBeam(ctx, def): boolean
-	local target = CombatService.findInCrosshair(ctx.team, ctx.shotStart, ctx.dir, def.range, true, 15, ctx.char)
-	if not target then
-		return false
-	end
-	ctx.state.beam = { target = target, def = def, lastSeen = now() }
-	CombatService.effect("Beam", { owner = ctx.char, target = target, on = true, color = ctx.hero.color })
-	return true
-end
-
----------------------------------------------------------------------------
 -- Orb (Najma)
 ---------------------------------------------------------------------------
 
@@ -511,55 +490,23 @@ local function createDeployable(ctx, def, ground: Vector3)
 	local color = ctx.hero.color
 	local flat = CFrame.new(ground) * CFrame.Angles(0, 0, math.rad(90))
 
-	if def.kind == "HealZone" then
+	newPart({
+		Name = "Plate",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.3, 2.6, 2.6),
+		CFrame = flat + Vector3.new(0, 0.15, 0),
+		Material = Enum.Material.Metal,
+		Color = Color3.fromRGB(45, 40, 35),
+	}).Parent = model
+	for i = 1, 6 do
+		local angle = i / 6 * math.pi * 2
 		newPart({
-			Name = "Pole",
-			Size = Vector3.new(0.4, 5, 0.4),
-			CFrame = CFrame.new(ground + Vector3.new(0, 2.5, 0)),
-			Material = Enum.Material.Wood,
-			Color = Color3.fromRGB(105, 70, 40),
-		}).Parent = model
-		local lamp = newPart({
-			Name = "Lamp",
-			Size = Vector3.new(1.3, 1.6, 1.3),
-			CFrame = CFrame.new(ground + Vector3.new(0, 5.6, 0)),
+			Name = "Tooth",
+			Size = Vector3.new(0.2, 0.6, 0.2),
+			CFrame = CFrame.new(ground + Vector3.new(math.cos(angle) * 1.1, 0.5, math.sin(angle) * 1.1)),
 			Material = Enum.Material.Neon,
 			Color = color,
-		})
-		local light = Instance.new("PointLight")
-		light.Color = color
-		light.Range = def.radius * 1.6
-		light.Brightness = 3
-		light.Parent = lamp
-		lamp.Parent = model
-		newPart({
-			Name = "Ring",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(0.15, def.radius * 2, def.radius * 2),
-			CFrame = flat + Vector3.new(0, 0.1, 0),
-			Material = Enum.Material.Neon,
-			Color = color,
-			Transparency = 0.75,
 		}).Parent = model
-	else
-		newPart({
-			Name = "Plate",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(0.3, 2.6, 2.6),
-			CFrame = flat + Vector3.new(0, 0.15, 0),
-			Material = Enum.Material.Metal,
-			Color = Color3.fromRGB(45, 40, 35),
-		}).Parent = model
-		for i = 1, 6 do
-			local angle = i / 6 * math.pi * 2
-			newPart({
-				Name = "Tooth",
-				Size = Vector3.new(0.2, 0.6, 0.2),
-				CFrame = CFrame.new(ground + Vector3.new(math.cos(angle) * 1.1, 0.5, math.sin(angle) * 1.1)),
-				Material = Enum.Material.Neon,
-				Color = color,
-			}).Parent = model
-		end
 	end
 	model.Parent = CombatService.effectsFolder
 
@@ -573,28 +520,21 @@ local function createDeployable(ctx, def, ground: Vector3)
 	task.spawn(function()
 		local endTime = now() + def.lifetime
 		while deployable.alive and now() < endTime do
-			if def.kind == "HealZone" then
-				for _, ally in CombatService.alliesInRadius(team, ground, def.radius) do
-					CombatService.heal(player, ally, def.healPerSecond * 0.25)
-				end
-				task.wait(0.25)
-			else
-				local victims = CombatService.enemiesInRadius(team, ground, def.triggerRadius)
-				if #victims > 0 then
-					for _, enemy in victims do
-						CombatService.damage(player, enemy, def.damage or 0, { ability = def.arabic })
-						if def.stun then
-							StatusService.stun(enemy, def.stun)
-						end
-						if def.reveal then
-							StatusService.reveal(enemy, def.reveal)
-						end
+			local victims = CombatService.enemiesInRadius(team, ground, def.triggerRadius)
+			if #victims > 0 then
+				for _, enemy in victims do
+					CombatService.damage(player, enemy, def.damage or 0, { ability = def.arabic })
+					if def.stun then
+						StatusService.stun(enemy, def.stun)
 					end
-					CombatService.effect("Explosion", { position = ground, radius = def.triggerRadius, color = color })
-					break
+					if def.reveal then
+						StatusService.reveal(enemy, def.reveal)
+					end
 				end
-				task.wait(0.1)
+				CombatService.effect("Explosion", { position = ground, radius = def.triggerRadius, color = color })
+				break
 			end
+			task.wait(0.1)
 		end
 		if deployable.alive then
 			deployable.destroy()
@@ -623,6 +563,7 @@ local holdHandlers = {}
 local startRage -- defined below (used by Buff)
 local fireCounterWave -- defined below (used by Buff)
 local fireProjectiles, teleportTo, reaperCircle, endReaperStep -- defined below (Hassad)
+local startVortex, endVanish -- defined below (Siraj)
 local reviveHandler = nil -- set by HeroService: (player, team, position) -> number revived
 
 function AbilityService.setReviveHandler(callback)
@@ -876,37 +817,7 @@ fireCounterWave = function(state, wave, abilityName: string)
 end
 
 handlers.Melee = function(ctx, def, _, extra)
-	if def.visual ~= "Flame" then
-		return weaponSwing(ctx, def, extra)
-	end
-	-- Siraj's flame: a short cone in front (no blade to follow)
-	ctx.state.lastMelee = now()
-	local origin = ctx.head.Position
-	local hits = {}
-	for _, target in CombatService.enemiesInCone(ctx.team, origin, ctx.dir, def.range, def.arc, { ctx.char }) do
-		CombatService.damage(ctx.player, target, def.damage, { ability = def.arabic })
-		local targetRoot = CombatService.getRoot(target)
-		if targetRoot then
-			table.insert(hits, targetRoot.Position)
-		end
-	end
-	-- The flame also hits an enemy barrier in front
-	local hit = CombatService.raycast(origin, ctx.dir * def.range, ctx.team, { ctx.char })
-	if hit and hit.kind == "barrier" then
-		Barriers.damage(hit.part, def.damage, hit.position)
-	end
-	CombatService.effect("Swing", {
-		model = ctx.char,
-		style = def.swing or "Thrust",
-		visual = def.visual,
-		origin = origin,
-		direction = ctx.dir,
-		range = def.range,
-		arc = def.arc,
-		color = ctx.hero.color,
-		hits = hits,
-	})
-	return true
+	return weaponSwing(ctx, def, extra)
 end
 
 handlers.Hitscan = function(ctx, def)
@@ -992,6 +903,9 @@ local function applyHitEffects(ctx, def, model: Model, position: Vector3, direct
 	if def.poison then
 		StatusService.poison(model, ctx.player, def.poison, def.arabic)
 	end
+	if def.lightMark and CombatService.isAlive(model) then
+		StatusService.addLightMark(model, ctx.player, def.lightMark.max, def.lightMark.duration)
+	end
 end
 
 local function setMode(ctx, nextMode: string): boolean
@@ -1055,6 +969,8 @@ handlers.Projectile = function(ctx, def, slot)
 		Wave = "Heavy",
 		Star = "Magic",
 		Bolt = "Magic",
+		LightOrb = "Magic",
+		LightBall = "Magic",
 		Arrow = "Bow",
 		Water = "Water",
 	}
@@ -1129,7 +1045,7 @@ fireProjectiles = function(ctx, def, origin: Vector3, baseDirection: Vector3, ro
 			pierce = def.pierce,
 			damage = def.damage or def.splashDamage,
 			chainOwner = if def.chain then ctx.char else nil,
-			explodeAtEnd = def.splashRadius ~= nil or def.teleportOnImpact == true,
+			explodeAtEnd = def.splashRadius ~= nil or def.teleportOnImpact == true or def.vortex ~= nil,
 			ignore = { ctx.char },
 			onHitUnit = function(model, position)
 				applyHitEffects(ctx, def, model, position, direction)
@@ -1137,6 +1053,9 @@ fireProjectiles = function(ctx, def, origin: Vector3, baseDirection: Vector3, ro
 			onImpact = function(position, directModel)
 				if def.teleportOnImpact then
 					teleportTo(ctx, position, direction)
+				end
+				if def.vortex then
+					startVortex(ctx, position, def.vortex)
 				end
 				if def.splashHeal then
 					-- Ghaith's splash: heals allies and hurts enemies where it lands
@@ -1426,13 +1345,9 @@ handlers.Leap = function(ctx, def, _, extra)
 	return true
 end
 
--- Hover and Glide are pure movement: the client moves, the server just tracks the cooldown.
+-- Hover is pure movement: the client moves, the server just tracks the cooldown.
 handlers.Hover = function(ctx, def)
 	CombatService.effect("Float", { model = ctx.char, duration = def.duration, color = ctx.hero.color, kind = "Hover" })
-	return true
-end
-handlers.Glide = function(ctx, def)
-	CombatService.effect("Float", { model = ctx.char, duration = def.duration, color = ctx.hero.color, kind = "Glide" })
 	return true
 end
 
@@ -1749,6 +1664,18 @@ handlers.Buff = function(ctx, def)
 					endReaperStep(state)
 				end
 			end)
+		elseif effect == "Vanish" then
+			-- Siraj: gone from enemy eyes (their clients hide him), and quicker; any attack ends it
+			local state, life = ctx.state, ctx.state.lifeId
+			local untilTime = now() + def.duration
+			state.vanishUntil = untilTime
+			target:SetAttribute("VanishUntil", untilTime)
+			StatusService.setSpeedMod(target, "Vanish", def.speedMult)
+			task.delay(def.duration, function()
+				if state.lifeId == life and state.vanishUntil == untilTime then
+					endVanish(state)
+				end
+			end)
 		elseif effect == "WolfEye" then
 			-- Theeb: every enemy shows through walls, shots charge at once and pierce bodies
 			StatusService.reveal(target, def.duration)
@@ -1833,6 +1760,106 @@ handlers.Attach = function(ctx, def)
 	ctx.state.orbTarget = target or ctx.char
 	ctx.player:SetAttribute("OrbTarget", if target then target.Name else ctx.char.Name)
 	return true
+end
+
+---------------------------------------------------------------------------
+-- Siraj
+---------------------------------------------------------------------------
+
+endVanish = function(state)
+	state.vanishUntil = 0
+	local character = state.player.Character
+	if character then
+		character:SetAttribute("VanishUntil", 0)
+		StatusService.setSpeedMod(character, "Vanish", nil)
+	end
+end
+
+-- Touch of Light: heals the ally under the crosshair, and Siraj a little
+handlers.Touch = function(ctx, def)
+	local target = CombatService.findInCrosshair(ctx.team, ctx.shotStart, ctx.dir, def.range, true, def.angle or 7, ctx.char)
+	if not target then
+		return false
+	end
+	CombatService.heal(ctx.player, target, def.heal)
+	CombatService.heal(ctx.player, ctx.char, def.selfHeal, { noCredit = true })
+	CombatService.effect("Touch", { model = ctx.char, target = target, color = ctx.hero.color })
+	return true
+end
+
+-- Ignition: burns every mark on enemies in front of him, and he takes their light
+handlers.Ignite = function(ctx, def)
+	local origin = ctx.shotStart
+	local cosView = math.cos(math.rad(def.viewAngle or 55))
+	local burned = {}
+	local total = 0
+	for _, enemy in CombatService.enemiesInRadius(ctx.team, ctx.root.Position, def.range) do
+		local marks = StatusService.lightMarksOf(enemy, ctx.player)
+		local enemyRoot = CombatService.getRoot(enemy)
+		if marks > 0 and enemyRoot then
+			local offset = enemyRoot.Position - origin
+			local inView = offset.Magnitude < 4 or offset.Unit:Dot(ctx.dir) >= cosView
+			if inView and CombatService.hasLineOfSight(origin, enemy, ctx.team, { ctx.char }) then
+				table.insert(burned, { model = enemy, marks = marks })
+				total += marks
+			end
+		end
+	end
+	if total == 0 then
+		return false
+	end
+	for _, entry in burned do
+		local enemy, marks = entry.model, entry.marks
+		StatusService.takeLightMarks(enemy, ctx.player)
+		local full = marks >= def.stunAt
+		CombatService.damage(ctx.player, enemy, def.damagePerMark * marks, { ability = def.arabic, crit = full })
+		if full then
+			-- Four marks are hard to build: this stun is allowed its full second
+			StatusService.stun(enemy, def.stun, true)
+		end
+		local enemyRoot = CombatService.getRoot(enemy)
+		if enemyRoot then
+			CombatService.effect("Ignite", {
+				from = ctx.muzzle,
+				position = enemyRoot.Position,
+				marks = marks,
+				full = full,
+				color = ctx.hero.color,
+			})
+		end
+	end
+	local power = math.min(def.cap, def.perMark * total)
+	StatusService.power(ctx.char, power, def.buffDuration)
+	CombatService.heal(ctx.player, ctx.char, def.selfHealPerMark * total, { noCredit = true })
+	CombatService.effect("Buff", { model = ctx.char, color = ctx.hero.color, duration = def.buffDuration, kind = "Power" })
+	return true
+end
+
+-- Lantern Vortex: where the ball lands, enemies are dragged to its centre
+startVortex = function(ctx, position: Vector3, spec)
+	local ground = groundBelow(position + Vector3.new(0, 2, 0), ctx) or position
+	CombatService.effect("Area", {
+		position = ground,
+		radius = spec.radius,
+		duration = spec.duration,
+		color = ctx.hero.color,
+		style = "Vortex",
+	})
+	task.spawn(function()
+		local elapsed = 0
+		while elapsed < spec.duration do
+			for _, enemy in CombatService.enemiesInRadius(ctx.team, ground, spec.radius) do
+				local enemyRoot = CombatService.getRoot(enemy)
+				if enemyRoot then
+					local flat = Vector3.new(ground.X - enemyRoot.Position.X, 0, ground.Z - enemyRoot.Position.Z)
+					-- Stronger at the edge, gentle near the centre so they settle there
+					StatusService.drag(enemy, ground, math.clamp(flat.Magnitude * 4, 6, spec.pull))
+				end
+			end
+			task.wait(spec.tick)
+			elapsed += spec.tick
+		end
+	end)
 end
 
 handlers.ChainStrike = function(ctx, def)
@@ -2141,21 +2168,6 @@ holdHandlers.Shield = {
 	end,
 }
 
-holdHandlers.Beam = {
-	begin = function(ctx, def)
-		startBeam(ctx, def)
-		return true -- keep "holding" even without a target, so aiming at an ally later locks on
-	end,
-	update = function(ctx, def)
-		if not ctx.state.beam then
-			startBeam(ctx, def)
-		end
-	end,
-	finish = function(state)
-		stopBeam(state)
-	end,
-}
-
 holdHandlers.Scope = {
 	begin = function(ctx, def)
 		ctx.state.scopeStart = now()
@@ -2322,6 +2334,11 @@ local function onUseAbility(player: Player, slot, phase, origin, direction, extr
 		return
 	end
 
+	if slot ~= "Mobility" and now() < (state.vanishUntil or 0) then
+		-- Siraj's vanishing ends with any attack
+		endVanish(state)
+	end
+
 	local ctx = makeContext(state, origin, direction)
 	local ok, result = pcall(handler, ctx, def, slot, extra)
 	if not ok then
@@ -2361,7 +2378,7 @@ end
 -- Lifecycle
 ---------------------------------------------------------------------------
 
--- Removes everything an ability left in the world (shield, beam, orb, traps).
+-- Removes everything an ability left in the world (shield, orb, traps).
 function AbilityService.cleanup(state)
 	if state.player.Character then
 		MeleeSweep.cancelFor(state.player.Character)
@@ -2371,7 +2388,6 @@ function AbilityService.cleanup(state)
 	end
 	state.holding = {}
 	lowerShield(state)
-	stopBeam(state)
 	clearDeployables(state)
 	if state.orb then
 		state.orb:Destroy()
@@ -2409,6 +2425,7 @@ function AbilityService.onSpawn(state)
 	state.eyeUntil = 0
 	state.rageUntil = 0
 	state.shadeUntil = 0
+	state.vanishUntil = 0
 	state.stepUntil = 0
 	state.sweepChain = nil
 	state.plunge = nil
@@ -2543,26 +2560,6 @@ function AbilityService.start()
 					if t >= state.shieldBrokenUntil and t - state.shieldLastDamage >= shield.regenDelay then
 						state.shieldHealth = math.min(shield.health, state.shieldHealth + shield.regen * step)
 						state.player:SetAttribute("ShieldHealth", math.floor(state.shieldHealth))
-					end
-				end
-
-				-- Heal beam
-				local beam = state.beam
-				if beam then
-					local target = beam.target
-					local root = CombatService.getRoot(character)
-					local targetRoot = CombatService.getRoot(target)
-					local team = CombatService.teamOfPlayer(state.player)
-					local valid = CombatService.isAlive(target)
-						and targetRoot ~= nil
-						and (targetRoot.Position - root.Position).Magnitude <= beam.def.range * 1.25
-					if valid and CombatService.hasLineOfSight(root.Position, target, team, { character }) then
-						beam.lastSeen = now()
-					end
-					if not valid or now() - beam.lastSeen > 0.6 then
-						stopBeam(state)
-					else
-						CombatService.heal(state.player, target, beam.def.healPerSecond * step)
 					end
 				end
 

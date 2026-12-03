@@ -17,6 +17,8 @@ local VISUALS = {
 	Scythe = { size = Vector3.new(0.3, 2.5, 2.5), shape = Enum.PartType.Block, spin = true },
 	Star = { size = Vector3.new(0.8, 0.8, 0.8), shape = Enum.PartType.Ball },
 	Bolt = { size = Vector3.new(1.2, 1.2, 1.2), shape = Enum.PartType.Ball },
+	LightOrb = { size = Vector3.new(1.5, 1.5, 1.5), shape = Enum.PartType.Ball, glow = 12 }, -- Siraj's sparks
+	LightBall = { size = Vector3.new(2.6, 2.6, 2.6), shape = Enum.PartType.Ball, glow = 18 }, -- Siraj's vortex
 	Wave = { size = Vector3.new(10, 6, 1), shape = Enum.PartType.Block },
 	Arrow = { size = Vector3.new(0.25, 0.25, 3), shape = Enum.PartType.Block },
 	Water = { size = Vector3.new(1.3, 1.3, 1.3), shape = Enum.PartType.Ball },
@@ -54,8 +56,8 @@ local function makeVisual(visualName: string?, color: Color3, cframe: CFrame, sc
 	end
 	local light = Instance.new("PointLight")
 	light.Color = color
-	light.Range = 8
-	light.Brightness = 1.5
+	light.Range = spec.glow or 8
+	light.Brightness = if spec.glow then 2.5 else 1.5
 	light.Parent = part
 
 	-- Glowing trail behind the projectile
@@ -91,7 +93,7 @@ local function makeVisual(visualName: string?, color: Color3, cframe: CFrame, sc
 		emitter.LightEmission = 1
 		emitter.Size = NumberSequence.new(0.4, 0)
 		emitter.Lifetime = NumberRange.new(0.2, 0.4)
-		emitter.Rate = if visualName == "Wave" then 80 else 30
+		emitter.Rate = if visualName == "Wave" then 80 elseif spec.glow then 60 else 30
 		emitter.Speed = NumberRange.new(1, 3)
 		emitter.SpreadAngle = Vector2.new(180, 180)
 	end

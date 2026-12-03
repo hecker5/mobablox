@@ -30,7 +30,7 @@ overlapParams.FilterType = Enum.RaycastFilterType.Include
 
 -- Melee abilities that follow the weapon (Siraj's flame does not)
 function MeleeFeel.isWeaponSwing(def): boolean
-	return def ~= nil and def.type == "Melee" and def.visual ~= "Flame"
+	return def ~= nil and def.type == "Melee"
 end
 
 -- The combo step the next swing will use (same rule as the server)
