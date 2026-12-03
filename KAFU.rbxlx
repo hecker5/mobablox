@@ -146,7 +146,7 @@ end
 
 -- Used for the "الكفو" (MVP) title at the end of a round.
 function Combat.mvpScore(stats)
-	return (stats.kills or 0) * 300 + (stats.damage or 0) + (stats.heal or 0) - (stats.deaths or 0) * 100
+	return (stats.kills or 0) * 3000 + (stats.damage or 0) + (stats.heal or 0) - (stats.deaths or 0) * 1000
 end
 
 return Combat
@@ -185,26 +185,28 @@ local Config = {
 	PointRadius = 14,
 	PointHeight = 10,
 
-	-- Ultimate charge: passive points per second (damage and healing add 1 point each)
+	-- Ultimate charge: passive points per second; damage and healing add UltPerHealth points
+	-- per health point (Phase 4b: health is on a x10 scale, so 0.1 keeps the old charge rate)
 	PassiveUltPerSecond = 5,
+	UltPerHealth = 0.1,
 
 	-- Spawn rooms
-	SpawnHealPerSecond = 150,
-	SpawnEnemyDamagePerSecond = 400,
+	SpawnHealPerSecond = 1500,
+	SpawnEnemyDamagePerSecond = 4000,
 
 	-- Health packs
-	SmallPackHeal = 75,
+	SmallPackHeal = 750,
 	SmallPackRespawn = 10,
-	BigPackHeal = 225,
+	BigPackHeal = 2250,
 	BigPackRespawn = 15,
 
 	-- Training dummies on the map for solo testing
 	TrainingDummies = true,
-	DummyHealth = 300,
+	DummyHealth = 3000,
 	DummyRespawn = 5,
 	AllyDummyStartHealth = 0.35, -- allied dummies spawn hurt so healers can practice
 	AllyDummyMinHealth = 0.1, -- they bleed down to this fraction
-	AllyDummyBleed = 15, -- health lost per second
+	AllyDummyBleed = 150, -- health lost per second
 	DummyPatrolSpeed = 8,
 
 	-- Test mode: press U for a full ultimate. Only works inside Roblox Studio
@@ -664,7 +666,7 @@ return {
 	order = 2,
 	weapon = "Katana",
 	color = Color3.fromRGB(90, 220, 255),
-	health = 200,
+	health = 2000,
 	speed = 20,
 	ultCost = 1800,
 	description = "أسرع واحد في اللعبة. كل ضربة كتانا تطلق موجة برق، وداشه يقطع اللي يعدي فيهم.",
@@ -673,43 +675,43 @@ return {
 		Primary = {
 			name = "Lightning Chain",
 			arabic = "سلسلة البرق",
-			description = "3 ضربات كتانا (50، 50، 85)، وكل ضربة تطلق موجة برق تمشي لين 55 خطوة: 30 ضرر، والضربة الثالثة موجة أكبر 50 ضرر.",
+			description = "3 ضربات كتانا (500، 500، 850)، وكل ضربة تطلق موجة برق تمشي لين 55 خطوة: 300 ضرر، والضربة الثالثة موجة أكبر 500 ضرر.",
 			swings = { "KatanaRight", "KatanaLeft", "KatanaThrust" },
 			type = "Melee",
 			input = "repeat",
 			cooldown = 0.4,
-			damage = 50,
+			damage = 500,
 			range = 8,
 			arc = 80,
-			combo = { count = 3, finisher = 85, window = 1.2 },
+			combo = { count = 3, finisher = 850, window = 1.2 },
 			-- roll tilts each wave like the cut that made it (degrees)
 			slashWave = {
-				damage = 30,
+				damage = 300,
 				range = 55,
 				speed = 70,
 				width = 2.4,
 				scale = 1.3,
 				rolls = { 25, -25 },
-				finisher = { damage = 50, range = 55, speed = 70, width = 3.8, scale = 2.1 },
+				finisher = { damage = 500, range = 55, speed = 70, width = 3.8, scale = 2.1 },
 			},
 			hitRadius = 1.0, -- studs around the blade that count as a hit
 		},
 		Secondary = {
 			name = "Counter Guard",
 			arabic = "الصد",
-			description = "وقفة صد ثانية كاملة ما ينضرب فيها. إذا أحد ضربك خلالها، ترد بعدها بموجة برق قوية لقدام: 80 ضرر.",
+			description = "وقفة صد ثانية كاملة ما ينضرب فيها. إذا أحد ضربك خلالها، ترد بعدها بموجة برق قوية لقدام: 800 ضرر.",
 			type = "Buff",
 			input = "press",
 			cooldown = 6,
 			target = "self",
 			effect = "Guard",
 			duration = 1,
-			counter = { damage = 80, range = 55, speed = 95, width = 4, scale = 2.4 },
+			counter = { damage = 800, range = 55, speed = 95, width = 4, scale = 2.4 },
 		},
 		Mobility = {
 			name = "Lightning Step",
 			arabic = "خطوة البرق",
-			description = "داش بشحنتين لاتجاه حركتك (تقدر تداش لفوق)، تلف فيه بالسيف وتضر كل عدو حولك 40. ترجع الشحنات كاملة مع كل قتلة.",
+			description = "داش بشحنتين لاتجاه حركتك (تقدر تداش لفوق)، تلف فيه بالسيف وتضر كل عدو حولك 400. ترجع الشحنات كاملة مع كل قتلة.",
 			anim = "Lean",
 			allowVertical = true,
 			type = "Dash",
@@ -720,7 +722,7 @@ return {
 			distance = 28,
 			duration = 0.4,
 			useMoveDirection = true,
-			damage = 40,
+			damage = 400,
 			hitRadius = 7,
 			spin = true,
 		},
@@ -740,13 +742,13 @@ return {
 		Ultimate = {
 			name = "Thousand Cuts",
 			arabic = "ألف ضربة",
-			description = "تنتقل بين الأعداء القريبين وتضربهم 6 مرات (90 كل ضربة)، وما تنضرب خلالها.",
+			description = "تنتقل بين الأعداء القريبين وتضربهم 6 مرات (900 كل ضربة)، وما تنضرب خلالها.",
 			type = "ChainStrike",
 			input = "press",
 			radius = 30,
 			hits = 6,
 			interval = 0.22,
-			damage = 90,
+			damage = 900,
 		},
 	},
 }
@@ -760,7 +762,7 @@ return {
 	order = 3,
 	weapon = "WarHammer",
 	color = Color3.fromRGB(255, 185, 60),
-	health = 600,
+	health = 5000,
 	speed = 16,
 	ultCost = 2200,
 	description = "أسد الصحراء. ينقض على فريسته ويخليها جنبه، وزئيره يرجّع له قوته، ولما يغضب يصير عملاق.",
@@ -769,12 +771,12 @@ return {
 		Primary = {
 			name = "Hammer Slam",
 			arabic = "ضربة المطرقة",
-			description = "ضربة مطرقة من فوق: 90 ضرر ودفعة خفيفة، عشان العدو يبقى جنبك.",
+			description = "ضربة مطرقة من فوق: 900 ضرر ودفعة خفيفة، عشان العدو يبقى جنبك.",
 			swing = "HammerSlam",
 			type = "Melee",
 			input = "repeat",
 			cooldown = 1.1,
-			damage = 90,
+			damage = 900,
 			range = 10,
 			arc = 100,
 			knockback = 15,
@@ -783,7 +785,7 @@ return {
 		Secondary = {
 			name = "Den Dome",
 			arabic = "قبة العرين",
-			description = "قبة طاقة حولك تصد طلقات الأعداء 4 ثواني (صحتها 900). فريقك يقدر يضرب من داخلها.",
+			description = "قبة طاقة حولك تصد طلقات الأعداء 4 ثواني (صحتها 9000). فريقك يقدر يضرب من داخلها.",
 			anim = "Raise",
 			type = "Deployable",
 			input = "press",
@@ -791,14 +793,14 @@ return {
 			kind = "Dome",
 			at = "self",
 			radius = 11,
-			health = 900,
+			health = 9000,
 			lifetime = 4,
 			max = 1,
 		},
 		Mobility = {
 			name = "Lion Pounce",
 			arabic = "انقضاض الأسد",
-			description = "أشّر على عدو (لين 30 خطوة) وتنقض عليه: 50 ضرر ويتوقف 0.5 ثانية. بدون هدف تثب لقدام وتضر اللي تنزل عليهم.",
+			description = "أشّر على عدو (لين 30 خطوة) وتنقض عليه: 500 ضرر ويتوقف 0.5 ثانية. بدون هدف تثب لقدام وتضر اللي تنزل عليهم.",
 			anim = "Raise",
 			type = "Leap",
 			input = "press",
@@ -806,7 +808,7 @@ return {
 			forward = 65,
 			up = 50,
 			radius = 9,
-			damage = 50,
+			damage = 500,
 			targetRange = 30,
 			pounceStun = 0.5,
 			landKnockback = 0,
@@ -815,7 +817,7 @@ return {
 		Ability = {
 			name = "Roar",
 			arabic = "الزئير",
-			description = "زئير يبطّئ الأعداء قدامك 45% لمدة 2.5 ثانية، وكل عدو يسمعه يرجّع لك 40 صحة.",
+			description = "زئير يبطّئ الأعداء قدامك 45% لمدة 2.5 ثانية، وكل عدو يسمعه يرجّع لك 400 صحة.",
 			anim = "Roar",
 			type = "Roar",
 			input = "press",
@@ -823,7 +825,7 @@ return {
 			range = 22,
 			arc = 70,
 			slow = { mult = 0.55, duration = 2.5 },
-			healPerHit = 40,
+			healPerHit = 400,
 		},
 		Ultimate = {
 			name = "Lion's Fury",
@@ -852,7 +854,7 @@ return {
 	order = 3,
 	weapon = "WaterStaff",
 	color = Color3.fromRGB(90, 190, 255),
-	health = 225,
+	health = 2250,
 	speed = 18,
 	ultCost = 2100,
 	description = "ماء ومطر. يرش ربعه ويشفيهم، يلحق حليفه بسحابة، ويدف أعداءه بالسيل.",
@@ -861,13 +863,13 @@ return {
 		Primary = {
 			name = "Water Splash",
 			arabic = "رشّة الماء",
-			description = "كرة ماء تنزل بقوس وتنفجر: تشفي الحلفاء 45 وتضر الأعداء 30 في المكان اللي تنزل فيه (5 خطوات).",
+			description = "كرة ماء تنزل بقوس وتنفجر: تشفي الحلفاء 300 وتضر الأعداء 300 في المكان اللي تنزل فيه (5 خطوات).",
 			anim = "Cast",
 			type = "Projectile",
 			input = "repeat",
 			cooldown = 0.6,
-			splashHeal = 45,
-			splashDamage = 30,
+			splashHeal = 300,
+			splashDamage = 300,
 			splashRadius = 5,
 			speed = 90,
 			range = 60,
@@ -879,7 +881,7 @@ return {
 		Secondary = {
 			name = "Rain Cloud",
 			arabic = "سحابة المطر",
-			description = "أشّر على حليف: سحابة تلحقه وتمطر عليه وعلى اللي حوله 40 بالثانية لمدة 4 ثواني. بدون حليف تنزل وين ما تأشر.",
+			description = "أشّر على حليف: سحابة تلحقه وتمطر عليه وعلى اللي حوله 400 بالثانية لمدة 4 ثواني. بدون حليف تنزل وين ما تأشر.",
 			anim = "StaffRaise",
 			type = "AreaEffect",
 			input = "press",
@@ -889,13 +891,13 @@ return {
 			radius = 9,
 			duration = 4,
 			tick = 0.25,
-			healPerTick = 10,
+			healPerTick = 100,
 			visual = "Cloud",
 		},
 		Mobility = {
 			name = "Water Wave",
 			arabic = "موجة الماء",
-			description = "داش مثل الموج، ويشفيك 50.",
+			description = "داش مثل الموج، ويشفيك 500.",
 			anim = "Lean",
 			type = "Dash",
 			input = "press",
@@ -903,26 +905,26 @@ return {
 			distance = 22,
 			duration = 0.3,
 			useMoveDirection = true,
-			selfHeal = 50,
+			selfHeal = 500,
 		},
 		Ability = {
 			name = "Quench",
 			arabic = "السقيا",
-			description = "أشّر على حليف: يتشافى 120 فوراً، وينشال عنه التوقيف والإبطاء والعلامة. بدون هدف تشفي نفسك.",
+			description = "أشّر على حليف: يتشافى 1200 فوراً، وينشال عنه التوقيف والإبطاء والعلامة. بدون هدف تشفي نفسك.",
 			anim = "Point",
 			type = "Buff",
 			input = "press",
 			cooldown = 9,
 			target = "allyCrosshair",
 			effect = "Cleanse",
-			value = 120,
+			value = 1200,
 			duration = 1,
 			range = 40,
 		},
 		Ultimate = {
 			name = "The Flood",
 			arabic = "السيل",
-			description = "سيل ماء عريض يطلع قدامك لين 40 خطوة: يدف الأعداء بعيد ويشفي كل حليف يعدي عليه 150.",
+			description = "سيل ماء عريض يطلع قدامك لين 40 خطوة: يدف الأعداء بعيد ويشفي كل حليف يعدي عليه 1500.",
 			anim = "StaffRaise",
 			type = "Projectile",
 			input = "press",
@@ -933,7 +935,7 @@ return {
 			sweepRadius = 7,
 			visual = "FlatWave",
 			pierce = true,
-			healAllies = 150,
+			healAllies = 1500,
 			knockback = 70,
 		},
 	},
@@ -949,7 +951,7 @@ return {
 	weapon = "Scythe",
 	color = Color3.fromRGB(170, 60, 220),
 	poisonColor = Color3.fromRGB(120, 230, 90),
-	health = 250,
+	health = 2500,
 	speed = 19,
 	ultCost = 1700,
 	lifesteal = 0.2, -- every bit of damage he deals (poison too) heals him 20%
@@ -959,33 +961,33 @@ return {
 		Primary = {
 			name = "Venom Reap",
 			arabic = "حصاد السم",
-			description = "ضربة يمين وبعدها يسار، وكل ضربة ترمي نصل منجل يمشي لين 70 خطوة: 20 ضرر وسم سريع (8 ضربات صغيرة، 24 كلها).",
+			description = "ضربة يمين وبعدها يسار، وكل ضربة ترمي نصل منجل يمشي لين 70 خطوة: 200 ضرر وسم سريع (8 ضربات صغيرة، 240 كلها).",
 			type = "Projectile",
 			input = "repeat",
 			cooldown = 0.6,
 			swings = { "ScytheReap", "ScytheReapBack" },
 			fireDelay = 0.16, -- the blade leaves at the strike of the swing
-			damage = 20,
+			damage = 200,
 			speed = 65,
 			range = 70,
 			hitRadius = 1.2,
 			visual = "Slash",
 			scale = 1.45,
 			rolls = { -14, 14 },
-			poison = { ticks = 8, interval = 0.15, damage = 3 },
+			poison = { ticks = 8, interval = 0.15, damage = 30 },
 		},
 		Secondary = {
 			name = "Reaping Circles",
 			arabic = "دوائر الحصاد",
-			description = "ضربة دايرية حولك (12 خطوة) وبعدها اندفاعة لقدام 13 خطوة. تعيدها لين 3 مرات خلال 3 ثواني، والثالثة أكبر (16) وأقوى: 35، 35، 55.",
+			description = "ضربة دايرية حولك (12 خطوة) وبعدها اندفاعة لقدام 13 خطوة. تعيدها لين 3 مرات خلال 3 ثواني، والثالثة أكبر (16) وأقوى: 350، 350، 550.",
 			type = "Sweep",
 			input = "press",
 			cooldown = 7,
 			window = 3,
 			stages = {
-				{ radius = 12, damage = 35 },
-				{ radius = 12, damage = 35 },
-				{ radius = 16, damage = 55 },
+				{ radius = 12, damage = 350 },
+				{ radius = 12, damage = 350 },
+				{ radius = 16, damage = 550 },
 			},
 			step = 13,
 			stepTime = 0.2,
@@ -993,7 +995,7 @@ return {
 		Mobility = {
 			name = "Reaper's Step",
 			arabic = "خطوة الحاصد",
-			description = "5 ثواني تسرع 45% وحركتك تصير خفيفة (تنط أعلى وتنزل على مهلك). أول LMB فيها يصير دايرة حولك (12 خطوة): 55 ضرر وتوقيف 0.8 ثانية.",
+			description = "5 ثواني تسرع 45% وحركتك تصير خفيفة (تنط أعلى وتنزل على مهلك). أول LMB فيها يصير دايرة حولك (12 خطوة): 550 ضرر وتوقيف 0.8 ثانية.",
 			anim = "Lean",
 			type = "Buff",
 			input = "press",
@@ -1003,17 +1005,17 @@ return {
 			duration = 5,
 			speedMult = 1.45,
 			gravityScale = 0.6, -- the client carries part of his weight while it lasts
-			empowered = { radius = 12, damage = 55, stun = 0.8 },
+			empowered = { radius = 12, damage = 550, stun = 0.8 },
 		},
 		Ability = {
 			name = "Scythe Hurl",
 			arabic = "قذفة المنجل",
-			description = "ترمي المنجل بعيد (40 خطوة): 40 ضرر للي يصيده، وتنتقل على طول للمكان اللي طاح فيه.",
+			description = "ترمي المنجل بعيد (40 خطوة): 400 ضرر للي يصيده، وتنتقل على طول للمكان اللي طاح فيه.",
 			anim = "Throw",
 			type = "Projectile",
 			input = "press",
 			cooldown = 9,
-			damage = 40,
+			damage = 400,
 			speed = 85,
 			range = 40,
 			hitRadius = 1.4,
@@ -1024,7 +1026,7 @@ return {
 		Ultimate = {
 			name = "Reaper's Plunge",
 			arabic = "انقضاض الحاصد",
-			description = "تنط عالي وتطفو لين ثانيتين وانت تختار وين تنزل (LMB أو Q تنقض، وبعد ثانيتين تنقض لحالك): دايرة 14 خطوة، 120 ضرر وتوقيف ثانية، وتخلي بركة سم 3 ثواني.",
+			description = "تنط عالي وتطفو لين ثانيتين وانت تختار وين تنزل (LMB أو Q تنقض، وبعد ثانيتين تنقض لحالك): دايرة 14 خطوة، 1200 ضرر وتوقيف ثانية، وتخلي بركة سم 3 ثواني.",
 			type = "Plunge",
 			input = "press",
 			rise = 22,
@@ -1032,9 +1034,9 @@ return {
 			maxRange = 45,
 			diveSpeed = 150,
 			radius = 14,
-			damage = 120,
+			damage = 1200,
 			stun = 1,
-			pool = { duration = 3, radius = 12, tick = 0.5, damage = 8 },
+			pool = { duration = 3, radius = 12, tick = 0.5, damage = 80 },
 		},
 	},
 }
@@ -1048,7 +1050,7 @@ return {
 	order = 2,
 	weapon = "Orb",
 	color = Color3.fromRGB(170, 140, 255),
-	health = 200,
+	health = 2000,
 	speed = 18,
 	ultCost = 2000,
 	description = "كل شي يدور حول كرتها: تلحق الحليف وتشفيه، تنتقل لها نجمة، وتنقسم نجوم في الألتميت.",
@@ -1057,12 +1059,12 @@ return {
 		Primary = {
 			name = "Guiding Orb",
 			arabic = "الكرة الطايرة",
-			description = "أشّر على حليف واضغط: الكرة تلحقه وتشفيه 65 بالثانية. بدون هدف ترجع لك وتشفيك أقل.",
+			description = "أشّر على حليف واضغط: الكرة تلحقه وتشفيه 600 بالثانية. بدون هدف ترجع لك وتشفيك أقل.",
 			anim = "Point",
 			type = "Attach",
 			input = "press",
 			cooldown = 0.5,
-			healPerSecond = 65,
+			healPerSecond = 600,
 			selfMult = 0.5,
 			range = 45,
 			leash = 55,
@@ -1070,11 +1072,11 @@ return {
 		Secondary = {
 			name = "Shooting Stars",
 			arabic = "شهب",
-			description = "امسك الزر: نجوم تطلع من يدك وتضر الأعداء 22.",
+			description = "امسك الزر: نجوم تطلع من يدك وتضر الأعداء 220.",
 			type = "Projectile",
 			input = "repeat",
 			cooldown = 0.35,
-			damage = 22,
+			damage = 220,
 			speed = 130,
 			range = 90,
 			hitRadius = 0.6,
@@ -1095,7 +1097,7 @@ return {
 		Ability = {
 			name = "Orb Burst",
 			arabic = "انفجار الكرة",
-			description = "الكرة تنفجر مكانها: تشفي الحلفاء 160 وتضر الأعداء 40.",
+			description = "الكرة تنفجر مكانها: تشفي الحلفاء 1600 وتضر الأعداء 400.",
 			anim = "Cast",
 			type = "AreaEffect",
 			input = "press",
@@ -1103,19 +1105,19 @@ return {
 			at = "orb",
 			radius = 10,
 			duration = 0,
-			healPerTick = 160,
-			damagePerTick = 40,
+			healPerTick = 1600,
+			damagePerTick = 400,
 			visual = "Burst",
 		},
 		Ultimate = {
 			name = "Constellation",
 			arabic = "الكوكبة",
-			description = "الكرة تنقسم: 4 نجوم تطير لأكثر 4 حلفاء متضررين وتشفي كل واحد 85 بالثانية لمدة 6 ثواني.",
+			description = "الكرة تنقسم: 4 نجوم تطير لأكثر 4 حلفاء متضررين وتشفي كل واحد 850 بالثانية لمدة 6 ثواني.",
 			anim = "Raise",
 			type = "Constellation",
 			input = "press",
 			orbs = 4,
-			healPerSecond = 85,
+			healPerSecond = 850,
 			duration = 6,
 			range = 60,
 		},
@@ -1131,7 +1133,7 @@ return {
 	order = 3,
 	weapon = "MachineGun",
 	color = Color3.fromRGB(255, 200, 60),
-	health = 250,
+	health = 2500,
 	speed = 18,
 	ultCost = 1900,
 	description = "رشاش ثقيل وانفجارات. يثبت ويرش، ويتحرك بالانفجار، وينزل على عدوه عاصفة صواريخ.",
@@ -1140,12 +1142,12 @@ return {
 		Primary = {
 			name = "Heavy MG",
 			arabic = "الرشاش",
-			description = "امسك الزر عشان تطلق: يبدأ بطيء ويسرع لين أقصى سرعة بعد ثانية. 10 ضرر للطلقة، 60 طلقة، والضرر يقل من بعيد. R للتعبئة.",
+			description = "امسك الزر عشان تطلق: يبدأ بطيء ويسرع لين أقصى سرعة بعد ثانية. 100 ضرر للطلقة، 60 طلقة، والضرر يقل من بعيد. R للتعبئة.",
 			type = "Hitscan",
 			input = "repeat",
 			cooldown = 0.07,
 			spinUp = { from = 0.12, to = 0.07, time = 1, reset = 0.25 },
-			damage = 10,
+			damage = 100,
 			anim = "Recoil",
 			range = 150,
 			spread = 1.6,
@@ -1159,23 +1161,23 @@ return {
 		Secondary = {
 			name = "Rocket",
 			arabic = "صاروخ",
-			description = "صاروخ ينفجر: 70 ضرر مباشر و40 للي حوله (6 خطوات).",
+			description = "صاروخ ينفجر: 700 ضرر مباشر و400 للي حوله (6 خطوات).",
 			type = "Projectile",
 			input = "press",
 			cooldown = 6,
-			damage = 70,
+			damage = 700,
 			speed = 100,
 			range = 120,
 			hitRadius = 0.8,
 			splashRadius = 6,
-			splashDamage = 40,
+			splashDamage = 400,
 			visual = "Rocket",
 			anim = "BigRecoil",
 		},
 		Mobility = {
 			name = "Thunder Jump",
 			arabic = "قفزة الرعد",
-			description = "انفجار تحت رجولك يطيّرك 30 خطوة لقدام وفوق، ويضر اللي حولك وقت الإقلاع 30 ويدفهم.",
+			description = "انفجار تحت رجولك يطيّرك 30 خطوة لقدام وفوق، ويضر اللي حولك وقت الإقلاع 300 ويدفهم.",
 			type = "Leap",
 			anim = "Raise",
 			input = "press",
@@ -1183,7 +1185,7 @@ return {
 			forward = 55,
 			up = 60,
 			distance = 30,
-			takeoffBlast = { radius = 7, damage = 30 },
+			takeoffBlast = { radius = 7, damage = 300 },
 		},
 		Ability = {
 			name = "Brace",
@@ -1201,7 +1203,7 @@ return {
 		Ultimate = {
 			name = "Thunderstorm",
 			arabic = "عاصفة الرعد",
-			description = "وابل صواريخ ينزل من السما على المكان اللي تأشر عليه 2.5 ثانية: 88 ضرر بالثانية (14 خطوة).",
+			description = "وابل صواريخ ينزل من السما على المكان اللي تأشر عليه 2.5 ثانية: 880 ضرر بالثانية (14 خطوة).",
 			type = "AreaEffect",
 			input = "press",
 			at = "aim",
@@ -1210,7 +1212,7 @@ return {
 			radius = 14,
 			duration = 2.5,
 			tick = 0.25,
-			damagePerTick = 22,
+			damagePerTick = 220,
 			visual = "Barrage",
 		},
 	},
@@ -1224,7 +1226,7 @@ return {
 	order = 4,
 	weapon = "Bow",
 	color = Color3.fromRGB(130, 235, 150),
-	health = 200,
+	health = 2000,
 	speed = 19,
 	ultCost = 2400,
 	description = "خفيفة مثل الغزال. أسهمها تشفي الربع، ولما يطيح أحد منهم ترجعه للمعركة.",
@@ -1233,13 +1235,13 @@ return {
 		Primary = {
 			name = "Healing Arrow",
 			arabic = "سهم الشفاء",
-			description = "سهم يشفي الحليف 70، أو يضر العدو 45.",
+			description = "سهم يشفي الحليف 450، أو يضر العدو 450.",
 			anim = "Release",
 			type = "Projectile",
 			input = "repeat",
 			cooldown = 0.7,
-			damage = 45,
-			healAllies = 70,
+			damage = 450,
+			healAllies = 450,
 			speed = 180,
 			range = 120,
 			hitRadius = 0.6,
@@ -1248,12 +1250,12 @@ return {
 		Secondary = {
 			name = "Volley",
 			arabic = "وابل",
-			description = "3 أسهم بانتشار، كل سهم 30 ضرر. قوية من قريب.",
+			description = "3 أسهم بانتشار، كل سهم 300 ضرر. قوية من قريب.",
 			anim = "Release",
 			type = "Projectile",
 			input = "press",
 			cooldown = 5,
-			damage = 30,
+			damage = 300,
 			speed = 170,
 			range = 70,
 			hitRadius = 0.6,
@@ -1290,12 +1292,12 @@ return {
 		Ultimate = {
 			name = "Rally",
 			arabic = "الفزعة",
-			description = "تفزع لربعك: كل زملائك اللي طاحوا يرجعون للمعركة جنبك فوراً، وتشفي كل الحلفاء حولك 300.",
+			description = "تفزع لربعك: كل زملائك اللي طاحوا يرجعون للمعركة جنبك فوراً، وتشفي كل الحلفاء حولك 3000.",
 			anim = "StaffRaise",
 			type = "Revive",
 			input = "press",
 			radius = 18,
-			heal = 300,
+			heal = 3000,
 		},
 	},
 }
@@ -1309,7 +1311,7 @@ return {
 	order = 4,
 	weapon = "StoneFists",
 	color = Color3.fromRGB(255, 130, 50),
-	health = 650,
+	health = 5000,
 	speed = 15.5,
 	ultCost = 2200,
 	description = "حارس الجبل. يرفع جدار الصخر ويفجّره، ويرمي الصخور، ويحبس أعداءه في حلقة من الحجر.",
@@ -1318,21 +1320,21 @@ return {
 		Primary = {
 			name = "Rock Fists",
 			arabic = "لكمات الصخر",
-			description = "لكمات يمين ويسار (60 ضرر)، والثالثة لكمة صاعدة: 80 ضرر وتدف العدو.",
+			description = "لكمات يمين ويسار (450 ضرر)، والثالثة لكمة صاعدة: 700 ضرر وتدف العدو.",
 			swings = { "StoneJabRight", "StoneJabLeft", "StoneHook" },
 			type = "Melee",
 			input = "repeat",
 			cooldown = 0.6,
-			damage = 60,
+			damage = 450,
 			range = 6,
 			arc = 70,
-			combo = { count = 3, finisher = 80, window = 1.2, knockback = 40 },
+			combo = { count = 3, finisher = 700, window = 1.2, knockback = 40 },
 			hitRadius = 1.2, -- studs around the blade that count as a hit
 		},
 		Secondary = {
 			name = "Rock Wall",
 			arabic = "جدار الصخر",
-			description = "يطلع جدار صخر وين ما تأشر (صحته 1000، 6 ثواني). اضغط مرة ثانية: الجدار ينفجر لقدام، 60 ضرر ويبطّئ اللي وراه.",
+			description = "يطلع جدار صخر وين ما تأشر (صحته 10000، 6 ثواني). اضغط مرة ثانية: الجدار ينفجر لقدام، 600 ضرر ويبطّئ اللي وراه.",
 			anim = "Slam",
 			type = "Deployable",
 			input = "press",
@@ -1340,32 +1342,32 @@ return {
 			kind = "Wall",
 			maxRange = 30,
 			size = Vector3.new(16, 9, 2.5),
-			health = 1000,
+			health = 10000,
 			lifetime = 6,
 			max = 1,
-			detonate = { damage = 60, depth = 12, knockback = 30, slow = { mult = 0.6, duration = 1.5 } },
+			detonate = { damage = 600, depth = 12, knockback = 30, slow = { mult = 0.6, duration = 1.5 } },
 		},
 		Mobility = {
 			name = "Earth Surge",
 			arabic = "اندفاع الأرض",
-			description = "تندفع لقدام، وفي النهاية تطلع صخور من الأرض: 40 ضرر وتبطّئ الأعداء حولك 40% لمدة 1.5 ثانية.",
+			description = "تندفع لقدام، وفي النهاية تطلع صخور من الأرض: 400 ضرر وتبطّئ الأعداء حولك 40% لمدة 1.5 ثانية.",
 			anim = "Lean",
 			type = "Dash",
 			input = "press",
 			cooldown = 9,
 			distance = 22,
 			duration = 0.45,
-			endBurst = { radius = 8, damage = 40, slow = { mult = 0.6, duration = 1.5 } },
+			endBurst = { radius = 8, damage = 400, slow = { mult = 0.6, duration = 1.5 } },
 		},
 		Ability = {
 			name = "Boulder Toss",
 			arabic = "رمية الصخرة",
-			description = "تقلع صخرة من الأرض وترميها: 70 ضرر وتدف العدو.",
+			description = "تقلع صخرة من الأرض وترميها: 700 ضرر وتدف العدو.",
 			anim = "Throw",
 			type = "Projectile",
 			input = "press",
 			cooldown = 9,
-			damage = 70,
+			damage = 700,
 			speed = 110,
 			range = 50,
 			hitRadius = 1.4,
@@ -1375,17 +1377,17 @@ return {
 		Ultimate = {
 			name = "Mountain Prison",
 			arabic = "سجن الجبل",
-			description = "حلقة أعمدة صخر وين ما تأشر: 100 ضرر، والأعداء داخلها ما يقدرون يطلعون 3 ثواني، والطلقات تعدي من بين الأعمدة. كسر عمود يفتح طريق.",
+			description = "حلقة أعمدة صخر وين ما تأشر: 1000 ضرر، والأعداء داخلها ما يقدرون يطلعون 3 ثواني، والطلقات تعدي من بين الأعمدة. كسر عمود يفتح طريق.",
 			anim = "Slam",
 			type = "Prison",
 			input = "press",
 			maxRange = 60,
 			radius = 12,
-			damage = 100,
+			damage = 1000,
 			duration = 3,
 			pillars = 10,
 			pillarWidth = 3,
-			pillarHealth = 300,
+			pillarHealth = 3000,
 			height = 12,
 		},
 	},
@@ -1400,7 +1402,7 @@ return {
 	order = 2,
 	weapon = "GreatSword",
 	color = Color3.fromRGB(120, 170, 255),
-	health = 500,
+	health = 4500,
 	speed = 16.5,
 	ultCost = 2000,
 	description = "سيفه العملاق يتحول درع. بالسيف يهجم، وبالدرع يحمي فريقه. ولكل وضع قدراته.",
@@ -1411,12 +1413,12 @@ return {
 		Primary = {
 			name = "Great Cleave",
 			arabic = "الضربة الثقيلة",
-			description = "ضربة سيف ثقيلة بقوس واسع: 85 ضرر.",
+			description = "ضربة سيف ثقيلة بقوس واسع: 850 ضرر.",
 			swing = "GreatCleave",
 			type = "Melee",
 			input = "repeat",
 			cooldown = 1,
-			damage = 85,
+			damage = 850,
 			range = 10,
 			arc = 110,
 			hitRadius = 1.3, -- studs around the blade that count as a hit
@@ -1424,7 +1426,7 @@ return {
 		Secondary = {
 			name = "Sword / Shield",
 			arabic = "سيف ⇄ درع",
-			description = "السيف يتحول درع كبير قدامك (صحته 1500) وتمشي أبطأ، وتتغير قدراتك. اضغط مرة ثانية يرجع سيف.",
+			description = "السيف يتحول درع كبير قدامك (صحته 15000) وتمشي أبطأ، وتتغير قدراتك. اضغط مرة ثانية يرجع سيف.",
 			type = "ModeSwitch",
 			input = "press",
 			cooldown = 0.8,
@@ -1432,8 +1434,8 @@ return {
 			shieldMode = "Shield",
 			holdAnim = "Brace",
 			shield = {
-				health = 1500,
-				regen = 125,
+				health = 15000,
+				regen = 1250,
 				regenDelay = 2,
 				breakCooldown = 6,
 				size = Vector3.new(12.5, 10.5, 0.8),
@@ -1444,7 +1446,7 @@ return {
 		Mobility = {
 			name = "Valor Leap",
 			arabic = "قفزة الصارم",
-			description = "تقفز لقدام وتنزل بضربة أرض: 60 ضرر وتبطّئ الأعداء 40% لمدة 1.5 ثانية.",
+			description = "تقفز لقدام وتنزل بضربة أرض: 600 ضرر وتبطّئ الأعداء 40% لمدة 1.5 ثانية.",
 			type = "Leap",
 			anim = "Raise",
 			input = "press",
@@ -1452,18 +1454,18 @@ return {
 			forward = 60,
 			up = 60,
 			radius = 10,
-			damage = 60,
+			damage = 600,
 			slow = { mult = 0.6, duration = 1.5 },
 		},
 		Ability = {
 			name = "Rising Cut",
 			arabic = "الضربة الصاعدة",
-			description = "ضربة سيف من تحت لفوق: 50 ضرر وترفع العدو في الهوا 0.6 ثانية.",
+			description = "ضربة سيف من تحت لفوق: 500 ضرر وترفع العدو في الهوا 0.6 ثانية.",
 			swing = "RisingCut",
 			type = "Melee",
 			input = "press",
 			cooldown = 9,
-			damage = 50,
+			damage = 500,
 			range = 9,
 			arc = 90,
 			hitRadius = 1.3,
@@ -1472,10 +1474,10 @@ return {
 		Ultimate = {
 			name = "Champion's Wave",
 			arabic = "موجة صارم",
-			description = "موجة عملاقة تخترق كل الأعداء: 150 ضرر وتدفعهم. لو كنت بالدرع، ترجع للسيف.",
+			description = "موجة عملاقة تخترق كل الأعداء: 1500 ضرر وتدفعهم. لو كنت بالدرع، ترجع للسيف.",
 			type = "Projectile",
 			input = "press",
-			damage = 150,
+			damage = 1500,
 			speed = 85,
 			range = 70,
 			hitRadius = 5,
@@ -1493,12 +1495,12 @@ return {
 			Primary = {
 				name = "Shield Bash",
 				arabic = "ضربة الدرع",
-				description = "تضرب بالدرع قدامك: 45 ضرر ودفعة خفيفة.",
+				description = "تضرب بالدرع قدامك: 450 ضرر ودفعة خفيفة.",
 				swing = "ShieldBash",
 				type = "Melee",
 				input = "repeat",
 				cooldown = 0.8,
-				damage = 45,
+				damage = 450,
 				range = 7,
 				arc = 70,
 				hitRadius = 1.6,
@@ -1507,30 +1509,30 @@ return {
 			Mobility = {
 				name = "Shield Rush",
 				arabic = "دفعة الدرع",
-				description = "تندفع 15 خطوة بالدرع: 30 ضرر وتدف الأعداء قدامك.",
+				description = "تندفع 15 خطوة بالدرع: 300 ضرر وتدف الأعداء قدامك.",
 				type = "Dash",
 				anim = "Lean",
 				input = "press",
 				cooldown = 8,
 				distance = 15,
 				duration = 0.4,
-				damage = 30,
+				damage = 300,
 				hitRadius = 5,
 				knockback = 50,
 			},
 			Ability = {
 				name = "Resolve",
 				arabic = "العزيمة",
-				description = "درع إضافي 150 لك و75 لكل حليف حولك (12 خطوة) لمدة 5 ثواني.",
+				description = "درع إضافي 1500 لك و750 لكل حليف حولك (12 خطوة) لمدة 5 ثواني.",
 				type = "Buff",
 				input = "press",
 				cooldown = 12,
 				target = "self",
 				effect = "Overshield",
 				anim = "Raise",
-				value = 150,
+				value = 1500,
 				duration = 5,
-				allyValue = 75,
+				allyValue = 750,
 				allyRadius = 12,
 			},
 		},
@@ -1546,7 +1548,7 @@ return {
 	order = 1,
 	weapon = "Lantern",
 	color = Color3.fromRGB(255, 190, 90),
-	health = 225,
+	health = 2250,
 	speed = 18,
 	ultCost = 2000,
 	description = "شرار فانوسه يعلّم الأعداء، ولمسته تشفي الربع. يختفي ويشعل العلامات.",
@@ -1555,12 +1557,12 @@ return {
 		Primary = {
 			name = "Lantern Sparks",
 			arabic = "شرار الفانوس",
-			description = "كرات نور من يدك تعدي الأعداء وتصيب كل اللي في طريقها: 22 ضرر، 10 طلقات، R للتعبئة. كل إصابة تحط علامة على العدو (لين 4).",
+			description = "كرات نور من يدك تعدي الأعداء وتصيب كل اللي في طريقها: 220 ضرر، 10 طلقات، R للتعبئة. كل إصابة تحط علامة على العدو (لين 4).",
 			anim = "Point",
 			type = "Projectile",
 			input = "repeat",
 			cooldown = 0.42,
-			damage = 22,
+			damage = 220,
 			speed = 75,
 			range = 90,
 			hitRadius = 1,
@@ -1573,15 +1575,15 @@ return {
 		Secondary = {
 			name = "Touch of Light",
 			arabic = "لمسة النور",
-			description = "أشّر على حليف واضغط: يتشافى 110 وأنت تتشافى 40.",
+			description = "أشّر على حليف واضغط: يتشافى 1100 وأنت تتشافى 400.",
 			anim = "Point",
 			type = "Touch",
 			input = "press",
 			cooldown = 4,
 			range = 40,
 			angle = 7,
-			heal = 110,
-			selfHeal = 40,
+			heal = 1100,
+			selfHeal = 400,
 		},
 		Mobility = {
 			name = "Vanishing",
@@ -1598,20 +1600,20 @@ return {
 		Ability = {
 			name = "Ignition",
 			arabic = "الاشتعال",
-			description = "كل عدو معلّم قدامك (لين 60 خطوة) ياخذ 20 لكل علامة، واللي عليه 4 علامات ينشل ثانية. كل علامة تعطيك +2% ضرر وشفاء 6 ثواني (لين 20%) وتشفيك 15.",
+			description = "كل عدو معلّم قدامك (لين 60 خطوة) ياخذ 200 لكل علامة، واللي عليه 4 علامات ينشل ثانية. كل علامة تعطيك +2% ضرر وشفاء 6 ثواني (لين 20%) وتشفيك 150.",
 			anim = "Raise",
 			type = "Ignite",
 			input = "press",
 			cooldown = 8,
 			range = 60,
 			viewAngle = 55,
-			damagePerMark = 20,
+			damagePerMark = 200,
 			stunAt = 4,
 			stun = 1,
 			perMark = 0.02,
 			cap = 0.2,
 			buffDuration = 6,
-			selfHealPerMark = 15,
+			selfHealPerMark = 150,
 		},
 		Ultimate = {
 			name = "Lantern Vortex",
@@ -1639,7 +1641,7 @@ return {
 	order = 4,
 	weapon = "Sniper",
 	color = Color3.fromRGB(140, 220, 120),
-	health = 200,
+	health = 2000,
 	speed = 18,
 	ultCost = 1800,
 	description = "صياد من بعيد. فخه يحمي ظهره، وعينه ما يفوتها شي.",
@@ -1648,11 +1650,11 @@ return {
 		Primary = {
 			name = "Desert Rifle",
 			arabic = "البندق",
-			description = "طلقة قوية: 60 بدون زوم، وبالزوم تتشحن لين 150. الهيدشوت ×2. R للتعبئة.",
+			description = "طلقة قوية: 600 بدون زوم، وبالزوم تتشحن لين 1500. الهيدشوت ×2. R للتعبئة.",
 			type = "Hitscan",
 			input = "repeat",
 			cooldown = 1,
-			damage = 150, -- fully charged scoped damage
+			damage = 1500, -- fully charged scoped damage
 			anim = "BigRecoil",
 			range = 400,
 			spread = 0,
@@ -1687,7 +1689,7 @@ return {
 		Ability = {
 			name = "Wolf Trap",
 			arabic = "الفخ",
-			description = "تحط فخ بالأرض وين ما تأشر (حتى لو أشّرت على عدو أو جدار، ينزل تحت): أول عدو يدوسه ياخذ 30 ضرر ويتوقف 0.8 ثانية وينكشف لفريقك 4 ثواني.",
+			description = "تحط فخ بالأرض وين ما تأشر (حتى لو أشّرت على عدو أو جدار، ينزل تحت): أول عدو يدوسه ياخذ 300 ضرر ويتوقف 0.8 ثانية وينكشف لفريقك 4 ثواني.",
 			type = "Deployable",
 			anim = "Place",
 			input = "press",
@@ -1696,7 +1698,7 @@ return {
 			maxRange = 25,
 			lifetime = 60,
 			triggerRadius = 3.5,
-			damage = 30,
+			damage = 300,
 			stun = 0.8,
 			reveal = 4,
 			max = 1,
@@ -1724,7 +1726,7 @@ return {
 	order = 1,
 	weapon = "SpearShield",
 	color = Color3.fromRGB(200, 140, 70),
-	health = 550,
+	health = 4800,
 	speed = 16.5,
 	ultCost = 2000,
 	description = "ثابت مثل جبل طويق. يمسك الخط بدرعه، والضرب اللي يصده يقوّي اندفاعته.",
@@ -1733,12 +1735,12 @@ return {
 		Primary = {
 			name = "Spear Thrust",
 			arabic = "طعنة الرمح",
-			description = "طعنة طويلة قدامه: 70 ضرر لمدى 13 خطوة.",
+			description = "طعنة طويلة قدامه: 700 ضرر لمدى 13 خطوة.",
 			swing = "SpearThrust",
 			type = "Melee",
 			input = "repeat",
 			cooldown = 0.9,
-			damage = 70,
+			damage = 700,
 			range = 13,
 			arc = 40,
 			hitRadius = 0.9, -- studs around the blade that count as a hit
@@ -1747,41 +1749,41 @@ return {
 		Secondary = {
 			name = "Mountain Shield",
 			arabic = "درع الجبل",
-			description = "امسك الزر عشان ترفع درع يصد الطلقات (صحته 1200). عُشر الضرر اللي يصده ينضاف لاندفاعتك الجاية (لين +60).",
+			description = "امسك الزر عشان ترفع درع يصد الطلقات (صحته 12000). عُشر الضرر اللي يصده ينضاف لاندفاعتك الجاية (لين +600).",
 			type = "Shield",
 			anim = "Brace",
 			input = "hold",
-			health = 1200,
-			regen = 150,
+			health = 12000,
+			regen = 1500,
 			regenDelay = 2,
 			breakCooldown = 5,
 			size = Vector3.new(10.5, 9.5, 0.6),
 			distance = 3.5,
 			speedMult = 0.75,
-			storeBlocked = { ratio = 0.1, max = 60 },
+			storeBlocked = { ratio = 0.1, max = 600 },
 		},
 		Mobility = {
 			name = "Shield Charge",
 			arabic = "اندفاع الدرع",
-			description = "تندفع 28 خطوة وتشيل الأعداء قدامك: 40 ضرر + اللي خزّنه الدرع. إذا صدمتهم بجدار: 40 ضرر زيادة ويتوقفون 0.8 ثانية.",
+			description = "تندفع 28 خطوة وتشيل الأعداء قدامك: 400 ضرر + اللي خزّنه الدرع. إذا صدمتهم بجدار: 400 ضرر زيادة ويتوقفون 0.8 ثانية.",
 			type = "Dash",
 			anim = "Lean",
 			input = "press",
 			cooldown = 8,
 			distance = 28,
 			duration = 0.55,
-			damage = 40,
+			damage = 400,
 			hitRadius = 5,
-			carry = { wallDamage = 40, wallStun = 0.8 },
+			carry = { wallDamage = 400, wallStun = 0.8 },
 		},
 		Ability = {
 			name = "Javelin Throw",
 			arabic = "رمية الحربة",
-			description = "ترمي حربة من اللي على ظهرك: تخترق الأعداء، تضر 60 وتبطّئهم 40% لمدة 1.5 ثانية.",
+			description = "ترمي حربة من اللي على ظهرك: تخترق الأعداء، تضر 600 وتبطّئهم 40% لمدة 1.5 ثانية.",
 			type = "Projectile",
 			input = "press",
 			cooldown = 9,
-			damage = 60,
+			damage = 600,
 			speed = 150,
 			range = 70,
 			hitRadius = 1,
@@ -1793,13 +1795,13 @@ return {
 		Ultimate = {
 			name = "Tuwaiq Quake",
 			arabic = "زلزال طويق",
-			description = "تضرب الأرض: 80 ضرر لكل الأعداء حولك (16 خطوة) وتوقفهم 1.5 ثانية.",
+			description = "تضرب الأرض: 800 ضرر لكل الأعداء حولك (16 خطوة) وتوقفهم 1.5 ثانية.",
 			type = "AreaEffect",
 			input = "press",
 			at = "self",
 			radius = 16,
 			duration = 0,
-			damagePerTick = 80,
+			damagePerTick = 800,
 			stun = 1.5,
 			visual = "Shockwave",
 			anim = "Slam",
@@ -88776,7 +88778,7 @@ local function weaponSwing(ctx, def, extra)
 				if root then
 					local impact = root.Position + flatLook(root) * 5
 					for _, enemy in CombatService.enemiesInRadius(team, impact, 9) do
-						CombatService.damage(player, enemy, 30, { ability = def.arabic })
+						CombatService.damage(player, enemy, 300, { ability = def.arabic })
 						StatusService.knockbackFrom(enemy, impact, 35, 18)
 					end
 					CombatService.effect("Shockwave", { position = impact - Vector3.new(0, 2.6, 0), radius = 9, color = hero.color })
@@ -91267,7 +91269,7 @@ function CombatService.damage(attacker: Player?, target: Model, amount: number, 
 		if state then
 			state.stats.damage += dealt
 		end
-		CombatService.addUlt(attacker, dealt)
+		CombatService.addUlt(attacker, dealt * Config.UltPerHealth)
 		local root = CombatService.getRoot(target)
 		HitMarker:FireClient(attacker, {
 			amount = math.floor(dealt + 0.5),
@@ -91317,7 +91319,7 @@ function CombatService.heal(healer: Player?, target: Model, amount: number, info
 		if state then
 			state.stats.heal += healed
 		end
-		CombatService.addUlt(healer, healed)
+		CombatService.addUlt(healer, healed * Config.UltPerHealth)
 	end
 	return healed
 end
@@ -92861,7 +92863,7 @@ local function update(dt: number)
 		local team = CombatService.teamOfPlayer(player)
 		if root and team and CombatService.isAlive(character) then
 			if root.Position.Y < -40 then
-				CombatService.environmentDamage(character, 10000)
+				CombatService.environmentDamage(character, 1e6)
 			else
 				for _, teamInfo in Config.Teams do
 					if inSpawnOf(teamInfo.name, root.Position) then
@@ -94399,7 +94401,9 @@ local TrainingService = {}
 
 local ENEMY = "Dummy"
 local ALLY = Config.Teams[1].name
-local DUMMY_HEALTH = 300
+local DUMMY_HEALTH = 3000
+-- Marker values from the Blender layout (shooter damage, ally bleed) are on the old 1/10 health scale
+local MARKER_HP = 10
 local RESPAWN = 4
 local REGEN_DELAY = 3
 local S = TrainingMap.SCALE -- the map is built bigger than the Blender layout
@@ -94727,7 +94731,7 @@ end
 
 local function spawnAlly(m)
 	local start = m.start_health or 0.4
-	local bleed = m.bleed or 0
+	local bleed = (m.bleed or 0) * MARKER_HP
 	local rig, humanoid = makeRig(if bleed > 0 then "حليف ينزف" else "حليف مصاب", ALLY)
 	if not rig then
 		return
@@ -94803,8 +94807,8 @@ local function makeTarget(name, cframe, radius)
 	model.PrimaryPart = back
 	local humanoid = Instance.new("Humanoid")
 	humanoid.RequiresNeck = false
-	humanoid.MaxHealth = 100000
-	humanoid.Health = 100000
+	humanoid.MaxHealth = 1e7
+	humanoid.Health = 1e7
 	humanoid.BreakJointsOnDeath = false
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
@@ -94989,7 +94993,7 @@ local function spawnShooter(m)
 	eye.Brightness = 2
 	eye.Enabled = false
 	eye.Parent = head
-	local damage, interval = m.damage or 8, m.interval or 1.2
+	local damage, interval = (m.damage or 8) * MARKER_HP, m.interval or 1.2
 	task.spawn(function()
 		local nextShot = os.clock() + math.random() * interval
 		while rig.Parent do
@@ -97880,7 +97884,7 @@ local function buildTopBar()
 	})
 end
 
-local HP_PER_SEGMENT = 25
+local HP_PER_SEGMENT = 250
 local BAR_WIDTH = 340
 
 -- Bottom left: portrait, hero name, segmented health with overshield, barrier.
@@ -98774,14 +98778,25 @@ function HUD.teamDisplay(name)
 end
 
 return HUD
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000051"><Properties><string name="Name">HeroSelectUI</string><ProtectedString name="Source"><![CDATA[-- Hero select screen, grouped by role (Tank / Damage / Support).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX000051"><Properties><string name="Name">HeroSelectUI</string><ProtectedString name="Source"><![CDATA[-- Hero select screen (Phase 4b, Part 4), matching assets/ui/references/v2/select_B.png.
+-- Three role rows on the right (دفاع، هجوم، دعم) with portrait cards, small Arabic names,
+-- hexagon level badges, and thin XP lines; large selected hero showcase on the left.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Heroes = require(Shared.Heroes)
+local KafuAssets = require(Shared.KafuAssets)
 local Remotes = require(Shared.Remotes)
+local UIAssets = require(Shared.UIAssets)
+local UIKit = require(script.Parent.UIKit)
+
+local create = UIKit.create
+local label = UIKit.label
 
 local HeroSelectUI = {}
 
@@ -98791,46 +98806,91 @@ HeroSelectUI.onCancel = nil
 local player = Players.LocalPlayer
 local PickHero = Remotes.get("PickHero")
 
-local FONT = Enum.Font.GothamBold
-local WHITE = Color3.new(1, 1, 1)
-local SAND = Color3.fromRGB(240, 200, 140)
-local PANEL = Color3.fromRGB(26, 20, 17)
+local VIRTUAL_W, VIRTUAL_H = 1920, 1080
+local PANEL_FILL = Color3.fromRGB(22, 18, 22)
+local CARD_FILL = Color3.fromRGB(20, 16, 20)
+local XP_COLOR = Color3.fromRGB(44, 212, 198)
+local XP_COLOR_HI = Color3.fromRGB(115, 245, 230)
+local XP_TRACK = Color3.fromRGB(42, 40, 46)
+local IDLE_BORDER = Color3.fromRGB(142, 118, 86)
+local SADU_TEAL = Color3.fromRGB(58, 178, 168)
+local TAKEN_RED = Color3.fromRGB(255, 110, 96)
+local CREAM_SOFT = Color3.fromRGB(226, 216, 204)
 
-local ROLE_COLORS = {
-	Tank = Color3.fromRGB(110, 170, 255),
-	Damage = Color3.fromRGB(255, 110, 90),
-	Support = Color3.fromRGB(120, 230, 140),
+local ROLE_INFO = {
+	Tank = {
+		title = "دفاع",
+		glyph = "🛡",
+		color = Color3.fromRGB(235, 195, 110),
+		description = "يتحملون الضرر ويحمون الفريق ويسيطرون على ساحة المعركة.",
+	},
+	Damage = {
+		title = "هجوم",
+		glyph = "⚔",
+		color = Color3.fromRGB(255, 126, 98),
+		description = "يلحقون ضرراً عالياً بالأعداء ويستغلون الفرص لتحقيق التفوق.",
+	},
+	Support = {
+		title = "دعم",
+		glyph = "✚",
+		color = Color3.fromRGB(110, 224, 165),
+		description = "يعززون الفريق بالشفاء والحماية والقدرات التكتيكية لحسم المعركة.",
+	},
 }
 
 local gui
+local canvas
 local cards = {}
-local closeButton
+local selectedHeroId: string? = nil
 local open = false
+local lastClickHero: string? = nil
+local lastClickTime = 0
 
-local function create(className: string, props, children)
-	local instance = Instance.new(className)
-	for key, value in props do
-		if key ~= "Parent" then
-			instance[key] = value
-		end
-	end
-	if children then
-		for _, child in children do
-			child.Parent = instance
-		end
-	end
-	if props.Parent then
-		instance.Parent = props.Parent
-	end
-	return instance
+local accountRefs = {}
+local showcaseRefs = {}
+local stageRefs = {}
+
+local renderConn: RBXScriptConnection? = nil
+local stageYaw = 0.26
+local draggingStage = false
+local lastDragX = 0
+local stageCenter = Vector3.zero
+local stageDist = 8
+local stageHeight = 5
+
+local function tween(obj: Instance, duration: number, props)
+	local tw = TweenService:Create(obj, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props)
+	tw:Play()
+	return tw
 end
 
-local function text(props)
-	props.BackgroundTransparency = 1
-	props.Font = props.Font or FONT
-	props.TextColor3 = props.TextColor3 or WHITE
-	props.TextScaled = true
-	return create("TextLabel", props)
+local function formatNumber(n: number): string
+	local str = tostring(math.floor(n))
+	local formatted = str:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	if formatted:sub(1, 1) == "," then
+		formatted = formatted:sub(2)
+	end
+	return formatted
+end
+
+local function getHeroProgress(heroId: string): (number, number, number)
+	local level = player:GetAttribute("HeroLevel_" .. heroId)
+	local xp = player:GetAttribute("HeroXP_" .. heroId)
+	local xpMax = player:GetAttribute("HeroXPMax_" .. heroId)
+	local lvl = if type(level) == "number" and level >= 1 then level else 1
+	local cur = if type(xp) == "number" and xp >= 0 then xp else 0
+	local max = if type(xpMax) == "number" and xpMax > 0 then xpMax else 1000
+	return lvl, cur, max
+end
+
+local function getAccountProgress(): (number, number, number)
+	local level = player:GetAttribute("AccountLevel")
+	local xp = player:GetAttribute("AccountXP")
+	local xpMax = player:GetAttribute("AccountXPMax")
+	local lvl = if type(level) == "number" and level >= 1 then level else 1
+	local cur = if type(xp) == "number" and xp >= 0 then xp else 0
+	local max = if type(xpMax) == "number" and xpMax > 0 then xpMax else 1000
+	return lvl, cur, max
 end
 
 local function takenByTeammate(heroId: string): boolean
@@ -98842,100 +98902,976 @@ local function takenByTeammate(heroId: string): boolean
 	return false
 end
 
-local function refresh()
+local function makeHexBadge(parent: Instance, sizePx: number, pos: UDim2, anchor: Vector2, textSize: number, zBase: number)
+	local root = create("Frame", {
+		Name = "HexLevel",
+		AnchorPoint = anchor,
+		Position = pos,
+		Size = UDim2.fromOffset(sizePx, sizePx),
+		BackgroundTransparency = 1,
+		ZIndex = zBase,
+		Parent = parent,
+	})
+	local backing = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.74, 0.74),
+		BackgroundColor3 = Color3.fromRGB(18, 15, 20),
+		BackgroundTransparency = 0.06,
+		BorderSizePixel = 0,
+		ZIndex = zBase,
+		Parent = root,
+	}, { UIKit.corner(math.floor(sizePx * 0.5)) })
+	local hexImg = create("ImageLabel", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ScaleType = Enum.ScaleType.Fit,
+		ZIndex = zBase + 1,
+		Parent = root,
+	})
+	if not UIAssets.apply(hexImg, UIAssets.Frames.UltHex) then
+		UIKit.stroke(UIKit.GOLD, 1.5, 0.1).Parent = backing
+	end
+	local num = label({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.8, 0.7),
+		Text = "1",
+		Font = UIKit.FONT_BLACK,
+		TextScaled = false,
+		TextSize = textSize,
+		TextColor3 = UIKit.WHITE,
+		TextStrokeTransparency = 0.5,
+		ZIndex = zBase + 2,
+		Parent = root,
+	})
+	return { root = root, label = num }
+end
+
+local function makeSaduStrip(parent: Instance, width: number, pos: UDim2, anchor: Vector2?, diamondCount: number?)
+	local count = diamondCount or 9
+	local strip = create("Frame", {
+		Name = "SaduStrip",
+		AnchorPoint = anchor or Vector2.new(0, 0),
+		Position = pos,
+		Size = UDim2.fromOffset(width, 10),
+		BackgroundTransparency = 1,
+		Parent = parent,
+	})
+	create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, 0, 0, 1),
+		BackgroundColor3 = UIKit.GOLD,
+		BackgroundTransparency = 0.48,
+		BorderSizePixel = 0,
+		Parent = strip,
+	})
+	for i = 1, count do
+		local frac = (i - 0.5) / count
+		local color = if i % 2 == 1 then UIKit.GOLD else SADU_TEAL
+		create("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(frac, 0.5),
+			Size = UDim2.fromOffset(6, 6),
+			Rotation = 45,
+			BackgroundColor3 = color,
+			BackgroundTransparency = 0.15,
+			BorderSizePixel = 0,
+			ZIndex = 2,
+			Parent = strip,
+		})
+	end
+	return strip
+end
+
+---------------------------------------------------------------------------
+-- 3D hero showcase stage
+---------------------------------------------------------------------------
+
+local function updateStageCamera(t: number)
+	if not stageRefs.camera then
+		return
+	end
+	local sway = if draggingStage then 0 else math.sin(t * 1.1) * 0.05
+	local angle = stageYaw + sway
+	local camOffset = Vector3.new(math.sin(angle) * stageDist, stageHeight * 0.04, -math.cos(angle) * stageDist)
+	stageRefs.camera.CFrame = CFrame.lookAt(stageCenter + camOffset, stageCenter)
+end
+
+local function stopStageLoop()
+	draggingStage = false
+	if renderConn then
+		renderConn:Disconnect()
+		renderConn = nil
+	end
+end
+
+local function startStageLoop()
+	if renderConn or not stageRefs.viewport.Visible then
+		return
+	end
+	local t0 = os.clock()
+	renderConn = RunService.RenderStepped:Connect(function()
+		updateStageCamera(os.clock() - t0)
+	end)
+end
+
+local function clearWorldModel()
+	for _, child in stageRefs.world:GetChildren() do
+		child:Destroy()
+	end
+end
+
+local function attachPreviewWeapon(bodyClone: Model, weaponSource: Instance)
+	local weaponClone = weaponSource:Clone()
+	local defaultForm = weaponClone:GetAttribute("DefaultForm")
+
+	local rightHand = bodyClone:FindFirstChild("RightHand")
+	local rightGrip = if rightHand then rightHand:FindFirstChild("RightGripAttachment") else nil
+	local targetCF = if rightGrip and rightGrip:IsA("Attachment")
+		then rightGrip.WorldCFrame
+		elseif rightHand and rightHand:IsA("BasePart") then rightHand.CFrame
+		else bodyClone:GetPivot()
+
+	local gripAtt = weaponClone:FindFirstChild("Grip", true)
+	local parts = {}
+	if weaponClone:IsA("BasePart") then
+		table.insert(parts, weaponClone)
+	end
+	for _, d in weaponClone:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(parts, d)
+		end
+	end
+	local gripCF = if gripAtt and gripAtt:IsA("Attachment")
+		then gripAtt.WorldCFrame
+		elseif parts[1] then parts[1].CFrame
+		else CFrame.new()
+
+	for _, part in parts do
+		local form = part:GetAttribute("Form")
+		if defaultForm ~= nil and form ~= nil and form ~= defaultForm then
+			part:Destroy()
+		else
+			local offset = gripCF:ToObjectSpace(part.CFrame)
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+			part.CFrame = targetCF * offset
+		end
+	end
+	weaponClone.Parent = stageRefs.world
+end
+
+local function showHeroModel(heroId: string)
+	clearWorldModel()
+	stageYaw = 0.26
+
+	if KafuAssets.hasBody(heroId) then
+		local bodySource = KafuAssets.get(heroId, "Body")
+		local bodyClone = bodySource:Clone()
+		for _, d in bodyClone:GetDescendants() do
+			if d:IsA("Humanoid") then
+				d:Destroy()
+			elseif d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+			end
+		end
+		bodyClone.Parent = stageRefs.world
+
+		-- Compute framing from body only so wide weapons don't push the camera back
+		local bodyCF, bodySize = bodyClone:GetBoundingBox()
+		stageHeight = bodySize.Y
+		stageCenter = bodyCF.Position + Vector3.new(0, bodySize.Y * 0.03, 0)
+		stageDist = (bodySize.Y / 2) / math.tan(math.rad(16)) * 1.16
+
+		local weaponSource = KafuAssets.get(heroId, "Weapon")
+		if weaponSource then
+			attachPreviewWeapon(bodyClone, weaponSource)
+		end
+
+		stageRefs.viewport.Visible = true
+		stageRefs.shadow.Visible = true
+		stageRefs.fallback.Visible = false
+		updateStageCamera(0)
+		if open then
+			startStageLoop()
+		end
+	else
+		stopStageLoop()
+		stageRefs.viewport.Visible = false
+		stageRefs.shadow.Visible = false
+		stageRefs.fallback.Visible = true
+		UIKit.setPortrait(stageRefs.fallback, heroId)
+	end
+end
+
+---------------------------------------------------------------------------
+-- Refresh & selection
+---------------------------------------------------------------------------
+
+local function updateAccountCard()
+	local lvl, xp, xpMax = getAccountProgress()
+	accountRefs.level.label.Text = tostring(lvl)
+	accountRefs.xpText.Text = formatNumber(xp) .. " / " .. formatNumber(xpMax)
+	accountRefs.xpFill.Size = UDim2.fromScale(math.clamp(xp / xpMax, 0, 1), 1)
+end
+
+local function updateShowcase(heroId: string)
+	local hero = Heroes.get(heroId)
+	if not hero then
+		return
+	end
+	local roleInfo = ROLE_INFO[hero.role] or ROLE_INFO.Damage
+	local lvl, xp, xpMax = getHeroProgress(hero.id)
+	local frac = math.clamp(xp / xpMax, 0, 1)
+
+	showcaseRefs.name.Text = hero.arabic
+	showcaseRefs.roleText.Text = roleInfo.glyph .. "  " .. roleInfo.title
+	showcaseRefs.roleStroke.Color = roleInfo.color
+	showcaseRefs.levelBadge.label.Text = tostring(lvl)
+	showcaseRefs.xpFill.Size = UDim2.fromScale(frac, 1)
+	showcaseRefs.xpText.Text = formatNumber(xp) .. " / " .. formatNumber(xpMax)
+	showcaseRefs.desc.Text = hero.description or ""
+	showcaseRefs.healthText.Text = tostring(hero.health) .. " صحة"
+
+	local taken = takenByTeammate(hero.id)
+	showcaseRefs.pickButton.AutoButtonColor = false
+	showcaseRefs.pickButton.Text = if taken then "مأخوذ" else "اختر"
+	showcaseRefs.pickGlow.Visible = not taken
+	showcaseRefs.pickGradient.Color = if taken
+		then ColorSequence.new(Color3.fromRGB(92, 42, 42), Color3.fromRGB(58, 28, 30))
+		else ColorSequence.new(Color3.fromRGB(246, 196, 88), Color3.fromRGB(172, 114, 32))
+	showcaseRefs.pickStroke.Color = if taken then TAKEN_RED else UIKit.GOLD_HOT
+end
+
+local function updateCardStates()
 	local current = player:GetAttribute("Hero")
 	for heroId, card in cards do
 		local taken = takenByTeammate(heroId)
-		card.button.AutoButtonColor = not taken
-		card.button.BackgroundTransparency = if taken then 0.6 else 0.05
-		card.taken.Visible = taken
-		card.stroke.Color = if heroId == current then SAND else card.roleColor
-		card.stroke.Thickness = if heroId == current then 4 else 2
-	end
-	closeButton.Visible = true -- with no hero yet it goes back to the main menu
-end
+		local isSelected = heroId == selectedHeroId
+		local isCurrent = heroId == current
 
-local function buildCard(parent, hero, order)
-	local roleColor = ROLE_COLORS[hero.role] or WHITE
-	local button = create("TextButton", {
-		Name = hero.id,
-		LayoutOrder = order,
-		Size = UDim2.new(1, 0, 0, 120),
-		BackgroundColor3 = PANEL,
-		Text = "",
-		AutoButtonColor = true,
-		Parent = parent,
-	}, { create("UICorner", { CornerRadius = UDim.new(0, 12) }) })
-	local stroke = create("UIStroke", { Thickness = 2, Color = roleColor, Parent = button })
+		local lvl, xp, xpMax = getHeroProgress(heroId)
+		card.levelBadge.label.Text = tostring(lvl)
+		card.xpFill.Size = UDim2.fromScale(math.clamp(xp / xpMax, 0, 1), 1)
 
-	create("Frame", {
-		Size = UDim2.new(0, 10, 1, 0),
-		BackgroundColor3 = hero.color,
-		BorderSizePixel = 0,
-		Parent = button,
-	}, { create("UICorner", { CornerRadius = UDim.new(0, 12) }) })
+		card.takenOverlay.Visible = taken
+		card.currentTag.Visible = isCurrent
+		card.glow.Visible = isSelected
+		card.portrait.ImageTransparency = if taken then 0.45 else 0
 
-	text({
-		Position = UDim2.fromOffset(22, 8),
-		Size = UDim2.new(0.5, 0, 0, 40),
-		Text = hero.arabic,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = hero.color,
-		Parent = button,
-	})
-	text({
-		Position = UDim2.new(0.5, 0, 0, 12),
-		Size = UDim2.new(0.5, -14, 0, 24),
-		Text = hero.name .. "  ·  " .. hero.health .. " HP",
-		TextXAlignment = Enum.TextXAlignment.Right,
-		TextColor3 = SAND,
-		Parent = button,
-	})
-	text({
-		Position = UDim2.fromOffset(22, 52),
-		Size = UDim2.new(1, -36, 0, 22),
-		Text = hero.description,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = Color3.fromRGB(220, 215, 205),
-		Font = Enum.Font.Gotham,
-		Parent = button,
-	})
-	local abilityNames = {}
-	for _, slot in Heroes.Slots do
-		local def = hero.abilities[slot]
-		if def then
-			table.insert(abilityNames, Heroes.SlotKeys[slot] .. ": " .. (def.arabic or def.name))
+		if isSelected then
+			card.stroke.Color = UIKit.GOLD_HOT
+			card.stroke.Thickness = 3.5
+			card.stroke.Transparency = 0
+			tween(card.scale, 0.14, { Scale = 1.03 })
+		elseif card.hovered then
+			card.stroke.Color = UIKit.GOLD
+			card.stroke.Thickness = 2.5
+			card.stroke.Transparency = 0.05
+			tween(card.scale, 0.14, { Scale = 1.015 })
+		else
+			card.stroke.Color = if isCurrent then SADU_TEAL else IDLE_BORDER
+			card.stroke.Thickness = if isCurrent then 2.5 else 1.5
+			card.stroke.Transparency = if isCurrent then 0.1 else 0.25
+			tween(card.scale, 0.14, { Scale = 1 })
 		end
 	end
-	text({
-		Position = UDim2.fromOffset(22, 80),
-		Size = UDim2.new(1, -36, 0, 30),
-		Text = table.concat(abilityNames, "   "),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = Color3.fromRGB(170, 165, 155),
-		Font = Enum.Font.Gotham,
-		Parent = button,
+end
+
+local function selectHero(heroId: string, refreshModel: boolean?)
+	local hero = Heroes.get(heroId)
+	if not hero then
+		return
+	end
+	local changed = selectedHeroId ~= heroId
+	selectedHeroId = heroId
+	updateShowcase(heroId)
+	updateCardStates()
+	if changed or refreshModel then
+		showHeroModel(heroId)
+	end
+end
+
+local function confirmSelection()
+	if not selectedHeroId or takenByTeammate(selectedHeroId) then
+		return
+	end
+	PickHero:FireServer(selectedHeroId)
+	HeroSelectUI.close(true)
+end
+
+local function refresh()
+	updateAccountCard()
+	local current = player:GetAttribute("Hero")
+	local target = selectedHeroId
+	if not target or not Heroes.get(target) then
+		target = if type(current) == "string" and Heroes.get(current) then current else Heroes.list()[1].id
+	end
+	selectHero(target, true)
+end
+
+---------------------------------------------------------------------------
+-- UI construction
+---------------------------------------------------------------------------
+
+local function buildHeader()
+	-- Top-left player card
+	local playerCard = create("Frame", {
+		Name = "PlayerCard",
+		Position = UDim2.fromOffset(32, 20),
+		Size = UDim2.fromOffset(368, 76),
+		BackgroundColor3 = PANEL_FILL,
+		BackgroundTransparency = 0.14,
+		Parent = canvas,
+	}, { UIKit.corner(10), UIKit.stroke(UIKit.GOLD, 1.5, 0.35) })
+
+	local avatar = create("ImageLabel", {
+		Name = "Avatar",
+		Position = UDim2.fromOffset(6, 6),
+		Size = UDim2.fromOffset(64, 64),
+		BackgroundColor3 = Color3.fromRGB(48, 38, 36),
+		Image = "",
+		Parent = playerCard,
+	}, { UIKit.corner(8), UIKit.stroke(UIKit.GOLD, 1.5, 0.2) })
+
+	task.spawn(function()
+		local ok, img = pcall(
+			Players.GetUserThumbnailAsync,
+			Players,
+			player.UserId,
+			Enum.ThumbnailType.HeadShot,
+			Enum.ThumbnailSize.Size180x180
+		)
+		if ok and img then
+			avatar.Image = img
+		end
+	end)
+
+	label({
+		Name = "PlayerName",
+		Position = UDim2.fromOffset(80, 10),
+		Size = UDim2.fromOffset(224, 28),
+		Text = player.DisplayName,
+		TextScaled = false,
+		TextSize = 20,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextColor3 = UIKit.INK,
+		Parent = playerCard,
 	})
-	local taken = text({
+
+	accountRefs.level = makeHexBadge(playerCard, 44, UDim2.fromOffset(314, 10), Vector2.new(0, 0), 18, 4)
+
+	local xpTrack = create("Frame", {
+		Position = UDim2.fromOffset(80, 48),
+		Size = UDim2.fromOffset(138, 8),
+		BackgroundColor3 = XP_TRACK,
+		BorderSizePixel = 0,
+		Parent = playerCard,
+	}, { UIKit.corner(4) })
+	accountRefs.xpFill = create("Frame", {
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = XP_COLOR,
+		BorderSizePixel = 0,
+		Parent = xpTrack,
+	}, { UIKit.corner(4) })
+	accountRefs.xpText = label({
+		Position = UDim2.fromOffset(222, 42),
+		Size = UDim2.fromOffset(86, 20),
+		Text = "0 / 1,000",
+		TextScaled = false,
+		TextSize = 14,
+		TextColor3 = UIKit.MUTED,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Parent = playerCard,
+	})
+
+	-- Top-center title banner
+	local banner = create("Frame", {
+		Name = "TitleBanner",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromOffset(VIRTUAL_W / 2, 18),
+		Size = UDim2.fromOffset(540, 66),
+		BackgroundColor3 = PANEL_FILL,
+		BackgroundTransparency = 0.1,
+		Parent = canvas,
+	}, { UIKit.corner(12), UIKit.stroke(UIKit.GOLD, 2, 0.15) })
+	create("UIGradient", {
+		Color = ColorSequence.new(Color3.fromRGB(48, 38, 36), Color3.fromRGB(20, 16, 20)),
+		Rotation = 90,
+		Parent = banner,
+	})
+	makeSaduStrip(banner, 120, UDim2.new(0, 22, 0.5, 0), Vector2.new(0, 0.5), 5)
+	makeSaduStrip(banner, 120, UDim2.new(1, -22, 0.5, 0), Vector2.new(1, 0.5), 5)
+	label({
+		Size = UDim2.fromScale(1, 1),
+		Text = "اختيار البطل",
+		Font = UIKit.FONT_BLACK,
+		TextScaled = false,
+		TextSize = 36,
+		TextColor3 = UIKit.INK,
+		Parent = banner,
+	})
+
+	-- Top-right back button
+	local backBtn = create("TextButton", {
+		Name = "BackButton",
+		Position = UDim2.fromOffset(1720, 24),
+		Size = UDim2.fromOffset(168, 54),
+		BackgroundColor3 = PANEL_FILL,
+		BackgroundTransparency = 0.1,
+		AutoButtonColor = false,
+		Text = "عودة  >",
+		Font = UIKit.FONT,
+		TextSize = 24,
+		TextColor3 = UIKit.INK,
+		Parent = canvas,
+	}, { UIKit.corner(10) })
+	local backStroke = UIKit.stroke(UIKit.GOLD, 1.5, 0.25)
+	backStroke.Parent = backBtn
+	backBtn.MouseEnter:Connect(function()
+		tween(backStroke, 0.14, { Color = UIKit.GOLD_HOT, Transparency = 0 })
+		tween(backBtn, 0.14, { BackgroundColor3 = Color3.fromRGB(46, 36, 32) })
+	end)
+	backBtn.MouseLeave:Connect(function()
+		tween(backStroke, 0.16, { Color = UIKit.GOLD, Transparency = 0.25 })
+		tween(backBtn, 0.16, { BackgroundColor3 = PANEL_FILL })
+	end)
+	backBtn.Activated:Connect(function()
+		HeroSelectUI.close()
+	end)
+end
+
+local function buildLeftShowcase()
+	local infoCol = create("Frame", {
+		Name = "HeroInfo",
+		Position = UDim2.fromOffset(32, 145),
+		Size = UDim2.fromOffset(296, 760),
+		BackgroundTransparency = 1,
+		ZIndex = 5,
+		Parent = canvas,
+	})
+
+	showcaseRefs.name = label({
+		Position = UDim2.fromOffset(0, 0),
+		Size = UDim2.fromOffset(296, 86),
+		Text = "",
+		Font = UIKit.FONT_BLACK,
+		TextColor3 = UIKit.GOLD_HOT,
+		TextStrokeTransparency = 0.45,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Parent = infoCol,
+	})
+
+	local rolePill = create("Frame", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 98),
+		Size = UDim2.fromOffset(206, 44),
+		BackgroundColor3 = PANEL_FILL,
+		BackgroundTransparency = 0.15,
+		Parent = infoCol,
+	}, { UIKit.corner(10) })
+	showcaseRefs.roleStroke = UIKit.stroke(UIKit.GOLD, 1.5, 0.15)
+	showcaseRefs.roleStroke.Parent = rolePill
+	showcaseRefs.roleText = label({
+		Size = UDim2.fromScale(1, 1),
+		Text = "",
+		TextScaled = false,
+		TextSize = 22,
+		TextColor3 = UIKit.INK,
+		Parent = rolePill,
+	})
+
+	showcaseRefs.levelBadge = makeHexBadge(infoCol, 64, UDim2.fromOffset(0, 166), Vector2.new(0, 0), 24, 5)
+	label({
+		Position = UDim2.fromOffset(74, 180),
+		Size = UDim2.fromOffset(222, 34),
+		Text = "مستوى البطل",
+		TextScaled = false,
+		TextSize = 22,
+		TextColor3 = UIKit.INK,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Parent = infoCol,
+	})
+
+	local heroXpTrack = create("Frame", {
+		Position = UDim2.fromOffset(0, 244),
+		Size = UDim2.fromOffset(296, 12),
+		BackgroundColor3 = XP_TRACK,
+		BorderSizePixel = 0,
+		Parent = infoCol,
+	}, { UIKit.corner(6), UIKit.stroke(UIKit.EDGE, 1, 0.35) })
+	showcaseRefs.xpFill = create("Frame", {
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		Parent = heroXpTrack,
+	}, {
+		UIKit.corner(6),
+		create("UIGradient", { Color = ColorSequence.new(XP_COLOR, XP_COLOR_HI) }),
+	})
+	showcaseRefs.xpText = label({
+		Position = UDim2.fromOffset(0, 262),
+		Size = UDim2.fromOffset(296, 24),
+		Text = "0 / 1,000",
+		TextScaled = false,
+		TextSize = 17,
+		TextColor3 = UIKit.INK,
+		Parent = infoCol,
+	})
+
+	makeSaduStrip(infoCol, 296, UDim2.fromOffset(0, 304), Vector2.new(0, 0), 9)
+
+	showcaseRefs.desc = label({
+		Position = UDim2.fromOffset(0, 330),
+		Size = UDim2.fromOffset(296, 170),
+		Text = "",
+		Font = Enum.Font.GothamMedium,
+		TextScaled = false,
+		TextSize = 21,
+		TextWrapped = true,
+		TextColor3 = Color3.fromRGB(232, 224, 212),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		Parent = infoCol,
+	})
+
+	local healthPill = create("Frame", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 512),
+		Size = UDim2.fromOffset(156, 34),
+		BackgroundColor3 = PANEL_FILL,
+		BackgroundTransparency = 0.2,
+		Parent = infoCol,
+	}, { UIKit.corner(8), UIKit.stroke(UIKit.GOLD, 1, 0.45) })
+	showcaseRefs.healthText = label({
+		Size = UDim2.fromScale(1, 1),
+		Text = "",
+		TextScaled = false,
+		TextSize = 17,
+		TextColor3 = UIKit.GOLD,
+		Parent = healthPill,
+	})
+
+	local pickHolder = create("Frame", {
+		Name = "PickHolder",
+		Position = UDim2.fromOffset(0, 574),
+		Size = UDim2.fromOffset(296, 76),
+		BackgroundTransparency = 1,
+		Parent = infoCol,
+	})
+	local pickScale = create("UIScale", { Parent = pickHolder })
+	showcaseRefs.pickGlow = create("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(200, 40),
-		Text = "مأخوذ",
-		TextColor3 = Color3.fromRGB(255, 120, 100),
+		Size = UDim2.new(1, 14, 1, 14),
+		BackgroundColor3 = UIKit.GOLD_HOT,
+		BackgroundTransparency = 0.78,
+		BorderSizePixel = 0,
+		ZIndex = 1,
+		Parent = pickHolder,
+	}, { UIKit.corner(16) })
+
+	local pickBtn = create("TextButton", {
+		Name = "ConfirmPick",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		AutoButtonColor = false,
+		Text = "اختر",
+		Font = UIKit.FONT_BLACK,
+		TextSize = 34,
+		TextColor3 = UIKit.WHITE,
+		TextStrokeTransparency = 0.45,
+		ZIndex = 2,
+		Parent = pickHolder,
+	}, { UIKit.corner(12) })
+	showcaseRefs.pickGradient = create("UIGradient", {
+		Color = ColorSequence.new(Color3.fromRGB(246, 196, 88), Color3.fromRGB(172, 114, 32)),
+		Rotation = 90,
+		Parent = pickBtn,
+	})
+	showcaseRefs.pickStroke = UIKit.stroke(UIKit.GOLD_HOT, 2.5)
+	showcaseRefs.pickStroke.Parent = pickBtn
+	showcaseRefs.pickButton = pickBtn
+
+	pickBtn.MouseEnter:Connect(function()
+		if selectedHeroId and not takenByTeammate(selectedHeroId) then
+			tween(pickScale, 0.14, { Scale = 1.03 })
+			tween(showcaseRefs.pickGlow, 0.14, { BackgroundTransparency = 0.6 })
+		end
+	end)
+	pickBtn.MouseLeave:Connect(function()
+		tween(pickScale, 0.16, { Scale = 1 })
+		tween(showcaseRefs.pickGlow, 0.16, { BackgroundTransparency = 0.78 })
+	end)
+	pickBtn.Activated:Connect(confirmSelection)
+
+	-- Hero 3D preview stage
+	local stage = create("Frame", {
+		Name = "HeroStage",
+		Position = UDim2.fromOffset(312, 108),
+		Size = UDim2.fromOffset(448, 945),
+		BackgroundTransparency = 1,
+		ZIndex = 3,
+		Parent = canvas,
+	})
+	stageRefs.shadow = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(224, 872),
+		Size = UDim2.fromOffset(290, 44),
+		BackgroundColor3 = Color3.fromRGB(12, 8, 10),
+		BackgroundTransparency = 0.55,
+		BorderSizePixel = 0,
+		ZIndex = 2,
+		Parent = stage,
+	}, { UIKit.corner(22) })
+
+	local viewport = create("ViewportFrame", {
+		Name = "HeroViewport",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Ambient = Color3.fromRGB(168, 148, 134),
+		LightColor = Color3.fromRGB(255, 224, 186),
+		LightDirection = Vector3.new(-0.5, -0.65, 0.55),
+		ZIndex = 3,
+		Parent = stage,
+	})
+	local camera = create("Camera", {
+		FieldOfView = 32,
+		Parent = viewport,
+	})
+	viewport.CurrentCamera = camera
+	local world = create("WorldModel", { Parent = viewport })
+
+	stageRefs.viewport = viewport
+	stageRefs.camera = camera
+	stageRefs.world = world
+
+	local fallback = UIKit.portrait(stage, UDim2.fromOffset(360, 460), UDim2.fromScale(0.5, 0.48), Vector2.new(0.5, 0.5), 14)
+	fallback.Visible = false
+	fallback.ZIndex = 3
+	local fallbackImg = fallback:FindFirstChild("Image")
+	if fallbackImg and fallbackImg:IsA("ImageLabel") then
+		fallbackImg.ScaleType = Enum.ScaleType.Crop
+	end
+	UIKit.stroke(UIKit.GOLD, 2.5, 0.15).Parent = fallback
+	stageRefs.fallback = fallback
+
+	-- Drag left/right on the 3D showcase to rotate the model
+	viewport.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			draggingStage = true
+			lastDragX = input.Position.X
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if draggingStage and input.UserInputType == Enum.UserInputType.MouseMovement then
+			local dx = input.Position.X - lastDragX
+			lastDragX = input.Position.X
+			stageYaw -= dx * 0.01
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			draggingStage = false
+		end
+	end)
+end
+
+local function buildHeroCard(parent: Instance, hero, order: number)
+	local wrapper = create("Frame", {
+		Name = hero.id,
+		LayoutOrder = order,
+		Size = UDim2.fromOffset(201, 280),
+		BackgroundTransparency = 1,
+		ZIndex = 2,
+		Parent = parent,
+	})
+	local scale = create("UIScale", { Parent = wrapper })
+
+	local glow = create("Frame", {
+		Name = "SelectGlow",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, 14, 1, 14),
+		BackgroundColor3 = UIKit.GOLD_HOT,
+		BackgroundTransparency = 0.65,
+		BorderSizePixel = 0,
 		Visible = false,
+		ZIndex = 1,
+		Parent = wrapper,
+	}, { UIKit.corner(16) })
+
+	local button = create("TextButton", {
+		Name = "CardButton",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = CARD_FILL,
+		AutoButtonColor = false,
+		Text = "",
+		ClipsDescendants = true,
+		ZIndex = 2,
+		Parent = wrapper,
+	}, { UIKit.corner(12) })
+	local stroke = UIKit.stroke(IDLE_BORDER, 1.5, 0.25)
+	stroke.Parent = button
+
+	local portrait = create("ImageLabel", {
+		Name = "Portrait",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ScaleType = Enum.ScaleType.Crop,
+		ZIndex = 2,
+		Parent = button,
+	}, { UIKit.corner(12) })
+	if not UIAssets.apply(portrait, UIAssets.portrait(hero.id)) then
+		label({
+			AnchorPoint = Vector2.new(0.5, 0.45),
+			Position = UDim2.fromScale(0.5, 0.45),
+			Size = UDim2.fromScale(0.6, 0.45),
+			Text = utf8.char(utf8.codepoint(hero.arabic, 1)),
+			Font = UIKit.FONT_BLACK,
+			TextColor3 = hero.color or UIKit.GOLD,
+			ZIndex = 2,
+			Parent = button,
+		})
+	end
+
+	-- Dark gradient scrim behind name and XP bar
+	local scrim = create("Frame", {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.fromScale(1, 0.45),
+		BackgroundColor3 = Color3.fromRGB(14, 11, 14),
+		BorderSizePixel = 0,
 		ZIndex = 3,
 		Parent = button,
 	})
+	create("UIGradient", {
+		Rotation = 90,
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.45, 0.35),
+			NumberSequenceKeypoint.new(1, 0.06),
+		}),
+		Parent = scrim,
+	})
 
-	button.Activated:Connect(function()
-		if takenByTeammate(hero.id) then
-			return
-		end
-		PickHero:FireServer(hero.id)
-		HeroSelectUI.close(true)
+	local levelBadge = makeHexBadge(button, 36, UDim2.new(1, -8, 0, 8), Vector2.new(1, 0), 15, 5)
+
+	local currentTag = create("Frame", {
+		Name = "CurrentTag",
+		Position = UDim2.fromOffset(8, 8),
+		Size = UDim2.fromOffset(58, 22),
+		BackgroundColor3 = PANEL_FILL,
+		BackgroundTransparency = 0.12,
+		Visible = false,
+		ZIndex = 6,
+		Parent = button,
+	}, { UIKit.corner(6), UIKit.stroke(SADU_TEAL, 1.5, 0.1) })
+	label({
+		Size = UDim2.fromScale(1, 1),
+		Text = "الحالي",
+		TextScaled = false,
+		TextSize = 12,
+		TextColor3 = XP_COLOR_HI,
+		ZIndex = 7,
+		Parent = currentTag,
+	})
+
+	label({
+		Name = "HeroName",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -22),
+		Size = UDim2.new(1, -16, 0, 26),
+		Text = hero.arabic,
+		Font = UIKit.FONT,
+		TextScaled = false,
+		TextSize = 20,
+		TextColor3 = UIKit.INK,
+		TextStrokeTransparency = 0.45,
+		ZIndex = 6,
+		Parent = button,
+	})
+
+	local xpTrack = create("Frame", {
+		Name = "XPTrack",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -10),
+		Size = UDim2.new(1, -28, 0, 5),
+		BackgroundColor3 = XP_TRACK,
+		BorderSizePixel = 0,
+		ZIndex = 6,
+		Parent = button,
+	}, { UIKit.corner(3) })
+	local xpFill = create("Frame", {
+		Name = "XPFill",
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = XP_COLOR,
+		BorderSizePixel = 0,
+		ZIndex = 7,
+		Parent = xpTrack,
+	}, { UIKit.corner(3) })
+
+	local takenOverlay = create("Frame", {
+		Name = "TakenOverlay",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromRGB(12, 8, 10),
+		BackgroundTransparency = 0.45,
+		Visible = false,
+		ZIndex = 8,
+		Parent = button,
+	})
+	label({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.48),
+		Size = UDim2.fromOffset(140, 38),
+		Text = "مأخوذ",
+		Font = UIKit.FONT_BLACK,
+		TextScaled = false,
+		TextSize = 26,
+		TextColor3 = TAKEN_RED,
+		ZIndex = 9,
+		Parent = takenOverlay,
+	})
+
+	local cardData = {
+		wrapper = wrapper,
+		scale = scale,
+		glow = glow,
+		button = button,
+		stroke = stroke,
+		portrait = portrait,
+		levelBadge = levelBadge,
+		currentTag = currentTag,
+		xpFill = xpFill,
+		takenOverlay = takenOverlay,
+		hovered = false,
+	}
+	cards[hero.id] = cardData
+
+	button.MouseEnter:Connect(function()
+		cardData.hovered = true
+		updateCardStates()
 	end)
+	button.MouseLeave:Connect(function()
+		cardData.hovered = false
+		updateCardStates()
+	end)
+	button.Activated:Connect(function()
+		local now = os.clock()
+		local isDouble = lastClickHero == hero.id and (now - lastClickTime) <= 0.35
+		lastClickHero = hero.id
+		lastClickTime = now
+		selectHero(hero.id, false)
+		if isDouble then
+			confirmSelection()
+		end
+	end)
+end
 
-	cards[hero.id] = { button = button, stroke = stroke, taken = taken, roleColor = roleColor }
+local function buildRosterGrid()
+	local roster = create("Frame", {
+		Name = "Roster",
+		Position = UDim2.fromOffset(772, 116),
+		Size = UDim2.fromOffset(1116, 928),
+		BackgroundTransparency = 1,
+		Parent = canvas,
+	})
+
+	for rowIndex, role in Heroes.Roles do
+		local rowY = (rowIndex - 1) * 314
+		if rowIndex > 1 then
+			create("Frame", {
+				Position = UDim2.fromOffset(0, rowY - 12),
+				Size = UDim2.fromOffset(1116, 1),
+				BackgroundColor3 = UIKit.GOLD,
+				BackgroundTransparency = 0.55,
+				BorderSizePixel = 0,
+				Parent = roster,
+			})
+		end
+
+		local row = create("Frame", {
+			Name = role .. "Row",
+			Position = UDim2.fromOffset(0, rowY),
+			Size = UDim2.fromOffset(1116, 290),
+			BackgroundTransparency = 1,
+			Parent = roster,
+		})
+
+		local cardsHolder = create("Frame", {
+			Name = "Cards",
+			Position = UDim2.fromOffset(0, 4),
+			Size = UDim2.fromOffset(852, 282),
+			BackgroundTransparency = 1,
+			Parent = row,
+		})
+		create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Left,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 16),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = cardsHolder,
+		})
+
+		local order = 1
+		for _, hero in Heroes.list() do
+			if hero.role == role then
+				buildHeroCard(cardsHolder, hero, order)
+				order += 1
+			end
+		end
+
+		-- Role header & description column on the right
+		local roleInfo = ROLE_INFO[role] or ROLE_INFO.Damage
+		local roleCol = create("Frame", {
+			Name = "RoleInfo",
+			Position = UDim2.fromOffset(872, 8),
+			Size = UDim2.fromOffset(244, 274),
+			BackgroundTransparency = 1,
+			Parent = row,
+		})
+
+		local roleHeader = create("Frame", {
+			Size = UDim2.fromOffset(244, 52),
+			BackgroundColor3 = PANEL_FILL,
+			BackgroundTransparency = 0.12,
+			Parent = roleCol,
+		}, { UIKit.corner(10), UIKit.stroke(roleInfo.color, 1.5, 0.25) })
+		label({
+			Size = UDim2.fromScale(1, 1),
+			Text = roleInfo.glyph .. "  " .. roleInfo.title,
+			Font = UIKit.FONT_BLACK,
+			TextScaled = false,
+			TextSize = 26,
+			TextColor3 = UIKit.INK,
+			Parent = roleHeader,
+		})
+
+		label({
+			Position = UDim2.fromOffset(0, 66),
+			Size = UDim2.fromOffset(244, 152),
+			Text = roleInfo.description,
+			Font = Enum.Font.Gotham,
+			TextScaled = false,
+			TextSize = 18,
+			TextWrapped = true,
+			TextColor3 = CREAM_SOFT,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			Parent = roleCol,
+		})
+
+		makeSaduStrip(roleCol, 244, UDim2.fromOffset(0, 244), Vector2.new(0, 0), 7)
+	end
 end
 
 local function build()
@@ -98944,99 +99880,80 @@ local function build()
 		ResetOnSpawn = false,
 		IgnoreGuiInset = true,
 		DisplayOrder = 10,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Enabled = false,
 		Parent = player:WaitForChild("PlayerGui"),
 	})
-	local background = create("Frame", {
+
+	local backdrop = create("Frame", {
+		Name = "Backdrop",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.fromRGB(12, 9, 8),
-		BackgroundTransparency = 0.15,
+		BackgroundColor3 = Color3.fromRGB(22, 16, 20),
+		BackgroundTransparency = 0.06,
+		BorderSizePixel = 0,
 		Parent = gui,
 	})
-	text({
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 24),
-		Size = UDim2.fromOffset(600, 70),
-		Text = "KAFU",
-		TextColor3 = SAND,
-		Parent = background,
-	})
-	text({
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 92),
-		Size = UDim2.fromOffset(600, 32),
-		Text = "اختر بطلك يا كفو",
-		Parent = background,
+	create("UIGradient", {
+		Color = ColorSequence.new(Color3.fromRGB(64, 38, 42), Color3.fromRGB(14, 11, 16)),
+		Rotation = 135,
+		Parent = backdrop,
 	})
 
-	local columns = create("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 140),
-		Size = UDim2.new(0.94, 0, 1, -170),
+	-- Warm Najdi sunset glow behind the left hero stage
+	local spotlight = create("Frame", {
+		Name = "SunsetGlow",
+		Position = UDim2.fromScale(0, 0),
+		Size = UDim2.fromScale(0.52, 1),
+		BackgroundColor3 = Color3.fromRGB(235, 165, 95),
+		BackgroundTransparency = 0.84,
+		BorderSizePixel = 0,
+		Parent = backdrop,
+	})
+	create("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.2),
+			NumberSequenceKeypoint.new(0.55, 0.55),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Parent = spotlight,
+	})
+
+	canvas = create("Frame", {
+		Name = "Canvas",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(VIRTUAL_W, VIRTUAL_H),
 		BackgroundTransparency = 1,
-		Parent = background,
+		Parent = gui,
 	})
-	create("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		Padding = UDim.new(0.015, 0),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		Parent = columns,
-	})
-
-	for index, role in Heroes.Roles do
-		local column = create("ScrollingFrame", {
-			Name = role,
-			LayoutOrder = index,
-			Size = UDim2.new(0.31, 0, 1, 0),
-			BackgroundTransparency = 1,
-			BorderSizePixel = 0,
-			ScrollBarThickness = 6,
-			AutomaticCanvasSize = Enum.AutomaticSize.Y,
-			CanvasSize = UDim2.new(),
-			Parent = columns,
-		})
-		create("UIListLayout", {
-			Padding = UDim.new(0, 12),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-			Parent = column,
-		})
-		text({
-			LayoutOrder = 0,
-			Size = UDim2.new(1, 0, 0, 40),
-			Text = Heroes.RoleNames[role] .. "  ·  " .. role,
-			TextColor3 = ROLE_COLORS[role],
-			Parent = column,
-		})
-		local order = 1
-		for _, hero in Heroes.list() do
-			if hero.role == role then
-				buildCard(column, hero, order)
-				order += 1
-			end
+	local canvasScale = create("UIScale", { Parent = canvas })
+	local function fitCanvas()
+		local cam = workspace.CurrentCamera
+		if not cam then
+			return
 		end
+		local vp = cam.ViewportSize
+		canvasScale.Scale = math.min(vp.X / VIRTUAL_W, vp.Y / VIRTUAL_H)
 	end
+	fitCanvas()
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitCanvas)
 
-	closeButton = create("TextButton", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -24, 0, 24),
-		Size = UDim2.fromOffset(54, 54),
-		BackgroundColor3 = PANEL,
-		Text = "X",
-		TextScaled = true,
-		Font = FONT,
-		TextColor3 = WHITE,
-		Parent = background,
-	}, { create("UICorner", { CornerRadius = UDim.new(1, 0) }) })
-	closeButton.Activated:Connect(function()
-		HeroSelectUI.close()
-	end)
+	buildHeader()
+	buildLeftShowcase()
+	buildRosterGrid()
 end
+
+---------------------------------------------------------------------------
+-- Public API
+---------------------------------------------------------------------------
 
 function HeroSelectUI.open()
 	open = true
+	lastClickHero = nil
+	lastClickTime = 0
 	refresh()
 	gui.Enabled = true
+	startStageLoop()
 end
 
 function HeroSelectUI.close(picked: boolean?)
@@ -99045,6 +99962,8 @@ function HeroSelectUI.close(picked: boolean?)
 	end
 	open = false
 	gui.Enabled = false
+	stopStageLoop()
+	clearWorldModel()
 	local hero = player:GetAttribute("Hero")
 	if not picked and (hero == nil or hero == "") and HeroSelectUI.onCancel then
 		HeroSelectUI.onCancel()
@@ -99060,15 +99979,28 @@ function HeroSelectUI.start()
 	-- Not opened here: the main menu opens it (العب -> تدريب)
 	player:GetAttributeChangedSignal("Hero"):Connect(function()
 		if open then
-			refresh()
+			updateCardStates()
 		end
 	end)
-	-- Keep "taken" labels fresh while open
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not open or processed then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.Escape then
+			HeroSelectUI.close()
+		elseif input.KeyCode == Enum.KeyCode.Return then
+			confirmSelection()
+		end
+	end)
+	-- Keep "taken" overlays fresh while open
 	task.spawn(function()
 		while true do
 			task.wait(1)
 			if open then
-				refresh()
+				updateCardStates()
+				if selectedHeroId then
+					updateShowcase(selectedHeroId)
+				end
 			end
 		end
 	end)
@@ -101924,7 +102856,7 @@ local function rebuildTicks(refs, total: number)
 	end
 	refs.tickTotal = total
 	refs.ticks:ClearAllChildren()
-	local step = if total > 300 then 50 else 25
+	local step = if total > 3000 then 500 else 250
 	for i = 1, math.floor((total - 1) / step) do
 		create("Frame", {
 			Position = UDim2.new(i * step / total, 0, 0, 0),
