@@ -8,8 +8,8 @@ UIAssets.CELL = 256
 
 UIAssets.Atlases = {
 	icons_1 = "rbxassetid://120367686462774",
-	icons_2 = "rbxassetid://119680839294116",
-	icons_3 = "rbxassetid://93492342567506",
+	icons_2 = "rbxassetid://112506675449077",
+	icons_3 = "rbxassetid://77509744590417",
 	icons_4 = "rbxassetid://114948959801148",
 	portraits = "rbxassetid://112258087185200",
 }
