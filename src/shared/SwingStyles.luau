@@ -458,6 +458,8 @@ local POSES = {
 	Brace = { L = A(rad(90), rad(-35), 0), R = A(0, rad(20), 0), W = A(rad(-6), 0, 0) },
 	Aim = { R = A(rad(8), 0, 0), L = A(rad(90), rad(-40), 0), N = A(rad(-4), 0, 0) },
 	Channel = { R = A(rad(25), 0, 0), L = A(rad(70), rad(-25), 0) },
+	-- Barq's counter guard: blade across the body
+	Guard = { R = A(rad(35), rad(70), 0), W = A(rad(5), 0, 0), G = A(0, 0, rad(90)) },
 	DrawBow = { L = A(rad(90), rad(-40), 0) * T(0, 1.2, 0), R = A(rad(12), 0, 0), N = A(0, rad(-10), 0) },
 }
 

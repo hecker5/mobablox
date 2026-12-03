@@ -673,7 +673,7 @@ return {
 		Primary = {
 			name = "Lightning Chain",
 			arabic = "سلسلة البرق",
-			description = "3 ضربات كتانا (50، 50، 85)، وكل ضربة تطلق موجة برق قدامك: 30 ضرر لين 14 خطوة، والطعنة الثالثة 45 لين 22 خطوة.",
+			description = "3 ضربات كتانا (50، 50، 85)، وكل ضربة تطلق موجة برق تمشي لين 55 خطوة: 30 ضرر، والضربة الثالثة موجة أكبر 50 ضرر.",
 			swings = { "KatanaRight", "KatanaLeft", "KatanaThrust" },
 			type = "Melee",
 			input = "repeat",
@@ -682,27 +682,34 @@ return {
 			range = 8,
 			arc = 80,
 			combo = { count = 3, finisher = 85, window = 1.2 },
-			slashWave = { damage = 30, range = 14, speed = 120, width = 2, finisher = { damage = 45, range = 22 } },
+			-- roll tilts each wave like the cut that made it (degrees)
+			slashWave = {
+				damage = 30,
+				range = 55,
+				speed = 70,
+				width = 2.4,
+				scale = 1.3,
+				rolls = { 25, -25 },
+				finisher = { damage = 50, range = 55, speed = 70, width = 3.8, scale = 2.1 },
+			},
 			hitRadius = 1.0, -- studs around the blade that count as a hit
 		},
 		Secondary = {
-			name = "Parry",
+			name = "Counter Guard",
 			arabic = "الصد",
-			description = "تقلل الضرر 80% لمدة 0.8 ثانية. إذا انضربت خلاله = صد مثالي: ضربتك الجاية ×2 وترجع لك شحنة داش. التوقيت كل شي!",
-			anim = "Block",
+			description = "وقفة صد ثانية كاملة ما ينضرب فيها. إذا أحد ضربك خلالها، ترد بعدها بموجة برق قوية لقدام: 80 ضرر.",
 			type = "Buff",
 			input = "press",
 			cooldown = 6,
 			target = "self",
-			effect = "DamageReduction",
-			value = 0.8,
-			duration = 0.8,
-			perfectParry = { window = 2, mult = 2, refundSlot = "Mobility" },
+			effect = "Guard",
+			duration = 1,
+			counter = { damage = 80, range = 55, speed = 95, width = 4, scale = 2.4 },
 		},
 		Mobility = {
 			name = "Lightning Step",
 			arabic = "خطوة البرق",
-			description = "داش بشحنتين لاتجاه حركتك (تقدر تداش لفوق)، ويضر كل عدو تعدي من خلاله 40. ترجع الشحنات كاملة مع كل قتلة.",
+			description = "داش بشحنتين لاتجاه حركتك (تقدر تداش لفوق)، تلف فيه بالسيف وتضر كل عدو حولك 40. ترجع الشحنات كاملة مع كل قتلة.",
 			anim = "Lean",
 			allowVertical = true,
 			type = "Dash",
@@ -711,25 +718,24 @@ return {
 			charges = 2,
 			resetOnKill = true,
 			distance = 28,
-			duration = 0.22,
+			duration = 0.4,
 			useMoveDirection = true,
 			damage = 40,
-			hitRadius = 4,
+			hitRadius = 7,
+			spin = true,
 		},
 		Ability = {
-			name = "Iaido Flash",
-			arabic = "السلّة",
-			description = "امسك E وانت تشحن السيف في غمده (لين ثانية)، وفك: موجة برق أفقية طويلة تخترق الأعداء. 60 ضرر، و140 إذا شحنتها كاملة.",
-			anim = "Block",
-			type = "ChargeRelease",
-			input = "hold",
-			cooldown = 8,
-			chargeTime = 1,
-			minDamage = 60,
-			maxDamage = 140,
-			range = 35,
-			speed = 140,
-			width = 3,
+			name = "Lightning Shade",
+			arabic = "طيف البرق",
+			description = "تصير طيف 2.5 ثانية: ما ينضرك شي، وتسرع 40%، بس ما تقدر تهاجم.",
+			anim = "Lean",
+			type = "Buff",
+			input = "press",
+			cooldown = 12,
+			target = "self",
+			effect = "Shade",
+			duration = 2.5,
+			speedMult = 1.4,
 		},
 		Ultimate = {
 			name = "Thousand Cuts",
@@ -5033,6 +5039,8 @@ local POSES = {
 	Brace = { L = A(rad(90), rad(-35), 0), R = A(0, rad(20), 0), W = A(rad(-6), 0, 0) },
 	Aim = { R = A(rad(8), 0, 0), L = A(rad(90), rad(-40), 0), N = A(rad(-4), 0, 0) },
 	Channel = { R = A(rad(25), 0, 0), L = A(rad(70), rad(-25), 0) },
+	-- Barq's counter guard: blade across the body
+	Guard = { R = A(rad(35), rad(70), 0), W = A(rad(5), 0, 0), G = A(0, 0, rad(90)) },
 	DrawBow = { L = A(rad(90), rad(-40), 0) * T(0, 1.2, 0), R = A(rad(12), 0, 0), N = A(0, rad(-10), 0) },
 }
 
@@ -88634,6 +88642,7 @@ end
 local handlers = {}
 local holdHandlers = {}
 local startRage -- defined below (used by Buff)
+local fireCounterWave -- defined below (used by Buff)
 local reviveHandler = nil -- set by HeroService: (player, team, position) -> number revived
 
 function AbilityService.setReviveHandler(callback)
@@ -88722,6 +88731,7 @@ local function weaponSwing(ctx, def, extra)
 		-- Barq: every cut also sends a crescent of lightning forward. It only
 		-- hurts enemies past the blade's reach (the blade itself hits closer ones).
 		local wave = if finisher and def.slashWave.finisher then def.slashWave.finisher else def.slashWave
+		local roll = if wave.rolls and wave.rolls[step] then math.rad(wave.rolls[step]) else nil
 		local origin = ctx.root.Position + Vector3.new(0, 0.6, 0)
 		local direction = directionFrom(ctx, origin, wave.range)
 		local selfRoot = ctx.root
@@ -88739,6 +88749,8 @@ local function weaponSwing(ctx, def, extra)
 				hitRadius = 0.6,
 				sweepRadius = wave.width or 2.2,
 				visual = "Slash",
+				scale = wave.scale,
+				roll = roll,
 				color = ctx.hero.color,
 				pierce = true,
 				damage = wave.damage,
@@ -88845,6 +88857,42 @@ local function weaponSwing(ctx, def, extra)
 		end,
 	})
 	return true
+end
+
+-- Barq's counter: a big lightning wave where he faces, tilted up or down as
+-- he aimed when the guard started.
+fireCounterWave = function(state, wave, abilityName: string)
+	local character = state.player.Character
+	local root = CombatService.getRoot(character)
+	if not root or not wave then
+		return
+	end
+	local team = CombatService.teamOfPlayer(state.player)
+	local origin = root.Position + Vector3.new(0, 0.6, 0)
+	local pitch = math.clamp(state.guardPitch or 0, -0.5, 0.5)
+	local direction = flatLook(root) * math.sqrt(1 - pitch * pitch) + Vector3.new(0, pitch, 0)
+	CombatService.effect("Swing", { model = character, style = "KatanaRight", color = state.hero.color, heavy = true })
+	CombatService.effect("Launch", { position = origin, color = state.hero.color, sound = "Heavy", model = character })
+	Projectiles.fire({
+		owner = state.player,
+		team = team,
+		origin = origin,
+		direction = direction,
+		speed = wave.speed,
+		range = wave.range,
+		hitRadius = 0.6,
+		sweepRadius = wave.width,
+		visual = "Slash",
+		scale = wave.scale,
+		color = state.hero.color,
+		pierce = true,
+		damage = wave.damage,
+		ignore = { character },
+		onHitUnit = function(model, position)
+			CombatService.damage(state.player, model, wave.damage, { ability = abilityName, crit = true })
+			CombatService.effect("Strike", { position = position, color = state.hero.color })
+		end,
+	})
 end
 
 handlers.Melee = function(ctx, def, _, extra)
@@ -89119,7 +89167,8 @@ handlers.Dash = function(ctx, def)
 			CombatService.effect("Erupt", { position = position - Vector3.new(0, 2.6, 0), radius = def.endBurst.radius, color = ctx.hero.color })
 		end)
 	end
-	if def.damage or def.knockback or def.stun or def.carry then
+	local shade = now() < (ctx.state.shadeUntil or 0)
+	if (def.damage and not shade) or def.knockback or def.stun or def.carry then
 		local state, life = ctx.state, ctx.state.lifeId
 		-- Tuwaiq: what the shield stored is spent on this charge
 		local bonus = 0
@@ -89190,9 +89239,9 @@ handlers.Dash = function(ctx, def)
 			end
 		end)
 	end
-	CombatService.effect("Dash", { model = ctx.char, duration = def.duration, color = ctx.hero.color })
-	if def.damage then
-		-- Damaging dashes also swing the weapon (Barq's piercing dash, Tuwaiq's shield charge)
+	CombatService.effect("Dash", { model = ctx.char, duration = def.duration, color = ctx.hero.color, spin = def.spin and not shade })
+	if def.damage and not def.spin then
+		-- Damaging dashes also swing the weapon (Tuwaiq's shield charge)
 		CombatService.effect("Swing", {
 			model = ctx.char,
 			style = if ctx.hero.weapon == "SpearShield" then "Bash" else "Stab",
@@ -89579,6 +89628,39 @@ handlers.Buff = function(ctx, def)
 					endBrace()
 				end
 			end)
+		elseif effect == "Guard" then
+			-- Barq's counter guard: nothing gets through; a hit during it is answered
+			-- with a strong wave when the guard ends
+			local state, life = ctx.state, ctx.state.lifeId
+			StatusService.invulnerable(target, def.duration)
+			target:SetAttribute("ParryUntil", now() + def.duration)
+			state.parryDef = { counter = true }
+			state.counterArmed = false
+			state.guardPitch = ctx.dir.Y
+			CombatService.effect("AnimHold", { model = target, style = "Guard", on = true })
+			task.delay(def.duration, function()
+				if state.lifeId ~= life or not CombatService.isAlive(target) then
+					return
+				end
+				CombatService.effect("AnimHold", { model = target, style = "Guard", on = false })
+				target:SetAttribute("ParryUntil", 0)
+				if state.counterArmed then
+					state.counterArmed = false
+					fireCounterWave(state, def.counter, def.arabic)
+				end
+			end)
+		elseif effect == "Shade" then
+			-- Barq becomes a shadow: untouchable and fast, but he cannot attack
+			local state, life = ctx.state, ctx.state.lifeId
+			state.shadeUntil = now() + def.duration
+			target:SetAttribute("ShadeUntil", state.shadeUntil)
+			StatusService.invulnerable(target, def.duration)
+			StatusService.setSpeedMod(target, "Shade", def.speedMult or 1.4)
+			task.delay(def.duration, function()
+				if state.lifeId == life and target.Parent then
+					StatusService.setSpeedMod(target, "Shade", nil)
+				end
+			end)
 		elseif effect == "WolfEye" then
 			-- Theeb: every enemy shows through walls, shots charge at once and pierce bodies
 			StatusService.reveal(target, def.duration)
@@ -89912,53 +89994,6 @@ holdHandlers.Beam = {
 	end,
 }
 
--- Barq's iaido: hold to charge the sheathed sword, release to send a long
--- piercing wave. The cooldown starts on release.
-holdHandlers.ChargeRelease = {
-	begin = function(ctx, def)
-		ctx.state.chargeStart = now()
-		ctx.player:SetAttribute("ChargingUntil", now() + def.chargeTime)
-		CombatService.effect("Sparks", { position = ctx.root.Position, color = ctx.hero.color })
-		return true
-	end,
-	finish = function(state, def, slot, origin, direction)
-		local started = state.chargeStart
-		state.chargeStart = nil
-		state.player:SetAttribute("ChargingUntil", 0)
-		local character = state.player.Character
-		if not started or not CombatService.isAlive(character) or StatusService.isStunned(character) then
-			return
-		end
-		local ctx = makeContext(state, origin, direction)
-		local charge = math.clamp((now() - started) / def.chargeTime, 0, 1)
-		local damage = def.minDamage + (def.maxDamage - def.minDamage) * charge
-		local start = ctx.root.Position + Vector3.new(0, 0.4, 0)
-		local dir = directionFrom(ctx, start, def.range)
-		CombatService.effect("Swing", { model = ctx.char, style = "KatanaRight", color = ctx.hero.color, heavy = charge >= 1 })
-		CombatService.effect("Launch", { position = start, color = ctx.hero.color, sound = "Heavy", model = ctx.char })
-		Projectiles.fire({
-			owner = ctx.player,
-			team = ctx.team,
-			origin = start,
-			direction = dir,
-			speed = def.speed,
-			range = def.range,
-			hitRadius = 0.6,
-			sweepRadius = def.width,
-			visual = "FlatWave",
-			color = ctx.hero.color,
-			pierce = true,
-			damage = damage,
-			ignore = { ctx.char },
-			onHitUnit = function(model, position)
-				CombatService.damage(ctx.player, model, damage, { ability = def.arabic, crit = charge >= 1 })
-				CombatService.effect("Strike", { position = position, color = ctx.hero.color })
-			end,
-		})
-		consume(state, slot, def)
-	end,
-}
-
 holdHandlers.Scope = {
 	begin = function(ctx, def)
 		ctx.state.scopeStart = now()
@@ -90054,6 +90089,11 @@ local function onUseAbility(player: Player, slot, phase, origin, direction, extr
 
 	local def = getAbility(state, slot)
 	if not def then
+		return
+	end
+	if slot ~= "Mobility" and now() < (state.shadeUntil or 0) then
+		-- Barq's shade cannot attack
+		sendState(state, slot)
 		return
 	end
 
@@ -90185,7 +90225,6 @@ function AbilityService.cleanup(state)
 	state.recast = {}
 	state.orbTarget = nil
 	state.scopeStart = nil
-	state.chargeStart = nil
 end
 
 -- Called after a hero's character spawns.
@@ -90207,6 +90246,8 @@ function AbilityService.onSpawn(state)
 	state.braceUntil = 0
 	state.eyeUntil = 0
 	state.rageUntil = 0
+	state.shadeUntil = 0
+	state.counterArmed = false
 	state.spinStart = nil
 	state.lastShot = 0
 
@@ -90230,7 +90271,6 @@ function AbilityService.onSpawn(state)
 	player:SetAttribute("StoredDamage", 0)
 	player:SetAttribute("BraceUntil", 0)
 	player:SetAttribute("EyeUntil", 0)
-	player:SetAttribute("ChargingUntil", 0)
 	player:SetAttribute("Ult", math.floor(state.ult))
 
 	if hero.weapon == "Orb" then
@@ -90251,6 +90291,14 @@ function AbilityService.start()
 			return
 		end
 		local parry = state.parryDef
+		if parry.counter then
+			-- Barq's guard was hit: the counter wave goes out when the guard ends
+			if not state.counterArmed then
+				state.counterArmed = true
+				CombatService.effect("PerfectParry", { model = target, color = state.hero.color })
+			end
+			return
+		end
 		state.empoweredUntil = now() + parry.window
 		state.empoweredMult = parry.mult
 		local refundDef = getAbility(state, parry.refundSlot)
@@ -93107,15 +93155,16 @@ local VISUALS = {
 	Arrow = { size = Vector3.new(0.25, 0.25, 3), shape = Enum.PartType.Block },
 	Water = { size = Vector3.new(1.3, 1.3, 1.3), shape = Enum.PartType.Ball },
 	-- A thin crescent of light sent out by a sword swing (Barq)
-	Slash = { size = Vector3.new(4.5, 0.35, 1.2), shape = Enum.PartType.Block },
-	-- A long, low wave (Barq's iaido, Ghaith's flood)
+	Slash = { size = Vector3.new(5.5, 0.4, 1.6), shape = Enum.PartType.Block, lens = true },
+	-- A long, low wave (Ghaith's flood)
 	FlatWave = { size = Vector3.new(9, 1, 1.4), shape = Enum.PartType.Block },
 	-- A rock torn out of the ground (Sakhr)
 	Boulder = { size = Vector3.new(2.6, 2.6, 2.6), shape = Enum.PartType.Ball, spin = true, solid = true },
 }
 
-local function makeVisual(visualName: string?, color: Color3, cframe: CFrame)
+local function makeVisual(visualName: string?, color: Color3, cframe: CFrame, scale: number?)
 	local spec = VISUALS[visualName or "Bolt"] or VISUALS.Bolt
+	local size = spec.size * (scale or 1)
 	local part = Instance.new("Part")
 	part.Name = "Projectile"
 	part.Anchored = true
@@ -93124,12 +93173,18 @@ local function makeVisual(visualName: string?, color: Color3, cframe: CFrame)
 	part.CanTouch = false
 	part.CastShadow = false
 	part.Shape = spec.shape
-	part.Size = spec.size
+	part.Size = size
 	part.Material = if spec.solid then Enum.Material.Slate else Enum.Material.Neon
 	part.Color = if spec.solid then Color3.fromRGB(150, 110, 80) else color
 	part.CFrame = cframe
 	if visualName == "Wave" or visualName == "FlatWave" or visualName == "Slash" then
 		part.Transparency = 0.35
+	end
+	if spec.lens then
+		-- A thin glowing lens (sharp ends) instead of a box: reads as a blade of energy
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = part
 	end
 	local light = Instance.new("PointLight")
 	light.Color = color
@@ -93138,7 +93193,7 @@ local function makeVisual(visualName: string?, color: Color3, cframe: CFrame)
 	light.Parent = part
 
 	-- Glowing trail behind the projectile
-	local width = math.max(0.3, math.min(spec.size.X, spec.size.Y) * 0.5)
+	local width = math.max(0.3, math.min(size.X, size.Y) * 0.5)
 	local a0 = Instance.new("Attachment")
 	a0.Position = Vector3.new(0, width, 0)
 	a0.Parent = part
@@ -93187,10 +93242,12 @@ end
 --   barrierDamage: number?,
 --   onHitUnit: (model, position) -> (),
 --   onImpact: (position, directModel?) -> ()   -- called once when the projectile ends on impact
+--   scale: number? (bigger or smaller visual), roll: number? (radians: tilts the visual
+--   around its flight line, e.g. a slanted sword wave), spinSpeed: number?
 -- }
 function Projectiles.fire(opts)
 	local cframe = CFrame.lookAt(opts.origin, opts.origin + opts.direction)
-	local part, spin = makeVisual(opts.visual, opts.color, cframe)
+	local part, spin = makeVisual(opts.visual, opts.color, cframe * CFrame.Angles(0, 0, opts.roll or 0), opts.scale)
 	if opts.chainOwner then
 		-- The client draws a chain from the thrower to this projectile (Hassad's hook)
 		part:SetAttribute("ChainOwner", opts.chainOwner.Name)
@@ -93294,8 +93351,11 @@ local function step(projectile, index, dt): boolean
 	projectile.position += displacement
 	projectile.travelled += distance
 	local cframe = CFrame.lookAt(projectile.position, projectile.position + projectile.direction)
+	if opts.roll then
+		cframe *= CFrame.Angles(0, 0, opts.roll)
+	end
 	if projectile.spin then
-		projectile.angle += dt * 25
+		projectile.angle += dt * (opts.spinSpeed or 25)
 		cframe *= CFrame.Angles(projectile.angle, 0, 0)
 	end
 	projectile.part.CFrame = cframe
@@ -96210,6 +96270,20 @@ handlers.Dash = function(data)
 	end
 	Particles.burst(root.Position - Vector3.new(0, 2.5, 0), "Dust", nil, 0.4)
 	Sounds.play("Whoosh", root.Position)
+	if data.spin then
+		-- Barq's spinning dash: the blade circles him and lightning rings his path
+		WeaponAnimator.spin(model, duration, data.color)
+		for i = 0, 2 do
+			task.delay(duration * i / 3, function()
+				local r = rootOf(model)
+				if r then
+					ring(r.Position - Vector3.new(0, 1, 0), data.color, 7, 0.3, 0.3)
+					Particles.burst(r.Position, "Sparks", data.color, 0.6)
+				end
+			end)
+		end
+		Sounds.play("Slash", root.Position, 1.1)
+	end
 end
 
 handlers.Float = function(data)
@@ -96379,6 +96453,65 @@ handlers.Buff = function(data)
 			Particles.attach(handle, "Embers", Color3.fromRGB(255, 200, 60), duration, 25)
 		end
 		Sounds.play("Magic", root.Position, 1.2)
+	elseif kind == "Guard" then
+		-- Barq's counter guard: a thin lightning shell
+		local shell = part({
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * 6.5,
+			Color = data.color,
+			Material = Enum.Material.ForceField,
+			Transparency = 0.1,
+		})
+		follow(model, duration, function(r)
+			shell.CFrame = r.CFrame
+		end, function()
+			fade(shell, 0.2)
+		end)
+		highlight(model, data.color, duration, 0.7)
+		Particles.burst(root.Position, "Sparks", data.color, 1)
+		Sounds.play("Draw", root.Position, 1.2)
+	elseif kind == "Shade" then
+		-- Barq's shade: a dark see-through figure with a lightning edge
+		local shadowColor = Color3.fromRGB(20, 24, 40)
+		local parts = {}
+		for _, child in model:GetDescendants() do
+			if child:IsA("BasePart") and child.Name ~= "HumanoidRootPart" and child.Transparency < 1 then
+				parts[child] = child.LocalTransparencyModifier
+				child.LocalTransparencyModifier = 0.55
+			end
+		end
+		local glow = Instance.new("Highlight")
+		glow.Adornee = model
+		glow.FillColor = shadowColor
+		glow.FillTransparency = 0.25
+		glow.OutlineColor = data.color
+		glow.OutlineTransparency = 0.1
+		glow.DepthMode = Enum.HighlightDepthMode.Occluded
+		glow.Parent = folder
+		Particles.attach(root, "Dark", shadowColor, duration, 30)
+		Particles.burst(root.Position, "Sparks", data.color, 1.4)
+		Sounds.play("Whoosh", root.Position, 0.7)
+		local lastSpark = 0
+		follow(model, duration, function(r, elapsed)
+			-- The camera code resets transparency on the local hero: keep it faded
+			for p in parts do
+				if p.Parent then
+					p.LocalTransparencyModifier = math.max(p.LocalTransparencyModifier, 0.55)
+				end
+			end
+			if elapsed - lastSpark > 0.35 then
+				lastSpark = elapsed
+				Particles.burst(r.Position + Vector3.new(math.random() - 0.5, math.random() * 2 - 1, math.random() - 0.5) * 2, "Sparks", data.color, 0.4)
+			end
+		end, function()
+			for p, old in parts do
+				if p.Parent then
+					p.LocalTransparencyModifier = old
+				end
+			end
+			glow:Destroy()
+			Particles.burst(rootOf(model) and rootOf(model).Position or root.Position, "Sparks", data.color, 1)
+		end)
 	elseif kind == "Speed" then
 		-- A speed burst: a light streak behind the hero and faint ghost steps
 		local a0 = Instance.new("Attachment")
@@ -98614,6 +98747,11 @@ local function setScoped(value: boolean, def)
 end
 
 local function tryUse(slot: string, def): boolean
+	local character = player.Character
+	if slot ~= "Mobility" and character and (character:GetAttribute("ShadeUntil") or 0) > ClientState.now() then
+		-- Barq's shade cannot attack
+		return false
+	end
 	if slot == "Ultimate" then
 		if (player:GetAttribute("Ult") or 0) < 100 then
 			return false

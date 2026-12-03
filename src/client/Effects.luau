@@ -841,6 +841,20 @@ handlers.Dash = function(data)
 	end
 	Particles.burst(root.Position - Vector3.new(0, 2.5, 0), "Dust", nil, 0.4)
 	Sounds.play("Whoosh", root.Position)
+	if data.spin then
+		-- Barq's spinning dash: the blade circles him and lightning rings his path
+		WeaponAnimator.spin(model, duration, data.color)
+		for i = 0, 2 do
+			task.delay(duration * i / 3, function()
+				local r = rootOf(model)
+				if r then
+					ring(r.Position - Vector3.new(0, 1, 0), data.color, 7, 0.3, 0.3)
+					Particles.burst(r.Position, "Sparks", data.color, 0.6)
+				end
+			end)
+		end
+		Sounds.play("Slash", root.Position, 1.1)
+	end
 end
 
 handlers.Float = function(data)
@@ -1010,6 +1024,65 @@ handlers.Buff = function(data)
 			Particles.attach(handle, "Embers", Color3.fromRGB(255, 200, 60), duration, 25)
 		end
 		Sounds.play("Magic", root.Position, 1.2)
+	elseif kind == "Guard" then
+		-- Barq's counter guard: a thin lightning shell
+		local shell = part({
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * 6.5,
+			Color = data.color,
+			Material = Enum.Material.ForceField,
+			Transparency = 0.1,
+		})
+		follow(model, duration, function(r)
+			shell.CFrame = r.CFrame
+		end, function()
+			fade(shell, 0.2)
+		end)
+		highlight(model, data.color, duration, 0.7)
+		Particles.burst(root.Position, "Sparks", data.color, 1)
+		Sounds.play("Draw", root.Position, 1.2)
+	elseif kind == "Shade" then
+		-- Barq's shade: a dark see-through figure with a lightning edge
+		local shadowColor = Color3.fromRGB(20, 24, 40)
+		local parts = {}
+		for _, child in model:GetDescendants() do
+			if child:IsA("BasePart") and child.Name ~= "HumanoidRootPart" and child.Transparency < 1 then
+				parts[child] = child.LocalTransparencyModifier
+				child.LocalTransparencyModifier = 0.55
+			end
+		end
+		local glow = Instance.new("Highlight")
+		glow.Adornee = model
+		glow.FillColor = shadowColor
+		glow.FillTransparency = 0.25
+		glow.OutlineColor = data.color
+		glow.OutlineTransparency = 0.1
+		glow.DepthMode = Enum.HighlightDepthMode.Occluded
+		glow.Parent = folder
+		Particles.attach(root, "Dark", shadowColor, duration, 30)
+		Particles.burst(root.Position, "Sparks", data.color, 1.4)
+		Sounds.play("Whoosh", root.Position, 0.7)
+		local lastSpark = 0
+		follow(model, duration, function(r, elapsed)
+			-- The camera code resets transparency on the local hero: keep it faded
+			for p in parts do
+				if p.Parent then
+					p.LocalTransparencyModifier = math.max(p.LocalTransparencyModifier, 0.55)
+				end
+			end
+			if elapsed - lastSpark > 0.35 then
+				lastSpark = elapsed
+				Particles.burst(r.Position + Vector3.new(math.random() - 0.5, math.random() * 2 - 1, math.random() - 0.5) * 2, "Sparks", data.color, 0.4)
+			end
+		end, function()
+			for p, old in parts do
+				if p.Parent then
+					p.LocalTransparencyModifier = old
+				end
+			end
+			glow:Destroy()
+			Particles.burst(rootOf(model) and rootOf(model).Position or root.Position, "Sparks", data.color, 1)
+		end)
 	elseif kind == "Speed" then
 		-- A speed burst: a light streak behind the hero and faint ghost steps
 		local a0 = Instance.new("Attachment")

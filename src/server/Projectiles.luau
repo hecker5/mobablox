@@ -21,15 +21,16 @@ local VISUALS = {
 	Arrow = { size = Vector3.new(0.25, 0.25, 3), shape = Enum.PartType.Block },
 	Water = { size = Vector3.new(1.3, 1.3, 1.3), shape = Enum.PartType.Ball },
 	-- A thin crescent of light sent out by a sword swing (Barq)
-	Slash = { size = Vector3.new(4.5, 0.35, 1.2), shape = Enum.PartType.Block },
-	-- A long, low wave (Barq's iaido, Ghaith's flood)
+	Slash = { size = Vector3.new(5.5, 0.4, 1.6), shape = Enum.PartType.Block, lens = true },
+	-- A long, low wave (Ghaith's flood)
 	FlatWave = { size = Vector3.new(9, 1, 1.4), shape = Enum.PartType.Block },
 	-- A rock torn out of the ground (Sakhr)
 	Boulder = { size = Vector3.new(2.6, 2.6, 2.6), shape = Enum.PartType.Ball, spin = true, solid = true },
 }
 
-local function makeVisual(visualName: string?, color: Color3, cframe: CFrame)
+local function makeVisual(visualName: string?, color: Color3, cframe: CFrame, scale: number?)
 	local spec = VISUALS[visualName or "Bolt"] or VISUALS.Bolt
+	local size = spec.size * (scale or 1)
 	local part = Instance.new("Part")
 	part.Name = "Projectile"
 	part.Anchored = true
@@ -38,12 +39,18 @@ local function makeVisual(visualName: string?, color: Color3, cframe: CFrame)
 	part.CanTouch = false
 	part.CastShadow = false
 	part.Shape = spec.shape
-	part.Size = spec.size
+	part.Size = size
 	part.Material = if spec.solid then Enum.Material.Slate else Enum.Material.Neon
 	part.Color = if spec.solid then Color3.fromRGB(150, 110, 80) else color
 	part.CFrame = cframe
 	if visualName == "Wave" or visualName == "FlatWave" or visualName == "Slash" then
 		part.Transparency = 0.35
+	end
+	if spec.lens then
+		-- A thin glowing lens (sharp ends) instead of a box: reads as a blade of energy
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = part
 	end
 	local light = Instance.new("PointLight")
 	light.Color = color
@@ -52,7 +59,7 @@ local function makeVisual(visualName: string?, color: Color3, cframe: CFrame)
 	light.Parent = part
 
 	-- Glowing trail behind the projectile
-	local width = math.max(0.3, math.min(spec.size.X, spec.size.Y) * 0.5)
+	local width = math.max(0.3, math.min(size.X, size.Y) * 0.5)
 	local a0 = Instance.new("Attachment")
 	a0.Position = Vector3.new(0, width, 0)
 	a0.Parent = part
@@ -101,10 +108,12 @@ end
 --   barrierDamage: number?,
 --   onHitUnit: (model, position) -> (),
 --   onImpact: (position, directModel?) -> ()   -- called once when the projectile ends on impact
+--   scale: number? (bigger or smaller visual), roll: number? (radians: tilts the visual
+--   around its flight line, e.g. a slanted sword wave), spinSpeed: number?
 -- }
 function Projectiles.fire(opts)
 	local cframe = CFrame.lookAt(opts.origin, opts.origin + opts.direction)
-	local part, spin = makeVisual(opts.visual, opts.color, cframe)
+	local part, spin = makeVisual(opts.visual, opts.color, cframe * CFrame.Angles(0, 0, opts.roll or 0), opts.scale)
 	if opts.chainOwner then
 		-- The client draws a chain from the thrower to this projectile (Hassad's hook)
 		part:SetAttribute("ChainOwner", opts.chainOwner.Name)
@@ -208,8 +217,11 @@ local function step(projectile, index, dt): boolean
 	projectile.position += displacement
 	projectile.travelled += distance
 	local cframe = CFrame.lookAt(projectile.position, projectile.position + projectile.direction)
+	if opts.roll then
+		cframe *= CFrame.Angles(0, 0, opts.roll)
+	end
 	if projectile.spin then
-		projectile.angle += dt * 25
+		projectile.angle += dt * (opts.spinSpeed or 25)
 		cframe *= CFrame.Angles(projectile.angle, 0, 0)
 	end
 	projectile.part.CFrame = cframe

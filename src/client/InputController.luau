@@ -387,6 +387,11 @@ local function setScoped(value: boolean, def)
 end
 
 local function tryUse(slot: string, def): boolean
+	local character = player.Character
+	if slot ~= "Mobility" and character and (character:GetAttribute("ShadeUntil") or 0) > ClientState.now() then
+		-- Barq's shade cannot attack
+		return false
+	end
 	if slot == "Ultimate" then
 		if (player:GetAttribute("Ult") or 0) < 100 then
 			return false

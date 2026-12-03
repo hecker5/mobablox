@@ -620,6 +620,7 @@ end
 local handlers = {}
 local holdHandlers = {}
 local startRage -- defined below (used by Buff)
+local fireCounterWave -- defined below (used by Buff)
 local reviveHandler = nil -- set by HeroService: (player, team, position) -> number revived
 
 function AbilityService.setReviveHandler(callback)
@@ -708,6 +709,7 @@ local function weaponSwing(ctx, def, extra)
 		-- Barq: every cut also sends a crescent of lightning forward. It only
 		-- hurts enemies past the blade's reach (the blade itself hits closer ones).
 		local wave = if finisher and def.slashWave.finisher then def.slashWave.finisher else def.slashWave
+		local roll = if wave.rolls and wave.rolls[step] then math.rad(wave.rolls[step]) else nil
 		local origin = ctx.root.Position + Vector3.new(0, 0.6, 0)
 		local direction = directionFrom(ctx, origin, wave.range)
 		local selfRoot = ctx.root
@@ -725,6 +727,8 @@ local function weaponSwing(ctx, def, extra)
 				hitRadius = 0.6,
 				sweepRadius = wave.width or 2.2,
 				visual = "Slash",
+				scale = wave.scale,
+				roll = roll,
 				color = ctx.hero.color,
 				pierce = true,
 				damage = wave.damage,
@@ -831,6 +835,42 @@ local function weaponSwing(ctx, def, extra)
 		end,
 	})
 	return true
+end
+
+-- Barq's counter: a big lightning wave where he faces, tilted up or down as
+-- he aimed when the guard started.
+fireCounterWave = function(state, wave, abilityName: string)
+	local character = state.player.Character
+	local root = CombatService.getRoot(character)
+	if not root or not wave then
+		return
+	end
+	local team = CombatService.teamOfPlayer(state.player)
+	local origin = root.Position + Vector3.new(0, 0.6, 0)
+	local pitch = math.clamp(state.guardPitch or 0, -0.5, 0.5)
+	local direction = flatLook(root) * math.sqrt(1 - pitch * pitch) + Vector3.new(0, pitch, 0)
+	CombatService.effect("Swing", { model = character, style = "KatanaRight", color = state.hero.color, heavy = true })
+	CombatService.effect("Launch", { position = origin, color = state.hero.color, sound = "Heavy", model = character })
+	Projectiles.fire({
+		owner = state.player,
+		team = team,
+		origin = origin,
+		direction = direction,
+		speed = wave.speed,
+		range = wave.range,
+		hitRadius = 0.6,
+		sweepRadius = wave.width,
+		visual = "Slash",
+		scale = wave.scale,
+		color = state.hero.color,
+		pierce = true,
+		damage = wave.damage,
+		ignore = { character },
+		onHitUnit = function(model, position)
+			CombatService.damage(state.player, model, wave.damage, { ability = abilityName, crit = true })
+			CombatService.effect("Strike", { position = position, color = state.hero.color })
+		end,
+	})
 end
 
 handlers.Melee = function(ctx, def, _, extra)
@@ -1105,7 +1145,8 @@ handlers.Dash = function(ctx, def)
 			CombatService.effect("Erupt", { position = position - Vector3.new(0, 2.6, 0), radius = def.endBurst.radius, color = ctx.hero.color })
 		end)
 	end
-	if def.damage or def.knockback or def.stun or def.carry then
+	local shade = now() < (ctx.state.shadeUntil or 0)
+	if (def.damage and not shade) or def.knockback or def.stun or def.carry then
 		local state, life = ctx.state, ctx.state.lifeId
 		-- Tuwaiq: what the shield stored is spent on this charge
 		local bonus = 0
@@ -1176,9 +1217,9 @@ handlers.Dash = function(ctx, def)
 			end
 		end)
 	end
-	CombatService.effect("Dash", { model = ctx.char, duration = def.duration, color = ctx.hero.color })
-	if def.damage then
-		-- Damaging dashes also swing the weapon (Barq's piercing dash, Tuwaiq's shield charge)
+	CombatService.effect("Dash", { model = ctx.char, duration = def.duration, color = ctx.hero.color, spin = def.spin and not shade })
+	if def.damage and not def.spin then
+		-- Damaging dashes also swing the weapon (Tuwaiq's shield charge)
 		CombatService.effect("Swing", {
 			model = ctx.char,
 			style = if ctx.hero.weapon == "SpearShield" then "Bash" else "Stab",
@@ -1565,6 +1606,39 @@ handlers.Buff = function(ctx, def)
 					endBrace()
 				end
 			end)
+		elseif effect == "Guard" then
+			-- Barq's counter guard: nothing gets through; a hit during it is answered
+			-- with a strong wave when the guard ends
+			local state, life = ctx.state, ctx.state.lifeId
+			StatusService.invulnerable(target, def.duration)
+			target:SetAttribute("ParryUntil", now() + def.duration)
+			state.parryDef = { counter = true }
+			state.counterArmed = false
+			state.guardPitch = ctx.dir.Y
+			CombatService.effect("AnimHold", { model = target, style = "Guard", on = true })
+			task.delay(def.duration, function()
+				if state.lifeId ~= life or not CombatService.isAlive(target) then
+					return
+				end
+				CombatService.effect("AnimHold", { model = target, style = "Guard", on = false })
+				target:SetAttribute("ParryUntil", 0)
+				if state.counterArmed then
+					state.counterArmed = false
+					fireCounterWave(state, def.counter, def.arabic)
+				end
+			end)
+		elseif effect == "Shade" then
+			-- Barq becomes a shadow: untouchable and fast, but he cannot attack
+			local state, life = ctx.state, ctx.state.lifeId
+			state.shadeUntil = now() + def.duration
+			target:SetAttribute("ShadeUntil", state.shadeUntil)
+			StatusService.invulnerable(target, def.duration)
+			StatusService.setSpeedMod(target, "Shade", def.speedMult or 1.4)
+			task.delay(def.duration, function()
+				if state.lifeId == life and target.Parent then
+					StatusService.setSpeedMod(target, "Shade", nil)
+				end
+			end)
 		elseif effect == "WolfEye" then
 			-- Theeb: every enemy shows through walls, shots charge at once and pierce bodies
 			StatusService.reveal(target, def.duration)
@@ -1898,53 +1972,6 @@ holdHandlers.Beam = {
 	end,
 }
 
--- Barq's iaido: hold to charge the sheathed sword, release to send a long
--- piercing wave. The cooldown starts on release.
-holdHandlers.ChargeRelease = {
-	begin = function(ctx, def)
-		ctx.state.chargeStart = now()
-		ctx.player:SetAttribute("ChargingUntil", now() + def.chargeTime)
-		CombatService.effect("Sparks", { position = ctx.root.Position, color = ctx.hero.color })
-		return true
-	end,
-	finish = function(state, def, slot, origin, direction)
-		local started = state.chargeStart
-		state.chargeStart = nil
-		state.player:SetAttribute("ChargingUntil", 0)
-		local character = state.player.Character
-		if not started or not CombatService.isAlive(character) or StatusService.isStunned(character) then
-			return
-		end
-		local ctx = makeContext(state, origin, direction)
-		local charge = math.clamp((now() - started) / def.chargeTime, 0, 1)
-		local damage = def.minDamage + (def.maxDamage - def.minDamage) * charge
-		local start = ctx.root.Position + Vector3.new(0, 0.4, 0)
-		local dir = directionFrom(ctx, start, def.range)
-		CombatService.effect("Swing", { model = ctx.char, style = "KatanaRight", color = ctx.hero.color, heavy = charge >= 1 })
-		CombatService.effect("Launch", { position = start, color = ctx.hero.color, sound = "Heavy", model = ctx.char })
-		Projectiles.fire({
-			owner = ctx.player,
-			team = ctx.team,
-			origin = start,
-			direction = dir,
-			speed = def.speed,
-			range = def.range,
-			hitRadius = 0.6,
-			sweepRadius = def.width,
-			visual = "FlatWave",
-			color = ctx.hero.color,
-			pierce = true,
-			damage = damage,
-			ignore = { ctx.char },
-			onHitUnit = function(model, position)
-				CombatService.damage(ctx.player, model, damage, { ability = def.arabic, crit = charge >= 1 })
-				CombatService.effect("Strike", { position = position, color = ctx.hero.color })
-			end,
-		})
-		consume(state, slot, def)
-	end,
-}
-
 holdHandlers.Scope = {
 	begin = function(ctx, def)
 		ctx.state.scopeStart = now()
@@ -2040,6 +2067,11 @@ local function onUseAbility(player: Player, slot, phase, origin, direction, extr
 
 	local def = getAbility(state, slot)
 	if not def then
+		return
+	end
+	if slot ~= "Mobility" and now() < (state.shadeUntil or 0) then
+		-- Barq's shade cannot attack
+		sendState(state, slot)
 		return
 	end
 
@@ -2171,7 +2203,6 @@ function AbilityService.cleanup(state)
 	state.recast = {}
 	state.orbTarget = nil
 	state.scopeStart = nil
-	state.chargeStart = nil
 end
 
 -- Called after a hero's character spawns.
@@ -2193,6 +2224,8 @@ function AbilityService.onSpawn(state)
 	state.braceUntil = 0
 	state.eyeUntil = 0
 	state.rageUntil = 0
+	state.shadeUntil = 0
+	state.counterArmed = false
 	state.spinStart = nil
 	state.lastShot = 0
 
@@ -2216,7 +2249,6 @@ function AbilityService.onSpawn(state)
 	player:SetAttribute("StoredDamage", 0)
 	player:SetAttribute("BraceUntil", 0)
 	player:SetAttribute("EyeUntil", 0)
-	player:SetAttribute("ChargingUntil", 0)
 	player:SetAttribute("Ult", math.floor(state.ult))
 
 	if hero.weapon == "Orb" then
@@ -2237,6 +2269,14 @@ function AbilityService.start()
 			return
 		end
 		local parry = state.parryDef
+		if parry.counter then
+			-- Barq's guard was hit: the counter wave goes out when the guard ends
+			if not state.counterArmed then
+				state.counterArmed = true
+				CombatService.effect("PerfectParry", { model = target, color = state.hero.color })
+			end
+			return
+		end
 		state.empoweredUntil = now() + parry.window
 		state.empoweredMult = parry.mult
 		local refundDef = getAbility(state, parry.refundSlot)
