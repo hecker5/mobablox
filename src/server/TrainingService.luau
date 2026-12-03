@@ -21,6 +21,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 
 local CombatService = require(script.Parent.CombatService)
+local TrainingMap = require(script.Parent.TrainingMap)
 local Projectiles = require(script.Parent.Projectiles)
 
 local TrainingService = {}
@@ -30,7 +31,8 @@ local ALLY = Config.Teams[1].name
 local DUMMY_HEALTH = 300
 local RESPAWN = 4
 local REGEN_DELAY = 3
-local SHOOTER_RANGE = 60 -- the duel yard only (the rest of the map is safe)
+local S = TrainingMap.SCALE -- the map is built bigger than the Blender layout
+local SHOOTER_RANGE = 60 * S -- the duel yard only (the rest of the map is safe)
 local SHOOTER_SPEED = 95
 
 local COLORS = {
@@ -461,8 +463,8 @@ end
 local function spawnFixedTargets()
 	for _, m in markers.aim_target or {} do
 		-- the straw bullseye faces south (Roblox -Z); the hit disc sits just in front of it
-		local cf = CFrame.new(m.position + Vector3.new(0, 0, -0.45))
-		local model, humanoid = makeTarget("هدف", cf, 1.75)
+		local cf = CFrame.new(m.position + Vector3.new(0, 0, -0.45 * S))
+		local model, humanoid = makeTarget("هدف", cf, 1.75 * S)
 		model.Parent = CombatService.dummiesFolder
 		for _, p in model:GetChildren() do
 			if p:IsA("BasePart") and p.Name ~= "Head" then
@@ -483,18 +485,18 @@ local function boardSurface(m, name)
 	local root = CFrame.new(m.position) * CFrame.Angles(0, math.rad(m.facing or 0), 0)
 	local face = part({
 		Name = name,
-		Size = Vector3.new(7.4, 4.0, 0.05),
+		Size = Vector3.new(7.4 * S, 4.0 * S, 0.05),
 		Transparency = 1,
 		CanCollide = false,
 		CanQuery = false,
 		CanTouch = false,
-		CFrame = root * CFrame.new(0, 5.75, -0.2),
+		CFrame = root * CFrame.new(0, 5.75 * S, -0.2 * S),
 		Parent = folder,
 	})
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 60
+	gui.PixelsPerStud = 60 / S -- same layout on the bigger board
 	gui.LightInfluence = 0.15
 	gui.Brightness = 1.4
 	gui.Parent = face
@@ -664,13 +666,13 @@ local function setupLever(m)
 	-- the map's lever model (pedestal + wooden handle + red ball)
 	local leverModel
 	for _, d in folder:GetDescendants() do
-		if d:IsA("Model") and d.Name == "lever" and (d:GetPivot().Position - m.position).Magnitude < 3 then
+		if d:IsA("Model") and d.Name == "lever" and (d:GetPivot().Position - m.position).Magnitude < 3 * S then
 			leverModel = d
 			break
 		end
 	end
 	local handle = {}
-	local pivot = CFrame.new(m.position + Vector3.new(0, 3.4, 0)) * CFrame.Angles(0, math.rad(m.facing or 0), 0)
+	local pivot = CFrame.new(m.position + Vector3.new(0, 3.4 * S, 0)) * CFrame.Angles(0, math.rad(m.facing or 0), 0)
 	if leverModel then
 		for _, p in leverModel:GetDescendants() do
 			if p:IsA("BasePart") and (p.Name == "WoodDark" or p.Name == "RedPaint") then
@@ -681,12 +683,12 @@ local function setupLever(m)
 	local lamp = part({
 		Name = "LeverLamp",
 		Shape = Enum.PartType.Ball,
-		Size = Vector3.new(0.7, 0.7, 0.7),
+		Size = Vector3.new(0.7, 0.7, 0.7) * S,
 		Material = Enum.Material.Neon,
 		Color = Color3.fromRGB(120, 40, 36),
 		CanCollide = false,
 		CanQuery = false,
-		CFrame = CFrame.new(m.position + Vector3.new(0, 3.75, 0)),
+		CFrame = CFrame.new(m.position + Vector3.new(0, 3.75 * S, 0)),
 		Parent = folder,
 	})
 	local glow = Instance.new("PointLight")
@@ -857,6 +859,34 @@ local function setupAimDrill()
 end
 
 ---------------------------------------------------------------------------
+-- Out of bounds: under the floor or past the boundary walls -> back to the spawn
+---------------------------------------------------------------------------
+
+local function watchBounds(limits)
+	local spawnMarker = markers.spawn and markers.spawn[1]
+	if not limits or not spawnMarker then
+		return
+	end
+	local home = spawnMarker.cframe + Vector3.new(0, 3.5, 0)
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			for _, player in Players:GetPlayers() do
+				local character = player.Character
+				local root = character and character:FindFirstChild("HumanoidRootPart")
+				if root then
+					local p = root.Position
+					if p.Y < limits.minY or math.abs(p.X) > limits.halfX or math.abs(p.Z) > limits.halfZ then
+						root.AssemblyLinearVelocity = Vector3.zero
+						character:PivotTo(home)
+					end
+				end
+			end
+		end
+	end)
+end
+
+---------------------------------------------------------------------------
 -- Start
 ---------------------------------------------------------------------------
 
@@ -892,6 +922,7 @@ function TrainingService.start(built)
 	end
 	spawnFixedTargets()
 	setupAimDrill()
+	watchBounds(built.limits)
 end
 
 return TrainingService
