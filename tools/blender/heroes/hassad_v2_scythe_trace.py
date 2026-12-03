@@ -5,6 +5,7 @@ that hassad_v2.py builds the weapon from. Runs in normal Python (needs OpenCV):
 
 Reads  assets/heroes/hassad/ref/scythe_side.png
 Writes assets/heroes/hassad/scythe_profile.json (pixel coordinates, y down)
+       assets/heroes/hassad/scythe_texture.png (512 x 1024, edges bled outwards)
   blade:  outer outline of the flat head (blade + back spike + socket), cut at the collar
   glow:   outlines of the violet glow lines on the blade and on the shaft
   shaft:  [y, centre_x, half_width] rows for the round shaft + bronze collar
@@ -50,6 +51,8 @@ def main():
     b, g, r = a[..., 0], a[..., 1], a[..., 2]
     violet = ((r > 150) & (b > 150) & (g < r - 50) & (g < b - 50)).astype(np.uint8)
     violet = cv2.morphologyEx(violet, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+    # soften the pixel steps so the Neon strips get smooth edges
+    violet = (cv2.GaussianBlur(violet.astype(np.float32), (0, 0), 2.2) > 0.5).astype(np.uint8)
     glow_head = violet.copy()
     glow_head[HEAD_CUT:] = 0
     glow_shaft = violet.copy()
@@ -80,10 +83,18 @@ def main():
         "size": [w, h],
         "head_cut": HEAD_CUT,
         "blade": blade,
-        "glow_blade": outlines(glow_head, 60, 1.0),
-        "glow_shaft": outlines(glow_shaft, 60, 1.0),
+        "glow_blade": outlines(glow_head, 60, 1.6),
+        "glow_shaft": outlines(glow_shaft, 60, 1.6),
         "shaft": rows,
     }
+    # texture: the weapon pixels pushed outwards over the grey background, so edge texels
+    # never pick up the backdrop (512 x 1024 for Roblox)
+    ring = cv2.dilate(fg, np.ones((25, 25), np.uint8)) - fg
+    tex = cv2.inpaint(img, ring, 6, cv2.INPAINT_TELEA)
+    tex[(ring == 0) & (fg == 0)] = tex[fg > 0].mean(0).astype(np.uint8)
+    tex = cv2.resize(tex, (512, 1024), interpolation=cv2.INTER_AREA)
+    cv2.imwrite(os.path.join(ROOT, "assets", "heroes", "hassad", "scythe_texture.png"), tex)
+
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(data, f)
     print({k: len(v) if isinstance(v, list) else v for k, v in data.items()})

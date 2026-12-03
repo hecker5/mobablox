@@ -1,0 +1,1031 @@
+{
+ "hero": "Hassad",
+ "version": 2,
+ "units": "studs, Blender axes (z up, hero faces -Y, his left is +X)",
+ "to_roblox": "roblox = (-x, z, y) before any fit",
+ "parts": {
+  "Head": {
+   "kind": "body",
+   "centre": [
+    0.0014965236186981201,
+    0.010551869869232178,
+    5.835081100463867
+   ],
+   "size": [
+    1.2577650547027588,
+    1.1758054494857788,
+    1.1318726539611816
+   ],
+   "tris": 8512
+  },
+  "UpperTorso": {
+   "kind": "body",
+   "centre": [
+    -0.02854636311531067,
+    0.05892658233642578,
+    4.345422267913818
+   ],
+   "size": [
+    1.9329454898834229,
+    1.4376871585845947,
+    2.283005475997925
+   ],
+   "tris": 6802
+  },
+  "LowerTorso": {
+   "kind": "body",
+   "centre": [
+    -0.012137502431869507,
+    -0.008013218641281128,
+    3.168588638305664
+   ],
+   "size": [
+    1.5147101879119873,
+    1.3917574882507324,
+    1.3706650733947754
+   ],
+   "tris": 2206
+  },
+  "LeftUpperArm": {
+   "kind": "body",
+   "centre": [
+    0.8453700542449951,
+    0.07962921261787415,
+    4.463440895080566
+   ],
+   "size": [
+    0.5929708480834961,
+    0.658742368221283,
+    1.2655720710754395
+   ],
+   "tris": 832
+  },
+  "LeftLowerArm": {
+   "kind": "body",
+   "centre": [
+    0.9849600791931152,
+    0.06446932256221771,
+    3.5717005729675293
+   ],
+   "size": [
+    0.4424114227294922,
+    0.5332430601119995,
+    0.7973625659942627
+   ],
+   "tris": 396
+  },
+  "LeftHand": {
+   "kind": "body",
+   "centre": [
+    1.055256724357605,
+    -0.059366077184677124,
+    2.9353246688842773
+   ],
+   "size": [
+    0.3060262203216553,
+    0.41735899448394775,
+    0.6285970211029053
+   ],
+   "tris": 1522
+  },
+  "RightUpperArm": {
+   "kind": "body",
+   "centre": [
+    -0.8630702495574951,
+    0.06979583203792572,
+    4.4749579429626465
+   ],
+   "size": [
+    0.5980677604675293,
+    0.662304162979126,
+    1.250762939453125
+   ],
+   "tris": 917
+  },
+  "RightLowerArm": {
+   "kind": "body",
+   "centre": [
+    -0.9934372901916504,
+    0.05026334524154663,
+    3.57671856880188
+   ],
+   "size": [
+    0.4401421546936035,
+    0.5250219106674194,
+    0.8195815086364746
+   ],
+   "tris": 405
+  },
+  "RightHand": {
+   "kind": "body",
+   "centre": [
+    -1.0690019130706787,
+    -0.05932348966598511,
+    2.9332051277160645
+   ],
+   "size": [
+    0.3066720962524414,
+    0.41925573348999023,
+    0.6440598964691162
+   ],
+   "tris": 1500
+  },
+  "LeftUpperLeg": {
+   "kind": "body",
+   "centre": [
+    0.40469464659690857,
+    -0.10458230972290039,
+    2.2397468090057373
+   ],
+   "size": [
+    0.7979887127876282,
+    0.9443433284759521,
+    1.3681703805923462
+   ],
+   "tris": 931
+  },
+  "LeftLowerLeg": {
+   "kind": "body",
+   "centre": [
+    0.4624653458595276,
+    -0.04085642099380493,
+    1.0422515869140625
+   ],
+   "size": [
+    0.6568115949630737,
+    0.652962327003479,
+    1.3007118701934814
+   ],
+   "tris": 532
+  },
+  "LeftFoot": {
+   "kind": "body",
+   "centre": [
+    0.6065630316734314,
+    -0.2573019564151764,
+    0.248129740357399
+   ],
+   "size": [
+    0.48098430037498474,
+    1.0283770561218262,
+    0.4921841323375702
+   ],
+   "tris": 373
+  },
+  "RightUpperLeg": {
+   "kind": "body",
+   "centre": [
+    -0.40463101863861084,
+    -0.06291797757148743,
+    2.2476000785827637
+   ],
+   "size": [
+    0.803455114364624,
+    0.9316524863243103,
+    1.383309245109558
+   ],
+   "tris": 971
+  },
+  "RightLowerLeg": {
+   "kind": "body",
+   "centre": [
+    -0.4816014766693115,
+    -0.05201303958892822,
+    1.0252583026885986
+   ],
+   "size": [
+    0.6429659128189087,
+    0.6487870216369629,
+    1.2738548517227173
+   ],
+   "tris": 568
+  },
+  "RightFoot": {
+   "kind": "body",
+   "centre": [
+    -0.6224426627159119,
+    -0.24093171954154968,
+    0.2634583115577698
+   ],
+   "size": [
+    0.47937145829200745,
+    0.9902268052101135,
+    0.5397870540618896
+   ],
+   "tris": 456
+  },
+  "Cloak": {
+   "kind": "accessory",
+   "centre": [
+    -0.007822275161743164,
+    0.025012284517288208,
+    1.9132417440414429
+   ],
+   "size": [
+    2.333120346069336,
+    1.593005657196045,
+    3.7800064086914062
+   ],
+   "tris": 7057,
+   "attach": "BodyBackAttachment"
+  },
+  "Flaps": {
+   "kind": "accessory",
+   "centre": [
+    0.031081467866897583,
+    -0.4429842233657837,
+    2.447509527206421
+   ],
+   "size": [
+    1.2594351768493652,
+    0.5527575016021729,
+    1.5089945793151855
+   ],
+   "tris": 458,
+   "attach": "WaistFrontAttachment"
+  },
+  "Scythe": {
+   "kind": "weapon",
+   "centre": [
+    4.0,
+    -0.9795256853103638,
+    1.9556376934051514
+   ],
+   "size": [
+    0.36911892890930176,
+    3.551661491394043,
+    7.388725280761719
+   ],
+   "tris": 1872
+  },
+  "ScytheGlow": {
+   "kind": "weapon",
+   "centre": [
+    4.0,
+    -1.3001618385314941,
+    4.415022373199463
+   ],
+   "size": [
+    0.22559452056884766,
+    2.7764973640441895,
+    1.9837160110473633
+   ],
+   "tris": 228,
+   "glow": [
+    190,
+    90,
+    255
+   ]
+  }
+ },
+ "attachments": [
+  {
+   "part": "HumanoidRootPart",
+   "name": "RootRigAttachment",
+   "pos": [
+    0.0,
+    0.0,
+    3.15
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "LowerTorso",
+   "name": "RootRigAttachment",
+   "pos": [
+    0.0,
+    0.0,
+    3.15
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "LowerTorso",
+   "name": "WaistRigAttachment",
+   "pos": [
+    0.0,
+    0.0,
+    3.55
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "UpperTorso",
+   "name": "WaistRigAttachment",
+   "pos": [
+    0.0,
+    0.0,
+    3.55
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "UpperTorso",
+   "name": "NeckRigAttachment",
+   "pos": [
+    0.0,
+    -0.03,
+    5.3
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "Head",
+   "name": "NeckRigAttachment",
+   "pos": [
+    0.0,
+    -0.03,
+    5.3
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "UpperTorso",
+   "name": "LeftShoulderRigAttachment",
+   "pos": [
+    0.8,
+    0.05,
+    4.8
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "LeftUpperArm",
+   "name": "LeftShoulderRigAttachment",
+   "pos": [
+    0.8,
+    0.05,
+    4.8
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "UpperTorso",
+   "name": "RightShoulderRigAttachment",
+   "pos": [
+    -0.8,
+    0.05,
+    4.8
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "RightUpperArm",
+   "name": "RightShoulderRigAttachment",
+   "pos": [
+    -0.8,
+    0.05,
+    4.8
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "LeftUpperArm",
+   "name": "LeftElbowRigAttachment",
+   "pos": [
+    0.954,
+    0.113,
+    3.9299
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "LeftLowerArm",
+   "name": "LeftElbowRigAttachment",
+   "pos": [
+    0.954,
+    0.113,
+    3.9299
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "RightUpperArm",
+   "name": "RightElbowRigAttachment",
+   "pos": [
+    -0.954,
+    0.113,
+    3.9299
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "RightLowerArm",
+   "name": "RightElbowRigAttachment",
+   "pos": [
+    -0.954,
+    0.113,
+    3.9299
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "LeftLowerArm",
+   "name": "LeftWristRigAttachment",
+   "pos": [
+    1.0738,
+    -0.0149,
+    3.204
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "LeftHand",
+   "name": "LeftWristRigAttachment",
+   "pos": [
+    1.0738,
+    -0.0149,
+    3.204
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "RightLowerArm",
+   "name": "RightWristRigAttachment",
+   "pos": [
+    -1.0738,
+    -0.0149,
+    3.204
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "RightHand",
+   "name": "RightWristRigAttachment",
+   "pos": [
+    -1.0738,
+    -0.0149,
+    3.204
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "LowerTorso",
+   "name": "LeftHipRigAttachment",
+   "pos": [
+    0.4,
+    -0.07,
+    3.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "LeftUpperLeg",
+   "name": "LeftHipRigAttachment",
+   "pos": [
+    0.4,
+    -0.07,
+    3.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "LowerTorso",
+   "name": "RightHipRigAttachment",
+   "pos": [
+    -0.4,
+    -0.07,
+    3.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "RightUpperLeg",
+   "name": "RightHipRigAttachment",
+   "pos": [
+    -0.4,
+    -0.07,
+    3.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "LeftUpperLeg",
+   "name": "LeftKneeRigAttachment",
+   "pos": [
+    0.5,
+    -0.05,
+    1.62
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "LeftLowerLeg",
+   "name": "LeftKneeRigAttachment",
+   "pos": [
+    0.5,
+    -0.05,
+    1.62
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "RightUpperLeg",
+   "name": "RightKneeRigAttachment",
+   "pos": [
+    -0.5,
+    -0.05,
+    1.62
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "RightLowerLeg",
+   "name": "RightKneeRigAttachment",
+   "pos": [
+    -0.5,
+    -0.05,
+    1.62
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "LeftLowerLeg",
+   "name": "LeftAnkleRigAttachment",
+   "pos": [
+    0.54,
+    0.0,
+    0.42
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "LeftFoot",
+   "name": "LeftAnkleRigAttachment",
+   "pos": [
+    0.54,
+    0.0,
+    0.42
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "RightLowerLeg",
+   "name": "RightAnkleRigAttachment",
+   "pos": [
+    -0.54,
+    0.0,
+    0.42
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "RightFoot",
+   "name": "RightAnkleRigAttachment",
+   "pos": [
+    -0.54,
+    0.0,
+    0.42
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "LeftFoot",
+   "name": "LeftFootAttachment",
+   "pos": [
+    0.54,
+    -0.1,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "RightFoot",
+   "name": "RightFootAttachment",
+   "pos": [
+    -0.54,
+    -0.1,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "LowerTorso",
+   "name": "WaistFrontAttachment",
+   "pos": [
+    0.0,
+    -0.6335,
+    3.15
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "LowerTorso",
+   "name": "WaistBackAttachment",
+   "pos": [
+    0.0,
+    0.6191,
+    3.15
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "LowerTorso",
+   "name": "WaistCenterAttachment",
+   "pos": [
+    0.0,
+    0.0,
+    3.15
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "UpperTorso",
+   "name": "NeckAttachment",
+   "pos": [
+    0.0,
+    -0.03,
+    5.3
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "UpperTorso",
+   "name": "BodyFrontAttachment",
+   "pos": [
+    0.0,
+    -0.5609,
+    4.575
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "UpperTorso",
+   "name": "BodyBackAttachment",
+   "pos": [
+    0.0,
+    0.45,
+    4.575
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "UpperTorso",
+   "name": "LeftCollarAttachment",
+   "pos": [
+    0.45,
+    0.0,
+    5.3
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "UpperTorso",
+   "name": "RightCollarAttachment",
+   "pos": [
+    -0.45,
+    0.0,
+    5.3
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "LeftHand",
+   "name": "LeftGripAttachment",
+   "pos": [
+    1.0369,
+    -0.0256,
+    2.9581
+   ],
+   "rot": [
+    -87.673,
+    9.728,
+    -0.198
+   ]
+  },
+  {
+   "part": "LeftUpperArm",
+   "name": "LeftShoulderAttachment",
+   "pos": [
+    0.8,
+    0.05,
+    5.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "RightHand",
+   "name": "RightGripAttachment",
+   "pos": [
+    -1.0369,
+    -0.0256,
+    2.9581
+   ],
+   "rot": [
+    -87.673,
+    -9.728,
+    0.198
+   ]
+  },
+  {
+   "part": "RightUpperArm",
+   "name": "RightShoulderAttachment",
+   "pos": [
+    -0.8,
+    0.05,
+    5.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "Head",
+   "name": "FaceFrontAttachment",
+   "pos": [
+    0.0,
+    -0.4574,
+    5.78
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "Head",
+   "name": "FaceCenterAttachment",
+   "pos": [
+    0.0,
+    0.0,
+    5.78
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "Head",
+   "name": "HairAttachment",
+   "pos": [
+    0.0,
+    0.0,
+    6.12
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "Head",
+   "name": "HatAttachment",
+   "pos": [
+    0.0,
+    0.0,
+    6.12
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "Cloak",
+   "name": "BodyBackAttachment",
+   "pos": [
+    0.0,
+    0.45,
+    4.575
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "Flaps",
+   "name": "WaistFrontAttachment",
+   "pos": [
+    0.0,
+    -0.6335,
+    3.15
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "Scythe",
+   "name": "Grip",
+   "pos": [
+    4.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "Scythe",
+   "name": "TrailA",
+   "pos": [
+    4.0,
+    -2.7131,
+    4.9242
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "part": "Scythe",
+   "name": "TrailB",
+   "pos": [
+    4.0,
+    -0.4,
+    5.1479
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "texture": "Hassad_color.png",
+ "weapon_texture": "Hassad_scythe.png",
+ "weapon": {
+  "main": "Scythe",
+  "default_form": null
+ }
+}
